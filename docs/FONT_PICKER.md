@@ -45,7 +45,7 @@ picker = FontPickerCtrl(parent, font=font, colour=colour, bg_colour=bg_colour,
 # Get/set
 picker.GetSelectedFont() / picker.SetSelectedFont(font)
 picker.GetSelectedColour() / picker.SetSelectedColour(colour)
-picker.GetSelectedBgColour() / picker.SetSelectedBgColour(colour)
+picker.SetSelectedBgColour(colour)  # the preview's background only
 ```
 
 ### Usage Sites

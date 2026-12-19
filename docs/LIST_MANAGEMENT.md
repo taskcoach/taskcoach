@@ -664,10 +664,12 @@ changes take effect immediately without restart.
 
 Tooltips are controlled by `settings.view.descriptionpopups` (bool), read
 directly on every mouse-move in `ToolTipMixin.__on_motion`. The expensive
-`OnBeforeShowToolTip()` call (HitTest + full tooltip data extraction traversing
+`on_before_show_tooltip()` call (HitTest + full tooltip data extraction traversing
 notes, categories, attachments, descriptions) runs 200ms after the last move
 (a debounced call, [DEFERRED_CALLS.md](DEFERRED_CALLS.md)). Only the mouse position is stored on motion; data extraction runs
-once after the cursor is still.
+once after the cursor is still. On macOS the popup is a borderless
+frame shown without activation and hidden while not in use, never
+parked off-screen ([MACOS.md](MACOS.md#tooltip-windows)).
 
 ### Two-Tone Strategy (W3C WCAG C40)
 
@@ -696,7 +698,7 @@ EVT_MOUSE_EVENTS on TreeListMainWindow
     │
     └── event.Skip() → tooltip __on_motion fires (tooltip.py)
         └── settings.view.descriptionpopups        ← direct read
-            └── start 200ms timer → OnBeforeShowToolTip
+            └── start 200ms timer → on_before_show_tooltip
 ```
 
 **State:** `TreeListMainWindow._hoverItem` — the currently hovered item, or `None`.
@@ -737,7 +739,7 @@ EVT_MOTION on VirtualListCtrl
     │
     └── event.Skip() → tooltip __on_motion fires (tooltip.py)
         └── settings.view.descriptionpopups        ← direct read
-            └── start 200ms timer → OnBeforeShowToolTip
+            └── start 200ms timer → on_before_show_tooltip
 ```
 
 Rows moving under a pointer at rest follow the tree views' rule:
@@ -777,7 +779,7 @@ Only two handlers fire on mouse motion. Both call `event.Skip()` so the chain is
 |---------|------|---------|
 | `OnMouse` fast-path | `hypertreelist.py` | Row-bounds cache → HitTest only on row change → update `_hoverItem`, read `settings.window.hoverlinewidth` |
 | `__on_motion` (ToolTipMixin) | `tooltip.py` | Read `settings.view.descriptionpopups`, store position, restart the 200ms debounced call |
-| `__show_pending_tip` (ToolTipMixin) | `tooltip.py` | Call `OnBeforeShowToolTip()` → build tooltip |
+| `__show_pending_tip` (ToolTipMixin) | `tooltip.py` | Call `on_before_show_tooltip()` → build tooltip |
 
 **Hover fast-path:** `OnMouse` short-circuits for `event.Moving()` before the
 full HitTest + button/drag/tooltip processing (~200 lines skipped). A Y-bounds
@@ -786,7 +788,7 @@ cache skips HitTest entirely when the mouse stays on the same row.
 **Drag fast-path:** During drag, a row+column bounds cache skips HitTest when
 the mouse stays on the same cell. Only `dragImage.Move()` runs per pixel.
 
-**Tooltip:** `OnBeforeShowToolTip()` (which does HitTest + `getItemTooltipData()`
+**Tooltip:** `on_before_show_tooltip()` (which does HitTest + `getItemTooltipData()`
 traversing notes, categories, attachments, descriptions) is deferred to the timer
 callback. On every mouse move, only the position is stored and the timer restarted.
 The expensive data extraction runs once after 200ms of stillness.

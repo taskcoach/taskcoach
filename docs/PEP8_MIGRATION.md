@@ -188,10 +188,58 @@ Steps, one commit each, each followed by the full suite,
    window's own 17 names, with its controller's and the tests' uses
    (`is_open_for()`, `snooze_options`, `open_task_after_close`, ...);
    left there: the controller's `showReminderMessage` and
-   `requestUserAttention`, which its tests override.
+   `requestUserAttention`, which its tests override. Tooltips
+   2026-12-19: `widgets/tooltip.py`'s 19 names, with the six widgets
+   overriding its hook (`on_before_show_tooltip()`) and their own
+   names it reached: the search box's 18 methods (its four setters,
+   called nowhere, then removed) and 14 attributes, and its own
+   `PopupMenu()` as `show_options_menu()` (P277); the Search
+   command's 5 and `search_control`, the calendar's 9, the
+   hierarchical calendar's 4 handlers, the square map's and the
+   timeline's private helpers. Left there: wx's names (`Show`,
+   `PopupMenu`, `GetMainWindow`, the search box's `GetValue`, ...);
+   the search options' keywords (`matchCase=`, ...), held by strings
+   from the domain filter to the viewers; what every viewer calls on
+   its widget (`RefreshAllItems`, `RefreshItems`, `GetItemCount`,
+   `GetPrintout`, `Select`); what the calendar viewers call
+   (`SetShowNoStartDate`, `SetCalendarFormat`, `SetWeekStartMonday`,
+   `Prev`, ...); the libraries' callbacks (the calendar canvas's,
+   squaremap's) and `getItemTooltipData`; and
+   `includeMinutes`, which wxScheduler passes by name.
 4. Class, exception and module names.
 5. Docs citing old names (P230, P112); pep8-naming in CI with the
    keep-list, so no new camelCase.
+
+Status 2026-12-19 (2.0.3.13), counted as the inventory above: 2,711
+findings left of 7,896 (code 2,082, tests 629). Code: N802 1,654
+(1,948), N803 172 (501), N815 168 (184), N816 67 (66), N806 9 (921),
+N804 0 (102), N801 and N818 5 (5). Tests: N802 470 (3,321), N815 121
+(124), N803 24 (111), N801 10 (10), N806 1 (593). Of the code's N802,
+299 definitions are names wx or a library defines, kept; Task Coach's
+own method names left: 948 of 1,171. So steps 1 and 2 are done but
+for their recorded keeps, step 3 is about a fifth done, steps 4 and 5
+are not begun. pep8-naming does not see instance attributes
+(`self.fooBar`), so step 3 is larger than its count.
+
+To do, on a branch of their own (asked by designer 2026-12-19):
+
+- Step 3 for the widgets the tooltip work reached: what every view
+  widget shares (`selectCommand`, `editCommand`, `createCommand`,
+  `popupMenu`, `getItemTooltipData`, `RefreshAllItems`,
+  `RefreshItems`, `GetItemCount`, `GetPrintout`), with the viewers;
+  what the calendar viewers call (`SetShowNoStartDate`,
+  `SetCalendarFormat`, `SetWeekStartMonday`, `Prev`, ...); the
+  calendar's `taskMap`, `dropTarget`, `changeConfigCb`, `taskList`,
+  its three show flags, and `TaskSchedule`'s `SetSelected()` and date
+  helpers (`tcDateTime()`, ...); the square map's and the timeline's
+  `onSelect`, `onEdit`, `onPopup`; the hierarchical calendar's private
+  attributes, `__Drop()` and the `dateTime` of `FormatDateTime()`.
+- 2to3's placeholder names: `xxx_todo_changeme` in
+  `HierarchicalCalendar.SetTodayColor()` and `VirtualListCtrl.HitTest()`.
+- Comment and docstring lines over 72 (W505) and one-line imports
+  (E401) in the modules the tooltip work touched: `searchctrl.py`,
+  `calendarwidget.py`, `hcalendar.py`, `tcsquaremap.py`, `timeline.py`;
+  `uicommand.py` and `itemctrl.py` in the step that migrates them.
 
 Risks: a name reached only through a string or a library fails only
 when its line runs; `check_renames.py`, a search of every old name in

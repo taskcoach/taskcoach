@@ -4,6 +4,19 @@ What changes for users in each release, newest first. A release's
 section is the text of its GitHub release page
 ([PACKAGING.md](docs/PACKAGING.md#release-notes)).
 
+## 2.0.3.13
+
+### Lists
+
+- Alt+Down in a view's search box opens its options menu; it did
+  nothing.
+
+### macOS
+
+- An empty grey box no longer appears in front of the main window
+  after a monitor is connected or disconnected, or after the Mac wakes
+  from sleep; the box could not be moved or closed.
+
 ## 2.0.3.12
 
 ### Efforts

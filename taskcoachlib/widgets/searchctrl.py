@@ -37,37 +37,37 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
     def __init__(self, parent, wrapper, *args, **kwargs):
         self.__wrapper = wrapper  # The wrapping Panel for popup positioning
         self.__callback = kwargs.pop("callback")
-        self.__matchCase = kwargs.pop("matchCase", False)
-        self.__includeSubItems = kwargs.pop("includeSubItems", False)
-        self.__searchDescription = kwargs.pop("searchDescription", False)
-        self.__regularExpression = kwargs.pop("regularExpression", False)
-        self.__bitmapSize = kwargs.pop(
+        self.__match_case = kwargs.pop("matchCase", False)
+        self.__include_sub_items = kwargs.pop("includeSubItems", False)
+        self.__search_description = kwargs.pop("searchDescription", False)
+        self.__regular_expression = kwargs.pop("regularExpression", False)
+        self.__bitmap_size = kwargs.pop(
             "size", (LIST_ICON_SIZE, LIST_ICON_SIZE)
         )
-        self.__debounceDelay = kwargs.pop(
+        self.__debounce_delay = kwargs.pop(
             "debounceDelay", self.SEARCH_DEBOUNCE_DELAY_MS
         )
         value = kwargs.pop("value", "")
         super().__init__(parent, *args, **kwargs)
         self.SetSearchMenuBitmap(
-            self.getBitmap("taskcoach_actions_magnifier_glass_dropdown_icon")
+            self.get_bitmap("taskcoach_actions_magnifier_glass_dropdown_icon")
         )
-        self.SetSearchBitmap(self.getBitmap("nuvola_apps_xmag"))
-        self.SetCancelBitmap(self.getBitmap("nuvola_status_dialog-error"))
+        self.SetSearchBitmap(self.get_bitmap("nuvola_apps_xmag"))
+        self.SetCancelBitmap(self.get_bitmap("nuvola_status_dialog-error"))
         self.__find_later = patterns.later.debounced(
-            self, self.__debounceDelay, lambda: self.onFind(None)
+            self, self.__debounce_delay, lambda: self.on_find(None)
         )
-        self.__recentSearches = []
-        self.__maxRecentSearches = 5
+        self.__recent_searches = []
+        self.__max_recent_searches = 5
         self.__tooltip = tooltip.SimpleToolTip(self)
-        self.createMenu()
-        self.bindEventHandlers()
+        self.create_menu()
+        self.bind_event_handlers()
         self.SetValue(value)
 
     def GetMainWindow(self):
         return self
 
-    def getTextCtrl(self):
+    def get_text_ctrl(self):
         text_ctrl = [
             child
             for child in self.GetChildren()
@@ -75,37 +75,37 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         ]
         return text_ctrl[0] if text_ctrl else self
 
-    def getBitmap(self, icon_id):
-        return icon_catalog.get_bitmap(icon_id, self.__bitmapSize[0])
+    def get_bitmap(self, icon_id):
+        return icon_catalog.get_bitmap(icon_id, self.__bitmap_size[0])
 
-    def createMenu(self):
+    def create_menu(self):
         # pylint: disable=W0201
         menu = wx.Menu()
-        self.__matchCaseMenuItem = menu.AppendCheckItem(
+        self.__match_case_menu_item = menu.AppendCheckItem(
             wx.ID_ANY, _("&Match case"), _("Match case when filtering")
         )
-        self.__matchCaseMenuItem.Check(self.__matchCase)
-        self.__includeSubItemsMenuItem = menu.AppendCheckItem(
+        self.__match_case_menu_item.Check(self.__match_case)
+        self.__include_sub_items_menu_item = menu.AppendCheckItem(
             wx.ID_ANY,
             _("&Include sub items"),
             _("Include sub items of matching items in the search results"),
         )
-        self.__includeSubItemsMenuItem.Check(self.__includeSubItems)
-        self.__searchDescriptionMenuItem = menu.AppendCheckItem(
+        self.__include_sub_items_menu_item.Check(self.__include_sub_items)
+        self.__search_description_menu_item = menu.AppendCheckItem(
             wx.ID_ANY,
             _("&Search description too"),
             _("Search both subject and description"),
         )
-        self.__searchDescriptionMenuItem.Check(self.__searchDescription)
-        self.__regularExpressionMenuItem = menu.AppendCheckItem(
+        self.__search_description_menu_item.Check(self.__search_description)
+        self.__regular_expression_menu_item = menu.AppendCheckItem(
             wx.ID_ANY,
             _("&Regular Expression"),
             _("Consider search text as a regular expression"),
         )
-        self.__regularExpressionMenuItem.Check(self.__regularExpression)
+        self.__regular_expression_menu_item.Check(self.__regular_expression)
         self.SetMenu(menu)
 
-    def _onSearchButton(self, event):  # pylint: disable=W0613
+    def _on_search_button(self, event):  # pylint: disable=W0613
         """Handle search dropdown button click with Wayland-compatible positioning.
 
         On Wayland, popups position relative to their transient parent window.
@@ -116,80 +116,69 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         See docs/PYTHON3_MIGRATION_3.md, Search Drop-down Position on
         Wayland.
         """
-        self.HideTip()
+        self.hide_tip()
         menu = self.GetMenu()
         if menu:
             self.__wrapper.PopupMenu(menu)
         # Don't Skip - we handle the menu ourselves
 
-    def bindEventHandlers(self):
+    def bind_event_handlers(self):
         # pylint: disable=W0142,W0612,W0201
         for args in [
-            (wx.EVT_TEXT_ENTER, self.onFind),
-            (wx.EVT_TEXT, self.onFindLater),
-            (wx.EVT_SEARCHCTRL_CANCEL_BTN, self.onCancel),
-            (wx.EVT_SEARCHCTRL_SEARCH_BTN, self._onSearchButton),
-            (wx.EVT_MENU, self.onMatchCaseMenuItem, self.__matchCaseMenuItem),
-            (
-                wx.EVT_MENU,
-                self.onIncludeSubItemsMenuItem,
-                self.__includeSubItemsMenuItem,
-            ),
-            (
-                wx.EVT_MENU,
-                self.onSearchDescriptionMenuItem,
-                self.__searchDescriptionMenuItem,
-            ),
-            (
-                wx.EVT_MENU,
-                self.onRegularExpressionMenuItem,
-                self.__regularExpressionMenuItem,
-            ),
+            (wx.EVT_TEXT_ENTER, self.on_find),
+            (wx.EVT_TEXT, self.on_find_later),
+            (wx.EVT_SEARCHCTRL_CANCEL_BTN, self.on_cancel),
+            (wx.EVT_SEARCHCTRL_SEARCH_BTN, self._on_search_button),
         ]:
             self.Bind(*args)
+        # The menu's own: wx offers a popup menu's events to the menu
+        # first, whichever window pops it up (src/common/menucmn.cpp,
+        # DoProcessEvent()): this control, or the panel around it
+        # (_on_search_button(), Alt+Down)
+        menu = self.GetMenu()
+        for handler, item in [
+            (self.on_match_case_menu_item, self.__match_case_menu_item),
+            (
+                self.on_include_sub_items_menu_item,
+                self.__include_sub_items_menu_item,
+            ),
+            (
+                self.on_search_description_menu_item,
+                self.__search_description_menu_item,
+            ),
+            (
+                self.on_regular_expression_menu_item,
+                self.__regular_expression_menu_item,
+            ),
+        ]:
+            menu.Bind(wx.EVT_MENU, handler, item)
         # Precreate menu item ids for the recent searches and bind the event
         # handler for those menu item ids. It's no problem that the actual menu
         # items don't exist yet.
         # Consecutive, for the range binding; the references keep them
         # reserved
         self.__recent_search_id_refs = wx.NewIdRef(
-            count=self.__maxRecentSearches
+            count=self.__max_recent_searches
         )
-        self.__recentSearchMenuItemIds = [
+        self.__recent_search_menu_item_ids = [
             int(ref) for ref in self.__recent_search_id_refs
         ]
-        self.Bind(
+        menu.Bind(
             wx.EVT_MENU_RANGE,
-            self.onRecentSearchMenuItem,
-            id=self.__recentSearchMenuItemIds[0],
-            id2=self.__recentSearchMenuItemIds[-1],
+            self.on_recent_search_menu_item,
+            id=self.__recent_search_menu_item_ids[0],
+            id2=self.__recent_search_menu_item_ids[-1],
         )
 
-    def setMatchCase(self, matchCase):
-        self.__matchCase = matchCase
-        self.__matchCaseMenuItem.Check(matchCase)
-
-    def setIncludeSubItems(self, includeSubItems):
-        self.__includeSubItems = includeSubItems
-        self.__includeSubItemsMenuItem.Check(includeSubItems)
-
-    def setSearchDescription(self, searchDescription):
-        self.__searchDescription = searchDescription
-        self.__searchDescriptionMenuItem.Check(searchDescription)
-
-    def setRegularExpression(self, regularExpression):
-        self.__regularExpression = regularExpression
-        self.__regularExpressionMenuItem.Check(regularExpression)
-
-    def isValid(self):
-        if self.__regularExpression:
+    def is_valid(self):
+        if self.__regular_expression:
             try:
                 re.compile(self.GetValue())
             except re.error:
                 return False
         return True
 
-    def onFindLater(self, event):  # pylint: disable=W0613
+    def on_find_later(self, event):  # pylint: disable=W0613
         """
         Debounce search operations using a timer.
 
@@ -202,7 +191,7 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         """
         self.__find_later()
 
-    def onFind(self, event):  # pylint: disable=W0613
+    def on_find(self, event):  # pylint: disable=W0613
         """
         Execute the actual search operation.
 
@@ -217,8 +206,8 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         self.__find_later.cancel()
         if not self.IsEnabled():
             return
-        if not self.isValid():
-            self.__tooltip.SetData(
+        if not self.is_valid():
+            self.__tooltip.set_data(
                 [
                     (
                         None,
@@ -231,22 +220,22 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
             )
             x, y = self.GetParent().ClientToScreen(*self.GetPosition())
             height = self.GetClientSize()[1]
-            self.DoShowTip(x + 3, y + height + 4, self.__tooltip)
+            self.do_show_tip(x + 3, y + height + 4, self.__tooltip)
         else:
-            self.HideTip()
+            self.hide_tip()
         search_string = self.GetValue()
         if search_string:
-            self.rememberSearchString(search_string)
+            self.remember_search_string(search_string)
         self.ShowCancelButton(bool(search_string))
         self.__callback(
             search_string,
-            self.__matchCase,
-            self.__includeSubItems,
-            self.__searchDescription,
-            self.__regularExpression,
+            self.__match_case,
+            self.__include_sub_items,
+            self.__search_description,
+            self.__regular_expression,
         )
 
-    def onCancel(self, event):
+    def on_cancel(self, event):
         """
         Handle search cancellation (clear button clicked).
 
@@ -254,64 +243,66 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         Users expect instant feedback when clearing a search.
         """
         self.SetValue("")
-        self.onFind(event)  # Immediate search, not debounced
+        self.on_find(event)  # Immediate search, not debounced
         event.Skip()
 
-    def onMatchCaseMenuItem(self, event):
-        self.__matchCase = event.IsChecked()
-        self.onFind(event)
+    def on_match_case_menu_item(self, event):
+        self.__match_case = event.IsChecked()
+        self.on_find(event)
         # XXXFIXME: when skipping on OS X, we receive several events with different
         # IsChecked(), the last one being False. I can't reproduce this in a unit
         # test. Not skipping the event doesn't harm on other platforms (tested by
         # hand)
 
-    def onIncludeSubItemsMenuItem(self, event):
-        self.__includeSubItems = event.IsChecked()
-        self.onFind(event)
+    def on_include_sub_items_menu_item(self, event):
+        self.__include_sub_items = event.IsChecked()
+        self.on_find(event)
 
-    def onSearchDescriptionMenuItem(self, event):
-        self.__searchDescription = event.IsChecked()
-        self.onFind(event)
+    def on_search_description_menu_item(self, event):
+        self.__search_description = event.IsChecked()
+        self.on_find(event)
 
-    def onRegularExpressionMenuItem(self, event):
-        self.__regularExpression = event.IsChecked()
-        self.onFind(event)
+    def on_regular_expression_menu_item(self, event):
+        self.__regular_expression = event.IsChecked()
+        self.on_find(event)
 
-    def onRecentSearchMenuItem(self, event):
+    def on_recent_search_menu_item(self, event):
         self.SetValue(
-            self.__recentSearches[
-                event.GetId() - self.__recentSearchMenuItemIds[0]
+            self.__recent_searches[
+                event.GetId() - self.__recent_search_menu_item_ids[0]
             ]
         )
-        self.onFind(event)
+        self.on_find(event)
         # Don't call event.Skip(). It will result in this event handler being
         # called again with the next menu item since wxPython thinks the
         # event has not been dealt with (on Mac OS X at least).
 
-    def rememberSearchString(self, searchString):
-        if searchString in self.__recentSearches:
-            self.__recentSearches.remove(searchString)
-        self.__recentSearches.insert(0, searchString)
-        if len(self.__recentSearches) > self.__maxRecentSearches:
-            self.__recentSearches.pop()
-        self.updateRecentSearches()
+    def remember_search_string(self, search_string):
+        if search_string in self.__recent_searches:
+            self.__recent_searches.remove(search_string)
+        self.__recent_searches.insert(0, search_string)
+        if len(self.__recent_searches) > self.__max_recent_searches:
+            self.__recent_searches.pop()
+        self.update_recent_searches()
 
-    def updateRecentSearches(self):
+    def update_recent_searches(self):
         menu = self.GetMenu()
-        self.removeRecentSearches(menu)
-        self.addRecentSearches(menu)
+        self.remove_recent_searches(menu)
+        self.add_recent_searches(menu)
 
-    def removeRecentSearches(self, menu):
+    def remove_recent_searches(self, menu):
         while menu.GetMenuItemCount() > 4:
             item = menu.FindItemByPosition(4)
             menu.DestroyItem(item)
 
-    def addRecentSearches(self, menu):
+    def add_recent_searches(self, menu):
         menu.AppendSeparator()
         item = menu.Append(wx.ID_ANY, _("Recent searches"))
         item.Enable(False)
-        for index, search_string in enumerate(self.__recentSearches):
-            menu.Append(self.__recentSearchMenuItemIds[index], search_string)
+        for index, search_string in enumerate(self.__recent_searches):
+            menu.Append(
+                self.__recent_search_menu_item_ids[index], search_string
+            )
 
     def Enable(self, enable=True):  # pylint: disable=W0221
         """When wx.SearchCtrl is disabled it doesn't grey out the buttons,
@@ -321,7 +312,7 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         self.ShowCancelButton(enable and bool(self.GetValue()))
         self.ShowSearchButton(enable)
 
-    def OnBeforeShowToolTip(self, x, y):
+    def on_before_show_tooltip(self, x, y):
         return None
 
 
@@ -345,60 +336,46 @@ class SearchCtrl(wx.Panel):
         # Create sizer and inner search control
         # Use proportion=0 to prevent Panel from stretching beyond SearchCtrl size
         sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self.__searchCtrl = _SearchCtrlInner(
+        self.__search_ctrl = _SearchCtrlInner(
             self, self, *args, style=style, **kwargs
         )
-        sizer.Add(self.__searchCtrl, 0, wx.EXPAND)
+        sizer.Add(self.__search_ctrl, 0, wx.EXPAND)
         self.SetSizer(sizer)
         # Fit Panel tightly to SearchCtrl for correct popup positioning
         self.Fit()
 
     # Delegate methods to inner search control
     def GetMainWindow(self):
-        return self.__searchCtrl.GetMainWindow()
+        return self.__search_ctrl.GetMainWindow()
 
-    def getTextCtrl(self):
-        return self.__searchCtrl.getTextCtrl()
-
-    def setMatchCase(self, matchCase):
-        return self.__searchCtrl.setMatchCase(matchCase)
-
-    def setIncludeSubItems(self, includeSubItems):
-        return self.__searchCtrl.setIncludeSubItems(includeSubItems)
-
-    def setSearchDescription(self, searchDescription):
-        return self.__searchCtrl.setSearchDescription(searchDescription)
-
-    def setRegularExpression(self, regularExpression):
-        return self.__searchCtrl.setRegularExpression(regularExpression)
+    def get_text_ctrl(self):
+        return self.__search_ctrl.get_text_ctrl()
 
     def GetValue(self):
-        return self.__searchCtrl.GetValue()
+        return self.__search_ctrl.GetValue()
 
     def SetValue(self, value):
-        return self.__searchCtrl.SetValue(value)
+        return self.__search_ctrl.SetValue(value)
 
     def SetFocus(self):
-        return self.__searchCtrl.SetFocus()
+        return self.__search_ctrl.SetFocus()
 
     def Enable(self, enable=True):
         super().Enable(enable)
-        return self.__searchCtrl.Enable(enable)
+        return self.__search_ctrl.Enable(enable)
 
     def IsEnabled(self):
-        return self.__searchCtrl.IsEnabled()
+        return self.__search_ctrl.IsEnabled()
 
     def SetMinSize(self, size):
-        self.__searchCtrl.SetMinSize(size)
+        self.__search_ctrl.SetMinSize(size)
         super().SetMinSize(size)
 
     def GetMenu(self):
-        return self.__searchCtrl.GetMenu()
+        return self.__search_ctrl.GetMenu()
 
-    def PopupMenu(self):
-        """Show the search options menu with Wayland-compatible positioning.
-
-        This is called when user presses Ctrl-Down to drop down the menu.
-        Delegates to inner control's _onSearchButton which handles positioning.
-        """
-        self.__searchCtrl._onSearchButton(None)
+    def show_options_menu(self):
+        """Show the search options menu (Alt+Down), placed by the inner
+        control's _on_search_button(). Not named PopupMenu: that call
+        there is wx's, on this panel."""
+        self.__search_ctrl._on_search_button(None)

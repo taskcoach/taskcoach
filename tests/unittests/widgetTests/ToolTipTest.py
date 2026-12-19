@@ -16,7 +16,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import test, wx
+import test
+import wx
 from taskcoachlib.widgets import tooltip
 
 
@@ -41,31 +42,32 @@ class DummyToolTipWindow(object):
 
 class ToolTipMixinTestCase(test.TestCase):
     def setUp(self):
-        self.tooltipMixin = ToolTipUnderTest(None)
+        self.tooltip_mixin = ToolTipUnderTest(None)
 
     def test_show_tip(self):
         tip_window = DummyToolTipWindow()
-        self.tooltipMixin.DoShowTip(0, 0, tip_window)
+        self.tooltip_mixin.do_show_tip(0, 0, tip_window)
         self.assertEqual((0, 0, 10, 10), tip_window.rect)
 
     def test_really_big_tip(self):
         width, height = wx.ClientDisplayRect()[2:]
         tip_window = DummyToolTipWindow((2 * width, 2 * height))
-        self.tooltipMixin.DoShowTip(0, 0, tip_window)
+        self.tooltip_mixin.do_show_tip(0, 0, tip_window)
         self.assertEqual((5, 5, 2 * width, height - 10), tip_window.rect)
 
     def test_tip_that_falls_of_bottom_of_screen(self):
         _, display_y, _, height = wx.ClientDisplayRect()
         tip_window = DummyToolTipWindow((10, 100))
-        self.tooltipMixin.DoShowTip(0, height - 10, tip_window)
+        self.tooltip_mixin.do_show_tip(0, height - 10, tip_window)
         self.assertEqual(
             (0, height - 105 + display_y, 10, 100), tip_window.rect
         )
 
 
 class SimpleToolTipUnderTest(tooltip.SimpleToolTip):
-    def _calculateLineSize(self, dc, line):
-        """Make sure the unittest doesn't depend on the platform font size."""
+    def _calculate_line_size(self, dc, line):
+        """Make sure the unittest doesn't depend on the platform font
+        size."""
         return 10, 20
 
 
@@ -74,11 +76,11 @@ class SimpleToolTipTestCase(test.wxTestCase):
         self.tip = SimpleToolTipUnderTest(self.frame)
 
     def test_one_short_line(self):
-        self.tip.SetData([(None, ["First line"])])
+        self.tip.set_data([(None, ["First line"])])
         self.assertEqual([(None, ["First line"])], self.tip.data)
 
     def test_one_long_line(self):
-        self.tip.SetData([(None, ["First line " * 10])])
+        self.tip.set_data([(None, ["First line " * 10])])
         self.assertEqual(
             [
                 (
@@ -90,8 +92,34 @@ class SimpleToolTipTestCase(test.wxTestCase):
         )
 
     def test_calculate_size(self):
-        self.tip.SetData([(None, ["First line"])])
-        self.assertEqual(wx.Size(16, 27), self.tip._calculateSize())
+        self.tip.set_data([(None, ["First line"])])
+        self.assertEqual(wx.Size(16, 27), self.tip._calculate_size())
+
+
+class MacToolTipTestCase(test.wxTestCase):
+    """On macOS the description popup is a borderless frame. It used to
+    stay shown, parked past the displays found at startup; a later
+    display configuration could move that empty frame on screen as a
+    grey box."""
+
+    def make_tooltip(self):
+        return tooltip._MacToolTipBase(self.frame)
+
+    def test_starts_hidden(self):
+        self.assertFalse(self.make_tooltip().IsShown())
+
+    def test_show_places_and_shows_the_tip(self):
+        tip = self.make_tooltip()
+        tip.Show(100, 200, 300, 400)
+        self.assertTrue(tip.IsShown())
+        self.assertEqual(wx.Rect(100, 200, 300, 400), tip.GetRect())
+
+    def test_hide_takes_the_tip_off_the_screen(self):
+        # Hidden, not moved: a display change cannot bring it back
+        tip = self.make_tooltip()
+        tip.Show(100, 200, 300, 400)
+        tip.Hide()
+        self.assertFalse(tip.IsShown())
 
 
 class ToolTipAtTheScreenEdgeTest(test.TestCase):
@@ -103,7 +131,7 @@ class ToolTipAtTheScreenEdgeTest(test.TestCase):
         tool_tip = ToolTipUnderTest(None)
         self.addCleanup(tool_tip.Destroy)
         tip_window = DummyToolTipWindow()
-        tool_tip.DoShowTip(10**6, 10**6, tip_window)
+        tool_tip.do_show_tip(10**6, 10**6, tip_window)
         x, y, width, height = tip_window.rect
         self.assertNotEqual(
             wx.NOT_FOUND, wx.Display.GetFromPoint(wx.Point(x, y))

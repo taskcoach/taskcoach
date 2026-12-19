@@ -25,7 +25,7 @@ import textwrap
 
 
 class ToolTipMixin(object):
-    """Subclass this and override OnBeforeShowToolTip to provide
+    """Subclass this and override on_before_show_tooltip to provide
     dynamic tooltip over a control."""
 
     def __init__(self, *args, **kwargs):
@@ -45,13 +45,14 @@ class ToolTipMixin(object):
 
     def PopupMenu(self, menu):
         self.__frozen = False
-        # Hide any visible tooltip first to avoid Wayland popup parent conflict
-        # (GTK bug #1785: popup menus fail when tooltip is visible)
-        self.HideTip()
+        # Hide any visible tooltip first to avoid Wayland popup parent
+        # conflict (GTK bug #1785: popup menus fail when tooltip is
+        # visible)
+        self.hide_tip()
         super().PopupMenu(menu)
         self.__frozen = True
 
-    def ShowTip(self, x, y):
+    def show_tip(self, x, y):
         # Ensure we're not too big (in the Y direction anyway) for the
         # desktop display area. This doesn't work on Linux because
         # ClientDisplayRect() returns the whole display size, not
@@ -80,11 +81,11 @@ class ToolTipMixin(object):
 
             self.__tip.Show(x, y, tip_width, tip_height)
 
-    def DoShowTip(self, x, y, tip):
+    def do_show_tip(self, x, y, tip):
         self.__tip = tip
-        self.ShowTip(x, y)
+        self.show_tip(x, y)
 
-    def HideTip(self):
+    def hide_tip(self):
         if self.__tip:
             self.__tip.Hide()
 
@@ -93,10 +94,10 @@ class ToolTipMixin(object):
         a window (an editor) opened over the control."""
         self.__tip_later.cancel()
         if self.__tip is not None:
-            self.HideTip()
+            self.hide_tip()
             self.__tip = None
 
-    def OnBeforeShowToolTip(self, x, y):
+    def on_before_show_tooltip(self, x, y):
         """Should return a wx.Frame instance that will be displayed as
         the tooltip, or None."""
         raise NotImplementedError  # pragma: no cover
@@ -112,7 +113,7 @@ class ToolTipMixin(object):
         event.Skip()
 
     def __on_tip_motion(self, event):  # pylint: disable=W0613
-        self.HideTip()
+        self.hide_tip()
 
     def __on_leave(self, event):
         self.cancel_tip()
@@ -120,75 +121,67 @@ class ToolTipMixin(object):
 
     def __show_pending_tip(self):
         x, y = self.__pending_xy
-        new_tip = self.OnBeforeShowToolTip(x, y)
+        new_tip = self.on_before_show_tooltip(x, y)
         if new_tip is not None:
             self.__tip = new_tip
             self.__tip.Bind(wx.EVT_MOTION, self.__on_tip_motion)
-            self.ShowTip(
+            self.show_tip(
                 *self.GetMainWindow().ClientToScreen(*self.__position)
             )
 
 
-if operating_system.isWindows():
+class _WindowsToolTipBase(wx.MiniFrame):
+    def __init__(self, parent):
+        style = wx.FRAME_NO_TASKBAR | wx.FRAME_FLOAT_ON_PARENT | wx.NO_BORDER
+        super().__init__(parent, wx.ID_ANY, "Tooltip", style=style)
 
-    class ToolTipBase(wx.MiniFrame):
-        def __init__(self, parent):
-            style = (
-                wx.FRAME_NO_TASKBAR | wx.FRAME_FLOAT_ON_PARENT | wx.NO_BORDER
-            )
-            super().__init__(parent, wx.ID_ANY, "Tooltip", style=style)
+    def Show(self, x, y, w, h):  # pylint: disable=W0221
+        self.SetSize(x, y, w, h)
+        super().Show()
 
-        def Show(self, x, y, w, h):  # pylint: disable=W0221
-            self.SetSize(x, y, w, h)
-            super().Show()
 
-elif operating_system.isMac():
+class _MacToolTipBase(wx.Frame):
+    """A tooltip shown without activation and hidden as a window.
 
-    class ToolTipBase(wx.Frame):
-        def __init__(self, parent):  # pylint: disable=E1003
-            style = (
-                wx.FRAME_NO_TASKBAR | wx.FRAME_FLOAT_ON_PARENT | wx.NO_BORDER
-            )
-            super().__init__(parent, wx.ID_ANY, "ToolTip", style=style)
+    A frame kept shown and parked past the displays came back on
+    screen as an empty grey box after a display change, and Show()
+    makes a frame the key window (docs/MACOS.md#tooltip-windows)."""
 
-            # There are some subtleties on Mac regarding multi-monitor
-            # displays...
+    def __init__(self, parent):  # pylint: disable=E1003
+        style = wx.FRAME_NO_TASKBAR | wx.FRAME_FLOAT_ON_PARENT | wx.NO_BORDER
+        super().__init__(parent, wx.ID_ANY, "ToolTip", style=style)
 
-            self.__maxWidth, self.__maxHeight = 0, 0
-            for index in range(wx.Display.GetCount()):
-                x, y, width, height = wx.Display(index).GetGeometry()
-                self.__maxWidth = max(self.__maxWidth, x + width)
-                self.__maxHeight = max(self.__maxHeight, y + height)
+    def Show(self, x, y, width, height):  # pylint: disable=W0221
+        self.SetSize(x, y, width, height)
+        self.ShowWithoutActivating()
 
-            self.Move(self.__maxWidth, self.__maxHeight)
-            super().Show()
 
-        def Show(self, x, y, width, height):  # pylint: disable=W0221
-            self.SetSize(x, y, width, height)
+class _PopupToolTipBase(wx.PopupWindow):
+    def Show(self, x, y, width, height):  # pylint: disable=E1003,W0221
+        self.SetSize(x, y, width, height)
+        super().Show()
 
-        def Hide(self):  # pylint: disable=W0221
-            self.Move(self.__maxWidth, self.__maxHeight)
 
+if operating_system.isMac():
+    ToolTipBase = _MacToolTipBase
+elif operating_system.isWindows():
+    ToolTipBase = _WindowsToolTipBase
 else:
-
-    class ToolTipBase(wx.PopupWindow):
-        def Show(self, x, y, width, height):  # pylint: disable=E1003,W0221
-            self.SetSize(x, y, width, height)
-            super().Show()
+    ToolTipBase = _PopupToolTipBase
 
 
 class SimpleToolTip(ToolTipBase):
     def __init__(self, parent):
         super().__init__(parent)
         self.data = []
-        self.Bind(wx.EVT_PAINT, self.OnPaint)
+        self.Bind(wx.EVT_PAINT, self.on_paint)
 
-    def SetData(self, data):
-        self.data = self._wrapLongLines(data)
-        self.SetSize(self._calculateSize())
+    def set_data(self, data):
+        self.data = self._wrap_long_lines(data)
+        self.SetSize(self._calculate_size())
         self.Refresh()  # Needed on Mac OS X
 
-    def _wrapLongLines(self, data):
+    def _wrap_long_lines(self, data):
         wrapped_data = []
         wrapper = textwrap.TextWrapper(width=78)
         for icon_id, lines in data:
@@ -198,23 +191,23 @@ class SimpleToolTip(ToolTipBase):
             wrapped_data.append((icon_id, wrapped_lines))
         return wrapped_data
 
-    def _calculateSize(self):
+    def _calculate_size(self):
         dc = wx.ClientDC(self)
-        self._setFontBrushAndPen(dc)
+        self._set_font_brush_and_pen(dc)
         width, height = 0, 0
         for section_index in range(len(self.data)):
-            section_width, section_height = self._calculateSectionSize(
+            section_width, section_height = self._calculate_section_size(
                 dc, section_index
             )
             width = max(width, section_width)
             height += section_height
         return wx.Size(width + 6, height + 6)
 
-    def _calculateSectionSize(self, dc, section_index):
+    def _calculate_section_size(self, dc, section_index):
         icon_id, lines = self.data[section_index]
         section_width, section_height = 0, 0
         for line in lines:
-            line_width, line_height = self._calculateLineSize(dc, line)
+            line_width, line_height = self._calculate_line_size(dc, line)
             section_height += line_height + 1
             section_width = max(section_width, line_width)
         if 0 < section_index < len(self.data) - 1:
@@ -223,16 +216,16 @@ class SimpleToolTip(ToolTipBase):
             section_width += 24  # Reserve width for icon(s)
         return section_width, section_height
 
-    def _calculateLineSize(self, dc, line):
+    def _calculate_line_size(self, dc, line):
         return dc.GetTextExtent(line)
 
-    def OnPaint(self, event):  # pylint: disable=W0613
+    def on_paint(self, event):  # pylint: disable=W0613
         dc = wx.PaintDC(self)
-        self._setFontBrushAndPen(dc)
-        self._drawBorder(dc)
-        self._drawSections(dc)
+        self._set_font_brush_and_pen(dc)
+        self._draw_border(dc)
+        self._draw_sections(dc)
 
-    def _setFontBrushAndPen(self, dc):
+    def _set_font_brush_and_pen(self, dc):
         font = wx.SystemSettings.GetFont(wx.SYS_DEFAULT_GUI_FONT)
         text_colour = wx.SystemSettings.GetColour(wx.SYS_COLOUR_INFOTEXT)
         background_colour = wx.SystemSettings.GetColour(wx.SYS_COLOUR_INFOBK)
@@ -241,49 +234,49 @@ class SimpleToolTip(ToolTipBase):
         dc.SetBrush(wx.Brush(background_colour))
         dc.SetPen(wx.Pen(text_colour))
 
-    def _drawBorder(self, dc):
+    def _draw_border(self, dc):
         width, height = self.GetClientSize()
         dc.DrawRectangle(0, 0, width, height)
 
-    def _drawSections(self, dc):
+    def _draw_sections(self, dc):
         y = 3
         for section_index in range(len(self.data)):
-            y = self._drawSection(dc, y, section_index)
+            y = self._draw_section(dc, y, section_index)
 
-    def _drawSection(self, dc, y, section_index):
+    def _draw_section(self, dc, y, section_index):
         icon_id, lines = self.data[section_index]
         if not lines:
             return y
         x = 3
         if section_index != 0:
-            y = self._drawSectionSeparator(dc, x, y)
+            y = self._draw_section_separator(dc, x, y)
         if icon_id:
-            x = self._drawIcon(dc, icon_id, x, y)
+            x = self._draw_icon(dc, icon_id, x, y)
         top_of_section = y
-        bottom_of_section = self._drawTextLines(dc, lines, x, y)
+        bottom_of_section = self._draw_text_lines(dc, lines, x, y)
         if icon_id:
-            self._drawIconSeparator(
+            self._draw_icon_separator(
                 dc, x - 2, top_of_section, bottom_of_section
             )
         return bottom_of_section
 
-    def _drawSectionSeparator(self, dc, x, y):
+    def _draw_section_separator(self, dc, x, y):
         y += 1
         width = self.GetClientSize()[0]
         dc.DrawLine(x, y, width - x, y)
         return y + 2
 
-    def _drawIcon(self, dc, icon_id, x, y):
+    def _draw_icon(self, dc, icon_id, x, y):
         bitmap = icon_catalog.get_bitmap(icon_id, LIST_ICON_SIZE)
         dc.DrawBitmap(bitmap, x, y, True)
         return 23  # New x
 
-    def _drawTextLines(self, dc, text_lines, x, y):
+    def _draw_text_lines(self, dc, text_lines, x, y):
         for text_line in text_lines:
-            y = self._drawTextLine(dc, text_line, x, y)
+            y = self._draw_text_line(dc, text_line, x, y)
         return y
 
-    def _drawTextLine(self, dc, text_line, x, y):
+    def _draw_text_line(self, dc, text_line, x, y):
         try:
             dc.DrawText(text_line, x, y)
         except Exception:
@@ -291,6 +284,6 @@ class SimpleToolTip(ToolTipBase):
         text_height = dc.GetTextExtent(text_line)[1]
         return y + text_height + 1
 
-    def _drawIconSeparator(self, dc, x, top, bottom):
+    def _draw_icon_separator(self, dc, x, top, bottom):
         """Draw a vertical line between the icon and the text."""
         dc.DrawLine(x, top, x, bottom)

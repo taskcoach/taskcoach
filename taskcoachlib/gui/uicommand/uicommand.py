@@ -189,12 +189,6 @@ def _item_key(item):
     # Its own id, never reused; an aggregated effort has none
     return item.id() if isinstance(item, base.Object) else id(item)
 
-    def __eq__(self, other):
-        return (
-            super().__eq__(other)
-            and self.viewer.settingsSection() == other.viewer.settingsSection()
-        )
-
 
 class _KindLabelMixin:
     """For a viewer command whose label names its viewer's kind of
@@ -3405,21 +3399,21 @@ class Search(ViewerCommand):
         super().__init__(*args, help_text=_("Search"), **kwargs)
         assert self.viewer.isSearchable()
 
-    def onFind(
+    def on_find(
         self,
-        searchString,
-        matchCase,
-        includeSubItems,
-        searchDescription,
-        regularExpression,
+        search_string,
+        match_case,
+        include_sub_items,
+        search_description,
+        regular_expression,
     ):
         if self.__bound:
             self.viewer.setSearchFilter(
-                searchString,
-                matchCase,
-                includeSubItems,
-                searchDescription,
-                regularExpression,
+                search_string,
+                match_case,
+                include_sub_items,
+                search_description,
+                regular_expression,
             )
 
     def append_to_toolbar(self, toolbar):
@@ -3432,7 +3426,7 @@ class Search(ViewerCommand):
             regular_expression,
         ) = self.viewer.getSearchFilter()
         # pylint: disable=W0201
-        self.searchControl = widgets.SearchCtrl(
+        self.search_control = widgets.SearchCtrl(
             toolbar,
             value=search_string,
             style=wx.TE_PROCESS_ENTER,
@@ -3440,54 +3434,54 @@ class Search(ViewerCommand):
             includeSubItems=include_sub_items,
             searchDescription=search_description,
             regularExpression=regular_expression,
-            callback=self.onFind,
+            callback=self.on_find,
         )
         # Set minimum size to ensure the text input is visible in AUI toolbars
         # that use AUI_TB_NO_AUTORESIZE flag
-        self.searchControl.SetMinSize((150, -1))
-        toolbar.AddControl(self.searchControl)
-        self.bindKeyDownInViewer()
-        self.bindKeyDownInSearchCtrl()
+        self.search_control.SetMinSize((150, -1))
+        toolbar.AddControl(self.search_control)
+        self.bind_key_down_in_viewer()
+        self.bind_key_down_in_search_ctrl()
 
-    def bindKeyDownInViewer(self):
-        """Bind wx.EVT_KEY_DOWN to self.onViewerKeyDown so we can catch
-        Ctrl-F."""
+    def bind_key_down_in_viewer(self):
+        """Bind wx.EVT_KEY_DOWN to self.on_viewer_key_down so we can
+        catch Ctrl-F."""
         widget = self.viewer.getWidget()
         try:
             window = widget.GetMainWindow()
         except AttributeError:
             window = widget
-        window.Bind(wx.EVT_KEY_DOWN, self.onViewerKeyDown)
+        window.Bind(wx.EVT_KEY_DOWN, self.on_viewer_key_down)
 
-    def bindKeyDownInSearchCtrl(self):
-        """Bind wx.EVT_KEY_DOWN to self.onSearchCtrlKeyDown so we can catch
-        the Escape key and drop down the menu on Ctrl-Down."""
-        self.searchControl.getTextCtrl().Bind(
-            wx.EVT_KEY_DOWN, self.onSearchCtrlKeyDown
+    def bind_key_down_in_search_ctrl(self):
+        """Bind wx.EVT_KEY_DOWN to self.on_search_ctrl_key_down so we
+        can catch the Escape key and drop down the menu on Alt+Down."""
+        self.search_control.get_text_ctrl().Bind(
+            wx.EVT_KEY_DOWN, self.on_search_ctrl_key_down
         )
 
     def unbind(self, window, id_):
         self.__bound = False
         super().unbind(window, id_)
 
-    def onViewerKeyDown(self, event):
+    def on_viewer_key_down(self, event):
         """On Ctrl-F, move focus to the search control."""
         if (
             event.KeyCode == ord("F")
             and event.CmdDown()
             and not event.AltDown()
         ):
-            self.searchControl.SetFocus()
+            self.search_control.SetFocus()
         else:
             event.Skip()
 
-    def onSearchCtrlKeyDown(self, event):
-        """On Escape, move focus to the viewer, on Ctrl-Down popup the
+    def on_search_ctrl_key_down(self, event):
+        """On Escape, move focus to the viewer, on Alt+Down popup the
         menu."""
         if event.KeyCode == wx.WXK_ESCAPE:
             self.viewer.SetFocus()
         elif event.KeyCode == wx.WXK_DOWN and event.AltDown():
-            self.searchControl.PopupMenu()
+            self.search_control.show_options_menu()
         else:
             event.Skip()
 

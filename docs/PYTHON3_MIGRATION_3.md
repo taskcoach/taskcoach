@@ -240,6 +240,15 @@ containers, the wrong ancestor became the parent.
 drop-down pops up from that panel. The position passed to
 `PopupMenu()` does not matter on Wayland; the window it is called on
 does. A test app tried every placement: only the panel wrappers worked.
+Alt+Down in the box shows the drop-down through the panel's
+`show_options_menu()`. Until 2.0.3.13 that method was the panel's own
+`PopupMenu()`, without arguments, so the inner control's call of wx's
+`PopupMenu(menu)` on the panel raised a TypeError and the key did
+nothing. The options' and recent searches' handlers are the menu's
+own: wx offers a popup menu's events to the menu first, then to the
+window it was popped up from (`src/common/menucmn.cpp`,
+`DoProcessEvent()`), so bound on the inner control they missed the
+drop-down shown from the panel; the option was ticked, not applied.
 Near a screen edge the drop-down still jumps to the other side
 (#173, upstream: [WAYLAND_ISSUES.md](WAYLAND_ISSUES.md#popups)).
 

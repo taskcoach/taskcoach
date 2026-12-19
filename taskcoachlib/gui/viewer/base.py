@@ -1131,12 +1131,6 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
     def hasHideableColumns(self):
         return True
 
-    def hasOrderingColumn(self):
-        for column in self.__visibleColumns:
-            if column.name() == "ordering":
-                return True
-        return False
-
     def getColumnUICommands(self):
         if not self.__columnUICommands:
             self.__columnUICommands = self.createColumnUICommands()

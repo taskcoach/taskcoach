@@ -94,9 +94,6 @@ class FontPickerCtrl(buttons.GenButton):
         self.__colour = colour
         self.__update_button()
 
-    def GetSelectedBgColour(self):
-        return self.__bg_colour
-
     def SetSelectedBgColour(self, colour):
         self.__bg_colour = colour
         self.__update_button()
