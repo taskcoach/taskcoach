@@ -84,20 +84,22 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         self.taskList = taskList
         self.RefreshAllItems(0)
 
-        self.Bind(EVT_SCHEDULE_ACTIVATED, self.OnActivation)
-        self.Bind(EVT_SCHEDULE_RIGHT_CLICK, self.OnPopup)
-        self.Bind(EVT_SCHEDULE_DCLICK, self.OnEdit)
-        self.Bind(EVT_PERIODWIDTH_CHANGED, self.OnChangeConfig)
+        self.Bind(EVT_SCHEDULE_ACTIVATED, self.on_activation)
+        self.Bind(EVT_SCHEDULE_RIGHT_CLICK, self.on_popup)
+        self.Bind(EVT_SCHEDULE_DCLICK, self.on_edit)
+        self.Bind(EVT_PERIODWIDTH_CHANGED, self.on_change_config)
 
-        wxTimeFormat.SetFormatFunction(self.__formatTime)
+        wxTimeFormat.SetFormatFunction(self.__format_time)
 
     @staticmethod
-    def __formatTime(dateTime, includeMinutes=False):
+    def __format_time(
+        date_time, includeMinutes=False  # noqa: N803 (wxScheduler's)
+    ):
         return render.time(
-            TaskSchedule.tcDateTime(dateTime), minutes=includeMinutes
+            TaskSchedule.tcDateTime(date_time), minutes=includeMinutes
         )
 
-    def _handleDrop(self, x, y, dropped_object, cb):
+    def _handle_drop(self, x, y, dropped_object, cb):
         if cb is not None:
             _, _, item = self._findSchedule(wx.Point(x, y))
 
@@ -127,13 +129,13 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         )
 
     def on_drop_url(self, x, y, url):
-        self._handleDrop(x, y, url, self.__on_drop_url_callback)
+        self._handle_drop(x, y, url, self.__on_drop_url_callback)
 
     def on_drop_files(self, x, y, filenames):
-        self._handleDrop(x, y, filenames, self.__on_drop_files_callback)
+        self._handle_drop(x, y, filenames, self.__on_drop_files_callback)
 
     def on_drop_mail(self, x, y, mails):
-        self._handleDrop(x, y, mails, self.__on_drop_mail_callback)
+        self._handle_drop(x, y, mails, self.__on_drop_mail_callback)
 
     def SetShowNoStartDate(self, do_show):
         self.__showNoPlannedStartDate = do_show
@@ -147,7 +149,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         self.__showUnplanned = do_show
         self.RefreshAllItems(0)
 
-    def OnChangeConfig(self, event):  # pylint: disable=W0613
+    def on_change_config(self, event):  # pylint: disable=W0613
         self.changeConfigCb()
 
     def Select(self, schedule=None):
@@ -160,9 +162,9 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
             self.__selection = [schedule.task]
             schedule.SetSelected(True)
 
-        patterns.later.soon(self, self.__safeSelectCommand)
+        patterns.later.soon(self, self.__safe_select_command)
 
-    def __safeSelectCommand(self):
+    def __safe_select_command(self):
         """Safely call selectCommand, guarding against deleted C++ objects."""
         try:
             if self:
@@ -171,19 +173,19 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
             # wrapped C/C++ object has been deleted
             pass
 
-    def SelectTask(self, task):
+    def select_task(self, task):
         if task.id() in self.taskMap:
             self.Select(self.taskMap[task.id()])
 
-    def OnActivation(self, event):
+    def on_activation(self, event):
         self.SetFocus()
         self.Select(event.schedule)
 
-    def OnPopup(self, event):
-        self.OnActivation(event)
-        patterns.later.soon(self, self.__safePopupMenu)
+    def on_popup(self, event):
+        self.on_activation(event)
+        patterns.later.soon(self, self.__safe_popup_menu)
 
-    def __safePopupMenu(self):
+    def __safe_popup_menu(self):
         """Safely show popup menu, guarding against deleted C++ objects."""
         try:
             if self:
@@ -192,7 +194,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
             # wrapped C/C++ object has been deleted
             pass
 
-    def OnEdit(self, event):
+    def on_edit(self, event):
         if event.schedule is None:
             if event.date is not None:
                 self.createCommand(
@@ -254,7 +256,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
                 schedule.SetSelected(True)
 
         self.Add(schedules)
-        patterns.later.soon(self, self.__safeSelectCommand)
+        patterns.later.soon(self, self.__safe_select_command)
         self.Scroll(x, y)
 
     def RefreshItems(self, *args):
@@ -319,7 +321,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
     def GetItemCount(self):
         return len(self.GetSchedules())
 
-    def OnBeforeShowToolTip(self, x, y):
+    def on_before_show_tooltip(self, x, y):
         origin_x, origin_y = self.GetViewStart()
         unit_x, unit_y = self.GetScrollPixelsPerUnit()
 
@@ -336,7 +338,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
             tooltip_data = self.getItemTooltipData(item)
             do_show = any(data[1] for data in tooltip_data)
             if do_show:
-                self.__tip.SetData(tooltip_data)
+                self.__tip.set_data(tooltip_data)
                 return self.__tip
             else:
                 return None
@@ -433,7 +435,7 @@ class Calendar(wx.Panel):
 
     def select(self, tasks):
         if len(tasks) == 1:
-            self._content.SelectTask(tasks[0])
+            self._content.select_task(tasks[0])
         else:
             self._content.Select(None)
 

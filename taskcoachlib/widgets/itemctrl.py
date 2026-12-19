@@ -323,14 +323,14 @@ class CtrlWithToolTipMixin(_CtrlWithItemsMixin, tooltip.ToolTipMixin):
         super().__init__(*args, **kwargs)
         self.__tip = tooltip.SimpleToolTip(self)
 
-    def OnBeforeShowToolTip(self, x, y):
+    def on_before_show_tooltip(self, x, y):
         item, _, column = self.HitTest(wx.Point(x, y))
         domain_object = self._objectBelongingTo(item)
         if domain_object:
             tooltip_data = self.getItemTooltipData(domain_object)
             do_show = any([data[1] for data in tooltip_data])
             if do_show:
-                self.__tip.SetData(tooltip_data)
+                self.__tip.set_data(tooltip_data)
                 return self.__tip
         return None
 

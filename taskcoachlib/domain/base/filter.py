@@ -213,7 +213,6 @@ class SearchFilter(Filter):
         # pylint: disable=W0201
         self.__includeSubItems = includeSubItems
         self.__searchDescription = searchDescription
-        self.__regularExpression = regularExpression
         self.__searchPredicate = self.__compileSearchPredicate(
             searchString, matchCase, regularExpression
         )

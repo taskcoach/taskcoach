@@ -1397,10 +1397,10 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   (the selected items' editor) instead of searching, Insert New
   task, F2 Edit in place. Also Windows' search box is wx's generic
   one (`src/generic/srchctlg.cpp`): Enter sends `wxEVT_SEARCH`, which
-  `_onSearchButton()` answers with the options menu; a magnifier
-  click shows it twice; and the options' handlers sit on the inner
-  control, which the menu's commands do not reach, so a picked option
-  is checked but not applied. On Linux the options apply.
+  `_on_search_button()` answers with the options menu; a magnifier
+  click shows it twice. (A picked option was ticked but not applied:
+  its handler sat on the inner control; on the menu since 2.0.3.13,
+  with P277.)
   On macOS Return in the search box opens the options menu too: the
   native field sends `wxEVT_SEARCH`, not `wxEVT_TEXT_ENTER`
   (`src/osx/cocoa/srchctrl.mm`, `controlAction`).
@@ -1408,8 +1408,7 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   Windows too, no menu shortcut without a modifier
   ([MENUS.md](MENUS.md#keyboard-shortcuts); the list then takes Insert
   itself), and on the search box `wxEVT_SEARCH` searching where the
-  platform shows the menu itself, the options' handlers on the menu.
-  Size M.
+  platform shows the menu itself. Size M.
 
 The rest, macOS:
 
@@ -1430,11 +1429,14 @@ The rest, macOS:
   (`widgets/treectrl.py`) and macOS's PaintDC starts black where GTK's
   takes the window's colour. Dark-theme colours are the designer's
   (D11). Size S.
-- P259. Windows that show by themselves take the keyboard focus: the
-  tooltip frame, balloon tips and notifications are frames macOS makes
-  key windows (`src/osx/cocoa/nonownedwnd.mm`), so after View > New
-  viewer, Reset layout or a notification the main window no longer
-  gets the keys until clicked. A focus rule: for a ruling. Size M.
+- P259. Windows that show by themselves take the keyboard focus:
+  balloon tips and notifications are frames macOS makes key windows
+  (`src/osx/cocoa/nonownedwnd.mm`), so after a balloon tip or a
+  notification the main window no longer gets the keys until clicked.
+  The description popup's frame did the same after View > New viewer
+  or Reset layout until 2.0.3.13
+  ([MACOS.md](MACOS.md#tooltip-windows)). A focus rule: for a ruling.
+  Size M.
 - P260. Cmd+W in an editor or Preferences closes the task file: the
   main menu stays installed while a dialog is in front and takes its
   shortcuts. A Mac user expects the window in front to close. For a
@@ -1534,6 +1536,25 @@ On master (2.0.3.11):
   each time, so are right. Start tracking's button had the same, fixed
   with tracking several tasks ([MENUS.md](MENUS.md#migrated-commands)).
   Size S.
+
+### Found 2026-12-19
+
+On master (2.0.3.12):
+
+- P276. ~~The search box's four option setters are called
+  nowhere~~: removed for 2.0.3.13, asked by designer 2026-12-19
+  ([TODO.md](TODO.md#2-dead-and-stale-code)).
+- P277. ~~Alt+Down in a view's search box does not open its options
+  menu~~: fixed for 2.0.3.13, asked by designer 2026-12-19
+  ([PYTHON3_MIGRATION_3.md](PYTHON3_MIGRATION_3.md#search-drop-down-position-on-wayland)).
+- P278. At a first start (no saved position) the main window can end
+  half off the screen: it maps at the spurious (6, 28) of the first
+  show ([WINDOW_GEOMETRY.md](WINDOW_GEOMETRY.md#first-show-on-wxgtk)),
+  openbox centres it at that size, and it keeps the spot when it grows
+  to 900x500 (`[GEOMETRY]`: EVT_SHOW at (6, 28), then EVT_MOVE to
+  (597, 361) or (797, 486) on a 1600x1000 display). Timing: 3 of 6
+  first starts on a loaded machine, master and branch alike; the
+  others got (900, 500) first and were centred. Size M.
 
 ---
 

@@ -67,10 +67,10 @@ class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
             self.__selection = []
         else:
             self.__selection = [event.node]
-        patterns.later.soon(self, self.__safeSelectCommand)
+        patterns.later.soon(self, self.__safe_select_command)
         event.Skip()
 
-    def __safeSelectCommand(self):
+    def __safe_select_command(self):
         """Safely call selectCommand, guarding against deleted C++ objects."""
         try:
             if self:
@@ -86,7 +86,7 @@ class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
         self.editCommand(event)
         event.Skip()
 
-    def OnBeforeShowToolTip(self, x, y):
+    def on_before_show_tooltip(self, x, y):
         item = squaremap.HotMapNavigator.findNodeAtPosition(
             self.hot_map, (x, y)
         )
@@ -99,7 +99,7 @@ class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
             False,
         )
         if do_show:
-            self.__tip.SetData(tooltip_data)
+            self.__tip.set_data(tooltip_data)
             return self.__tip
         else:
             return None

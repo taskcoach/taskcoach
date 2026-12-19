@@ -8,6 +8,7 @@ This document covers macOS-specific implementation details, version requirements
 - [Intel vs Apple Silicon](#intel-vs-apple-silicon)
 - [Apple's Intel Transition Timeline](#apples-intel-transition-timeline)
 - [Native macOS Features](#native-macos-features)
+- [Tooltip Windows](#tooltip-windows)
 - [Idle Time Detection](#idle-time-detection)
 - [Power Management](#power-management)
 - [Darwin Version Mapping](#darwin-version-mapping)
@@ -119,6 +120,37 @@ Task Coach previously included native C extensions (`_idle.so`, `_powermgt.so`) 
 3. Pure Python ctypes implementations provide the same functionality
 
 See [PYTHON3_MIGRATION_5.md](PYTHON3_MIGRATION_5.md#macos-native-extensions-cleanup) for details.
+
+---
+
+## Tooltip Windows
+
+On macOS, description popups are borderless `wx.Frame`s (`tooltip.py`,
+`_MacToolTipBase`), where Linux uses a `wx.PopupWindow`; the original
+code records no reason. A tip stays hidden until shown, is shown with
+`ShowWithoutActivating()` and hidden with `Hide()`. In wxWidgets 3.3.3
+(wxPython 4.3.1, the macOS build's pin), `src/osx/cocoa/nonownedwnd.mm`:
+
+- `Show()` calls `makeKeyAndOrderFront:` (line 981): the frame becomes
+  the key window and the main window loses the keys.
+- `ShowWithoutActivating()` calls `orderFront:` and sets
+  `hidesOnDeactivate` (lines 939-945): the tip also hides with the app.
+- `Hide()` calls `orderOut:` (line 992): the window leaves the screen.
+
+Until 2.0.3.13 (fixed 2026-12-19) each tip frame was shown when made
+and "hidden" by moving it past the corner of the displays found at
+that time. After a display was connected or disconnected, or the
+displays woke from sleep, that frame came onto a visible display: an
+empty grey box in front of the main window that could not be moved or
+closed until Task Coach restarted. Shown when made, it also took the
+keyboard from the main window
+([P259](REFINEMENT_REFACTOR.md#found-2026-10-19)).
+
+wxWidgets sends no event on macOS when the displays change: it only
+clears its display cache (`src/osx/carbon/app.cpp`, lines 352-372), and
+`wxEVT_DISPLAY_CHANGED` is sent on Windows only
+(`interface/wx/event.h`). A tip shown during a change stays until the
+pointer moves over or leaves its control, which hides it as always.
 
 ---
 

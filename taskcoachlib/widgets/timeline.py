@@ -47,10 +47,10 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
             self.__selection = []
         else:
             self.__selection = [event.node]
-        patterns.later.soon(self, self.__safeSelectCommand)
+        patterns.later.soon(self, self.__safe_select_command)
         event.Skip()
 
-    def __safeSelectCommand(self):
+    def __safe_select_command(self):
         """Safely call selectCommand, guarding against deleted C++ objects."""
         try:
             if self:
@@ -66,7 +66,7 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
         self.editCommand(event.node)
         event.Skip()
 
-    def OnBeforeShowToolTip(self, x, y):
+    def on_before_show_tooltip(self, x, y):
         item = self.hot_map.find_node_at_position((x, y))
         if item is None or item == self.model:
             return None
@@ -77,7 +77,7 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
             False,
         )
         if do_show:
-            self.__tip.SetData(tooltip_data)
+            self.__tip.set_data(tooltip_data)
             return self.__tip
         else:
             return None
@@ -86,10 +86,10 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
         self.OnClickRelease(event)  # Make sure the node is selected
         self.SetFocus()
         patterns.later.soon(
-            self, self.__safePopupMenu
+            self, self.__safe_popup_menu
         )  # Make sure the select event has been processed
 
-    def __safePopupMenu(self):
+    def __safe_popup_menu(self):
         """Safely show popup menu, guarding against deleted C++ objects."""
         try:
             if self:

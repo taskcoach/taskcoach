@@ -43,11 +43,11 @@ import re
 # =============================================================================
 
 version = "2.0.3"  # Major.Minor.Milestone
-patch = "12"  # Patch number - INCREMENT THIS for each release
-version_full = f"{version}.{patch}"  # Full version: 2.0.3.12
+patch = "13"  # Patch number - INCREMENT THIS for each release
+version_full = f"{version}.{patch}"  # Full version: 2.0.3.13
 
-release_day = "27"  # Day of the release (1-31)
-release_month = "November"  # Month of the release
+release_day = "19"  # Day of the release (1-31)
+release_month = "December"  # Month of the release
 release_year = "2026"  # Year of the release
 
 # =============================================================================

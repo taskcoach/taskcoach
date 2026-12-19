@@ -74,15 +74,15 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
         )
         self.SetDropTarget(self.__dropTarget)
 
-        self.Bind(EVT_EVENT_SELECTION_CHANGED, self._OnSelectionChanged)
-        self.Bind(EVT_EVENT_DATES_CHANGED, self._OnDatesChanged)
-        self.Bind(wx.EVT_LEFT_DCLICK, self._OnLeftDClick)
-        self.Bind(wx.EVT_RIGHT_UP, self._OnRightUp)
+        self.Bind(EVT_EVENT_SELECTION_CHANGED, self._on_selection_changed)
+        self.Bind(EVT_EVENT_DATES_CHANGED, self._on_dates_changed)
+        self.Bind(wx.EVT_LEFT_DCLICK, self._on_left_dclick)
+        self.Bind(wx.EVT_RIGHT_UP, self._on_right_up)
 
-    def _OnSelectionChanged(self, event):
+    def _on_selection_changed(self, event):
         self.__onSelect()
 
-    def _OnDatesChanged(self, event):
+    def _on_dates_changed(self, event):
         if event.start is None or event.end is None:
             return
         task = event.event
@@ -99,17 +99,17 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
         elif task.dueDateTime() != end:
             command.EditDueDateTimeCommand(items=[task], newValue=end).do()
 
-    def _OnLeftDClick(self, event):
+    def _on_left_dclick(self, event):
         hit = self.HitTest(event.GetX(), event.GetY())
         if hit.event is None:
             self.__onCreate(date.DateTime.fromDateTime(hit.dateTime))
         else:
             self.__onEdit(hit.event)
 
-    def _OnRightUp(self, event):
+    def _on_right_up(self, event):
         self.PopupMenu(self.__popupMenu)
 
-    def OnBeforeShowToolTip(self, x, y):
+    def on_before_show_tooltip(self, x, y):
         hit = self.HitTest(x, y)
         if hit is None or hit.event is None:
             return None
@@ -117,7 +117,7 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
         tooltip_data = self.getItemTooltipData(hit.event)
         do_show = any(data[1] for data in tooltip_data)
         if do_show:
-            self.__tip.SetData(tooltip_data)
+            self.__tip.set_data(tooltip_data)
             return self.__tip
         else:
             return None
