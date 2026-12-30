@@ -29,7 +29,7 @@ from taskcoachlib.gui.dialog.entry import (
 from taskcoachlib import patterns
 
 
-class KillFocusAcceptsEditsMixin(object):
+class KillFocusAcceptsEditsMixin:
     """In-place editors keep the typed value however the editing stops
     (a click elsewhere, another cell's edit, a refresh), but on Escape
     or when the item edited is deleted, which call CancelEditing(). The
@@ -127,9 +127,10 @@ class DescriptionCtrl(KillFocusAcceptsEditsMixin, hypertreelist.EditTextCtrl):
         super().__init__(*args, **kwargs)
 
 
-class EscapeKeyMixin(object):
-    """Mixin class for text(like) controls to properly handle the Escape key.
-    The inheriting class needs to bind to the event handler. For example:
+class EscapeKeyMixin:
+    """Mixin class for text(like) controls to properly handle the Escape
+    key. The inheriting class needs to bind to the event handler. For
+    example:
     self._spinCtrl.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)"""
 
     def OnKeyDown(self, event):
@@ -162,12 +163,12 @@ class _SpinCtrl(
         super().__init__(
             parent, wx_id, item, column, owner, str(value), *args, **kwargs
         )
-        self._textCtrl.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)
+        self._text_ctrl.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)
 
 
 class PriorityCtrl(_SpinCtrl):
-    """Spin control for priority. Since priorities can be any negative or
-    positive integer we don't need to set an allowed range."""
+    """Spin control for priority. Since priorities can be any negative
+    or positive integer we don't need to set an allowed range."""
 
     pass
 
@@ -180,16 +181,15 @@ class PercentageCtrl(_SpinCtrl):
 
 
 class Panel(wx.Panel):
-    """Panel class for inline controls that need to be put into a panel."""
+    """Panel class for inline controls that need to be put into a
+    panel."""
 
-    def __init__(
-        self, parent, wx_id, value, *args, **kwargs
-    ):  # pylint: disable=W0613
-        # Don't pass the value argument to the wx.Panel since it doesn't take
-        # a value argument
+    def __init__(self, parent, wx_id, value, *args, **kwargs):
+        # Don't pass the value argument to the wx.Panel since it doesn't
+        # take a value argument
         super().__init__(parent, wx_id, *args, **kwargs)
 
-    def makeSizer(self, control):
+    def make_sizer(self, control):
         sizer = wx.BoxSizer(wx.HORIZONTAL)
         sizer.Add(control, flag=wx.EXPAND)
         self.SetSizerAndFit(sizer)
@@ -203,15 +203,15 @@ class BudgetCtrl(
 
     def __init__(self, parent, wx_id, item, column, owner, value):
         super().__init__(parent, wx_id, item, column, owner)
-        self.__durationCtrl = widgets.MaskedDurationCtrl(
+        self.__duration_ctrl = widgets.MaskedDurationCtrl(
             self, show_seconds=True
         )
-        self.__durationCtrl.SetDuration(value)
-        self.__durationCtrl.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)
-        self.makeSizer(self.__durationCtrl)
+        self.__duration_ctrl.set_duration(value)
+        self.__duration_ctrl.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)
+        self.make_sizer(self.__duration_ctrl)
 
     def GetValue(self):
-        return self.__durationCtrl.GetDuration()
+        return self.__duration_ctrl.get_duration()
 
 
 class AmountCtrl(
@@ -222,12 +222,12 @@ class AmountCtrl(
 
     def __init__(self, parent, wx_id, item, column, owner, value):
         super().__init__(parent, wx_id, item, column, owner)
-        self.__amountCtrl = widgets.CurrencyCtrl(self, value)
-        self.__amountCtrl.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)
-        self.makeSizer(self.__amountCtrl)
+        self.__amount_ctrl = widgets.CurrencyCtrl(self, value)
+        self.__amount_ctrl.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)
+        self.make_sizer(self.__amount_ctrl)
 
     def GetValue(self):
-        return self.__amountCtrl.GetValue()
+        return self.__amount_ctrl.GetValue()
 
 
 class DateTimeCtrl(
@@ -236,51 +236,52 @@ class DateTimeCtrl(
     """Inline date and time picker control using DateTimeComboCtrl."""
 
     def __init__(self, parent, wx_id, item, column, owner, value, **kwargs):
-        # TODO: The "relative" preset offset dropdown (showing durations like
-        # "+1 day", "+1 week" relative to planned start) is not yet implemented
-        # in DateTimeComboCtrl. This would need to be added as a duration field
-        # with duration presets. For now, we ignore the relative parameter.
+        # Not used: DateTimeComboCtrl has no dropdown of offsets from
+        # the planned start (docs/MASTER_SCHEDULER_REFACTOR.md, P109)
         kwargs.pop("relative", False)
-        kwargs.pop("startDateTime", None)
+        kwargs.pop("start_date_time", None)
         super().__init__(parent, wx_id, item, column, owner)
 
-        # Convert empty DateTime to None for DateTimeComboCtrl (unchecked state)
+        # Convert empty DateTime to None for DateTimeComboCtrl
+        # (unchecked state)
         combo_value = None if value == date.DateTime() else value
 
-        self._dateTimeCombo = widgets.DateTimeComboCtrl(
+        self._date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=combo_value,
             hour_choices=get_suggested_hour_choices,
             minute_choices=get_suggested_minute_choices,
         )
 
-        # Get widgets directly (they're children of self) - don't use CreateRowPanel
-        # which creates a nested panel that breaks tab sequence and focus handling
-        self._checkbox = self._dateTimeCombo.GetCheckBox()
-        self._dateCtrl = self._dateTimeCombo.GetDateCtrl()
-        self._timeCtrl = self._dateTimeCombo.GetTimeCtrl()
+        # Get widgets directly (they're children of self) - don't use
+        # create_row_panel which creates a nested panel that breaks tab
+        # sequence and focus handling
+        self._checkbox = self._date_time_combo.get_check_box()
+        self._date_ctrl = self._date_time_combo.get_date_ctrl()
+        self._time_ctrl = self._date_time_combo.get_time_ctrl()
 
         # Tab order for cycling within the editor
-        self._tabOrder = [self._checkbox, self._dateCtrl, self._timeCtrl]
+        self._tab_order = [self._checkbox, self._date_ctrl, self._time_ctrl]
 
         # Arrange horizontally
         sizer = wx.BoxSizer(wx.HORIZONTAL)
         sizer.Add(self._checkbox, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-        sizer.Add(self._dateCtrl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-        sizer.Add(self._timeCtrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        sizer.Add(self._date_ctrl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        sizer.Add(self._time_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
         self.SetSizerAndFit(sizer)
 
-        # Bind key events - handle Tab ourselves to stay within the editor
-        self._checkbox.Bind(wx.EVT_KEY_DOWN, self._onKeyDown)
-        self._dateCtrl.Bind(wx.EVT_KEY_DOWN, self._onKeyDown)
-        self._timeCtrl.Bind(wx.EVT_KEY_DOWN, self._onKeyDown)
+        # Bind key events - handle Tab ourselves to stay within the
+        # editor
+        self._checkbox.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
+        self._date_ctrl.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
+        self._time_ctrl.Bind(wx.EVT_KEY_DOWN, self._on_key_down)
 
-    def _onKeyDown(self, event):
+    def _on_key_down(self, event):
         """Handle key events, including Tab for internal navigation."""
         key_code = event.GetKeyCode()
         if key_code == wx.WXK_TAB:
             # Navigate within the editor's controls, don't let it escape
-            self._navigateTab(event.ShiftDown())
+            self._navigate_tab(event.ShiftDown())
         elif key_code == wx.WXK_ESCAPE:
             self.CancelEditing()
         elif (
@@ -292,30 +293,30 @@ class DateTimeCtrl(
         else:
             event.Skip()
 
-    def _navigateTab(self, backward=False):
+    def _navigate_tab(self, backward=False):
         """Navigate Tab within the editor's child controls."""
         focused = wx.Window.FindFocus()
         try:
-            idx = self._tabOrder.index(focused)
+            idx = self._tab_order.index(focused)
         except ValueError:
             # Focus not on a known control, go to first
-            idx = -1 if not backward else len(self._tabOrder)
+            idx = -1 if not backward else len(self._tab_order)
 
         if backward:
             idx -= 1
             if idx < 0:
-                idx = len(self._tabOrder) - 1
+                idx = len(self._tab_order) - 1
         else:
             idx += 1
-            if idx >= len(self._tabOrder):
+            if idx >= len(self._tab_order):
                 idx = 0
 
-        self._tabOrder[idx].SetFocus()
+        self._tab_order[idx].SetFocus()
 
     def has_open_popup(self):
-        return self._dateTimeCombo.HasOpenPopup()
+        return self._date_time_combo.has_open_popup()
 
     def GetValue(self):
-        value = self._dateTimeCombo.GetValue()
+        value = self._date_time_combo.GetValue()
         # Convert None back to empty DateTime for domain compatibility
         return value if value is not None else date.DateTime()

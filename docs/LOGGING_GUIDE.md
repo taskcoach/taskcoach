@@ -6,7 +6,10 @@ full app ([DEVELOPMENT.md](DEVELOPMENT.md#verifying-changes)).
 ## Output
 
 Everything goes to standard output: start Task Coach from a terminal
-(`./taskcoach-run.sh`) to see it. Nothing writes a log file. On GTK,
+(`./taskcoach-run.sh`) to see it. The app writes no log file. On
+Windows `launcher.pyw`, which the installed shortcuts run, writes its
+own steps and a start that failed to
+`%LOCALAPPDATA%\TaskCoach\startup.log`, new at each start. On GTK,
 wx's own log messages go to standard error instead of popup dialogs
 (`Application.start()`).
 
@@ -19,8 +22,9 @@ wx's own log messages go to standard error instead of popup dialogs
   plain line, for the startup report (versions, platform, distro,
   locale, packages).
 
-Log messages are ASCII only: a non-ASCII character (an em-dash, say)
-fails on consoles such as cp932 on Windows.
+Log messages are ASCII only: consoles such as cp932 on Windows cannot
+print an em-dash, say: `log_step()` prints "?" in its place,
+`log_message()` fails.
 
 ## Verifying a change
 

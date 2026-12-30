@@ -25,10 +25,10 @@ from taskcoachlib.domain.note.noteowner import NoteOwner
 from functools import total_ordering
 
 
-def getRelativePath(path, base_path=os.getcwd()):
+def get_relative_path(path, base_path=os.getcwd()):
     """Tries to guess the relative version of 'path' from 'basePath'. If
-    not possible, return absolute 'path'. Both 'path' and 'basePath' must
-    be absolute."""
+    not possible, return absolute 'path'. Both 'path' and 'basePath'
+    must be absolute."""
 
     path = os.path.realpath(os.path.normpath(path))
     base_path = os.path.realpath(os.path.normpath(base_path))
@@ -60,11 +60,11 @@ def getRelativePath(path, base_path=os.getcwd()):
         path1.insert(0, "..")
         path2.pop(0)
 
-    return os.path.join(*path1).replace("\\", "/")  # pylint: disable=W0142
+    return os.path.join(*path1).replace("\\", "/")
 
 
-def _text_sort_key(field, sortCaseSensitive=False, **kwargs):
-    if sortCaseSensitive:
+def _text_sort_key(field, sort_case_sensitive=False, **kwargs):
+    if sort_case_sensitive:
         return field
     return lambda item: field(item).lower()
 
@@ -73,8 +73,8 @@ def _text_sort_key(field, sortCaseSensitive=False, **kwargs):
 class Attachment(base.Object, NoteOwner):
     """Abstract base class for attachments.
 
-    Appearance (derived and effective values) is handled by the base class
-    and the master loop. Attachments have no inheritance - always
+    Appearance (derived and effective values) is handled by the base
+    class and the master loop. Attachments have no inheritance - always
     use system theme.
     """
 
@@ -82,7 +82,8 @@ class Attachment(base.Object, NoteOwner):
 
     def __init__(self, location, *args, **kwargs):
         if "subject" not in kwargs:
-            # Use filename without extension as subject, not full path/URL
+            # Use filename without extension as subject, not full
+            # path/URL
             filename = os.path.basename(location)
             kwargs["subject"] = os.path.splitext(filename)[0] or location
         super().__init__(*args, **kwargs)
@@ -95,30 +96,30 @@ class Attachment(base.Object, NoteOwner):
         # Note: Effective appearance is computed by the master loop
 
     def set_parent(self, parent):
-        # FIXME: We shouldn't assume that pasted items are composite
-        # in PasteCommand.
+        # PasteCommand sets a parent on whatever it pastes; an
+        # attachment has none
         pass
 
     def location(self):
         return self.__location.get()
 
-    def setLocation(self, location, event=None):
+    def set_location(self, location, event=None):
         self.__location.set(location, event=event)
 
     def _on_location_changed(self, event):
-        event.addSource(self, type=self.locationChangedEventType())
+        event.add_source(self, type=self.location_changed_event_type())
 
     @classmethod
-    def locationChangedEventType(cls):
+    def location_changed_event_type(cls):
         return "attachment.location"
 
     @staticmethod
-    def locationSortFunction(**kwargs):
+    def location_sort_function(**kwargs):
         return _text_sort_key(lambda item: item.location(), **kwargs)
 
     @classmethod
-    def locationSortEventTypes(cls):
-        return (cls.locationChangedEventType(),)
+    def location_sort_event_types(cls):
+        return (cls.location_changed_event_type(),)
 
     # A mail's own fields: other attachments have none
 
@@ -136,27 +137,27 @@ class Attachment(base.Object, NoteOwner):
         return "%s.mail" % cls
 
     @staticmethod
-    def fromNameSortFunction(**kwargs):
+    def from_name_sort_function(**kwargs):
         return _text_sort_key(lambda item: item.from_name(), **kwargs)
 
     @classmethod
-    def fromNameSortEventTypes(cls):
+    def from_name_sort_event_types(cls):
         return (cls.mail_changed_event_type(),)
 
     @staticmethod
-    def fromAddressSortFunction(**kwargs):
+    def from_address_sort_function(**kwargs):
         return _text_sort_key(lambda item: item.from_address(), **kwargs)
 
     @classmethod
-    def fromAddressSortEventTypes(cls):
+    def from_address_sort_event_types(cls):
         return (cls.mail_changed_event_type(),)
 
     @staticmethod
-    def sentDateTimeSortFunction(**kwargs):  # pylint: disable=W0613
+    def sent_date_time_sort_function(**kwargs):
         return lambda item: item.sent_datetime()
 
     @classmethod
-    def sentDateTimeSortEventTypes(cls):
+    def sent_date_time_sort_event_types(cls):
         return (cls.mail_changed_event_type(),)
 
     def open(self, working_dir=None):
@@ -166,7 +167,7 @@ class Attachment(base.Object, NoteOwner):
     # The parent class (base.Object) provides stable ID-based hashing
     # which is required for observer registration to work correctly.
     # Using location-based hashing caused KeyError crashes when the
-    # location changed after observer registration (issue #84).
+    # location changed after observer registration.
 
     def __lt__(self, other):
         try:
@@ -175,34 +176,33 @@ class Attachment(base.Object, NoteOwner):
             return False
 
     def __getcopystate__(self):
-        # Don't include id and creationDateTime - copies should get new ones
+        # Don't include id and creation_date_time - copies should get
+        # new ones
         state = super().__getcopystate__()
         state.update(dict(location=self.location()))
         return state
 
     @classmethod
-    def modificationEventTypes(cls):
-        event_types = super(Attachment, cls).modificationEventTypes()
-        return event_types + [cls.locationChangedEventType()]
+    def modification_event_types(cls):
+        event_types = super().modification_event_types()
+        return event_types + [cls.location_changed_event_type()]
 
 
 class FileAttachment(Attachment):
     type_ = "file"
 
-    def open(
-        self, working_dir=None, open_attachment=openfile.open_file
-    ):  # pylint: disable=W0221
+    def open(self, working_dir=None, open_attachment=openfile.open_file):
         return open_attachment(self.normalized_location(working_dir))
 
     def normalized_location(self, working_dir=None):
         location = self.location()
-        if self.isLocalFile():
+        if self.is_local_file():
             if working_dir and not os.path.isabs(location):
                 location = os.path.join(working_dir, location)
             location = os.path.normpath(location)
         return location
 
-    def isLocalFile(self):
+    def is_local_file(self):
         return urllib.parse.urlparse(self.location())[0] == ""
 
 
@@ -264,7 +264,7 @@ class MailAttachment(Attachment):
         return self.__sent_datetime.get()
 
     def _on_mail_changed(self, event):
-        event.addSource(self, type=self.mail_changed_event_type())
+        event.add_source(self, type=self.mail_changed_event_type())
 
     def __getcopystate__(self):
         state = super().__getcopystate__()
@@ -279,13 +279,13 @@ class MailAttachment(Attachment):
         )
 
     @classmethod
-    def modificationEventTypes(cls):
-        return super().modificationEventTypes() + [
+    def modification_event_types(cls):
+        return super().modification_event_types() + [
             cls.mail_changed_event_type()
         ]
 
 
-def AttachmentFactory(location, type_=None, *args, **kwargs):
+def attachment_factory(location, type_=None, *args, **kwargs):
     if type_ is None:
         if location.startswith("URI:"):
             return URIAttachment(

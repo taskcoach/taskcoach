@@ -25,11 +25,11 @@ class Collection(patterns.CompositeSet):
         only, without their subitems or links, which are their fields.
         For the task file's lists (docs/UNDO_REDO.md, Architecture)."""
         if removed:
-            patterns.ObservableSet.removeItems(self, removed, event=event)
+            patterns.ObservableSet.remove_items(self, removed, event=event)
         if added:
             patterns.ObservableSet.extend(self, added, event=event)
 
-    def getObjectById(self, domain_object_id):
+    def get_object_by_id(self, domain_object_id):
         for domain_object in self:
             if domain_object_id == domain_object.id():
                 return domain_object

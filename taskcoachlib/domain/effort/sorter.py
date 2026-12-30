@@ -21,8 +21,8 @@ from . import effort
 
 
 class EffortSorter(base.Sorter):
-    DomainObjectClass = effort.Effort
+    domain_object_class = effort.Effort
 
     def __init__(self, *args, **kwargs):
-        kwargs["sortBy"] = ["-period"]
+        kwargs["sort_by"] = ["-period"]
         super().__init__(*args, **kwargs)

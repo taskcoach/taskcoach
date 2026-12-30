@@ -200,7 +200,7 @@ jobs:
           cp -r ${{ github.workspace }}/taskcoachlib usr/share/taskcoach/
           cp ${{ github.workspace }}/taskcoach.py usr/share/taskcoach/
           # Default "Welcome" document, opened on first run
-          # (settings.pathToSystemWelcomeFile finds it next to taskcoach.py),
+          # (settings.path_to_system_welcome_file finds it next to taskcoach.py),
           # and its dark-theme copy (docs/WELCOME_FILES.md)
           cp ${{ github.workspace }}/Welcome.tsk usr/share/taskcoach/
           cp ${{ github.workspace }}/Welcome-dark.tsk usr/share/taskcoach/
@@ -246,7 +246,7 @@ jobs:
             echo "PYTHON=\"\$APPDIR/$PYTHON_REL\""
             echo "export PYTHONHOME=\"\$APPDIR/$PYTHON_DIR\""
             echo 'export PYTHONPATH="$APPDIR/usr/share/taskcoach:$PYTHONHOME/lib/python3.13/site-packages"'
-            echo 'export LD_LIBRARY_PATH="$PYTHONHOME/lib:$APPDIR/usr/lib:$LD_LIBRARY_PATH"'
+            echo 'export LD_LIBRARY_PATH="$PYTHONHOME/lib:$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"'
             echo 'export PATH="$PYTHONHOME/bin:$APPDIR/usr/bin:$PATH"'
             echo 'export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"'
             echo 'export PYTHONDONTWRITEBYTECODE=1'

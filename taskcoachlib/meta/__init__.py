@@ -17,5 +17,5 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 from .data import *
-from .gpl import licenseHTML
+from .gpl import license_html
 from .versionchecker import VersionChecker

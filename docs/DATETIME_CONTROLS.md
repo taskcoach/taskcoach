@@ -44,14 +44,14 @@ Simple time and duration input controls with explicit subfields and translatable
 - [Wayland](#wayland)
   - [Problem](#problem)
   - [Why GDK_BACKEND=x11 Is Not Viable](#why-gdk_backendx11-is-not-viable)
-  - [Solution: wx.PopupWindow on Wayland](#solution-wxpopupwindow-on-wayland)
+  - [Not Done: wx.PopupWindow on Wayland](#not-done-wxpopupwindow-on-wayland)
 - [2026-Jan Refactor: ComboCtrl Integration](#2026-jan-refactor-comboctrl-integration)
   - [Motivation](#motivation)
   - [Approach](#approach)
   - [Key Classes](#key-classes)
   - [Focus Management in DateComboCustomCtrl](#focus-management-in-datecombocustomctrl)
   - [Demo](#demo-1)
-- [Platform-Specific DateComboRouterCtrl: Native Windows, Custom Elsewhere](#platform-specific-datecomborouterctrl-native-windows-custom-elsewhere)
+- [Platform-Specific Date Control: Native Windows, Custom Elsewhere](#platform-specific-date-control-native-windows-custom-elsewhere)
   - [Windows — Native DatePickerCtrl with DTM_SETFORMAT](#windows--native-datepickerctrl-with-dtm_setformat)
   - [macOS — Custom Control (No Native Format Override)](#macos--custom-control-no-native-format-override)
   - [Architecture — Factory Function](#architecture--factory-function)
@@ -65,8 +65,9 @@ Self-contained module with custom-painted single field and navigable subfields.
 ## TODO
 
 8. **Planned: Extract popup from MaskedFieldsCtrl.** MaskedFieldsCtrl currently
-   contains popup infrastructure (_ChoicesPopup, _openPopupForFocusedField,
-   DismissPopup) that doesn't belong in the base masked field control. The base
+   contains popup infrastructure (`_ChoicesPopup`,
+   `_open_popup_for_focused_field`, `dismiss_popup`) that doesn't belong in
+   the base masked field control. The base
    should only handle fields + navigation + digit entry. Each higher-level
    control decides what popup to attach:
    - DateComboCustomCtrl already follows this pattern (uses
@@ -80,8 +81,8 @@ Self-contained module with custom-painted single field and navigable subfields.
 
 9. **Consolidate "N/A" disabled state into DateTimeComboCtrl.** The "N/A"
    overlay when a date field is unchecked is currently implemented separately
-   in each date picker: `DateComboCustomCtrl` paints it in `DateCtrl._onPaint`,
-   and `_NativeDateCtrl` paints it in `_onPaintNA` (hiding the native picker).
+   in each date picker: `DateComboCustomCtrl` paints it in `DateCtrl._on_paint`,
+   and `_NativeDateCtrl` paints it in `_on_paint_na` (hiding the native picker).
    This should be consolidated so that `DateTimeComboCtrl` owns a single "N/A"
    paint layer that covers whichever date picker is behind it. The date picker
    itself would then only need Enabled/ReadOnly states — it would never need
@@ -98,16 +99,16 @@ Self-contained module with custom-painted single field and navigable subfields.
 control it replaced in January 2026):
 
 - **Unchecked shows "N/A"**: the date and time fields are disabled and
-  paint "N/A" in grey (`DateCtrl._onPaint()`,
-  `_NativeDateCtrl._onPaintNA()`); their values stay (the stash, see
+  paint "N/A" in grey (`DateCtrl._on_paint()`,
+  `_NativeDateCtrl._on_paint_na()`); their values stay (the stash, see
   [Sub-Control Stash Model](#sub-control-stash-model)).
-- **Checking shows the stash**: `ActivateValue()` shows the values the
+- **Checking shows the stash**: `activate_value()` shows the values the
   fields held, or the suggested value when one is given.
 - **Suggested value**: without a value, `suggested_value` fills the
   fields behind "N/A" (e.g. the planned start for the actual start);
   without either, now, to the second.
-- `SetValue(date.DateTime())` unchecks (`DeactivateValue()`); any other
-  date checks and shows it (`ActivateValue()`). `GetValue()` returns
+- `SetValue(date.DateTime())` unchecks (`deactivate_value()`); any other
+  date checks and shows it (`activate_value()`). `GetValue()` returns
   `date.DateTime()` when unchecked.
 
 ### External Update Mechanism (AttributeSync)
@@ -118,13 +119,13 @@ Controls must update automatically when the underlying data changes from externa
 
 `AttributeSync` provides bidirectional synchronization between UI controls and domain objects:
 
-1. **User edits control** → `onAttributeEdited()` → executes command → updates domain
+1. **User edits control** → `on_attribute_edited()` → executes command → updates domain
 2. **External change to domain** → `on_attribute_changed()` → calls `control.SetValue()` → updates display
 
 **Key methods AttributeSync expects on controls:**
 - `GetValue()` - returns domain-compatible value (e.g., `date.DateTime`)
-- `SetValue(newValue)` - sets value from domain type
-- `Bind(eventType, handler)` - binds to control's change event
+- `SetValue(new_value)` - sets value from domain type
+- `Bind(event_type, handler)` - binds to control's change event
 
 ### Sync via EVT_VALUE_CHANGED
 
@@ -146,8 +147,8 @@ external code binds `EVT_VALUE_CHANGED` on the DTC itself, not on sub-controls.
 
 1. **Sub-control blur** — user edits date or time, leaves focus. DTC listens
    to `EVT_KILL_FOCUS` on sub-controls and fires its own `EVT_VALUE_CHANGED`.
-2. **State transitions** — `ActivateValue()`, `DeactivateValue()`, checkbox
-   click. These call `NotifyValueChanged()` at the end.
+2. **State transitions** — `activate_value()`, `deactivate_value()`, checkbox
+   click. These call `notify_value_changed()` at the end.
 
 The event is sent once the current event is done, through
 `patterns.later.soon()` with the checkbox as owner: DTC is no window,
@@ -159,13 +160,13 @@ it is deleted once its checkbox is destroyed
 
 **Sub-control `EVT_VALUE_CHANGED` is trapped and dropped.** DTC binds a handler
 on sub-control `EVT_VALUE_CHANGED` that explicitly consumes the event without
-propagating. Sub-control change events are an implementation detail. This trap
-also serves as a debug log point: if it fires, something is writing directly
-to sub-controls instead of going through DTC's public API, which is a bug.
+propagating. Sub-control change events are an implementation detail: an
+ordinary blur posts one.
 
 ## Design
 
-The control is **fully self-contained** with no external dependencies beyond wxPython and taskcoachlib.i18n.
+Beyond wxPython the module uses `config.settings`, `domain.date`, `i18n`,
+`patterns`, `tools.wxhelper` and `widgets.skipfocus`.
 
 **Completely independent from smartdatetimectrl.py** - no imports or shared code. This is a clean reimplementation with similar visual appearance but simplified architecture.
 
@@ -258,14 +259,14 @@ The dropdown popup is self-contained (`_ChoicesPopup` class).
 
 **Navigating within dropdown:**
 - Up/Down arrows move selection through choices (wraps at ends)
-- Selection changes update the field value immediately (live preview)
+- The field keeps its value until a choice is confirmed
 
 **Selecting a value:**
 - Press Enter to confirm the highlighted choice and close dropdown
 - Click on a choice to select it and close dropdown
 
 **Closing without selection:**
-- Press Escape to close dropdown (value reverts to before dropdown opened)
+- Press Escape to close dropdown (the field keeps its value)
 - Click outside the dropdown to close it
 
 ## Controls
@@ -312,16 +313,16 @@ ctrl = DurationCtrl(parent, days=0, hours=2, minutes=30, seconds=15,
 ctrl = DurationCtrl(parent, days=1, hours=2, minutes=30,
     day_choices=False, hour_choices=False, minute_choices=False)
 
-duration = ctrl.GetDuration()  # date.TimeDelta
-ctrl.SetDuration(date.TimeDelta(days=1, hours=2))
+duration = ctrl.get_duration()  # date.TimeDelta
+ctrl.set_duration(date.TimeDelta(days=1, hours=2))
 
 # AttributeSync compatibility aliases
-value = ctrl.GetValue()         # same as GetDuration()
-ctrl.SetValue(duration)         # same as SetDuration()
+value = ctrl.GetValue()         # same as get_duration()
+ctrl.SetValue(duration)         # same as set_duration()
 
 # Negative durations (display only, e.g. budget left = -1:30:00)
-ctrl.SetDuration(date.TimeDelta(hours=-1, minutes=-30))
-# Day field shows "-" prefix, GetDuration() returns negative TimeDelta
+ctrl.set_duration(date.TimeDelta(hours=-1, minutes=-30))
+# Day field shows "-" prefix, get_duration() returns negative TimeDelta
 ```
 
 ### DurationCtrlVerbose
@@ -373,8 +374,8 @@ ctrl = DurationCtrlVerbose(parent, days=0, hours=2, minutes=30, seconds=15,
 ctrl = DurationCtrlVerbose(parent, days=0, hours=0, minutes=0,
     day_choices=False, hour_choices=False, minute_choices=False)
 
-duration = ctrl.GetDuration()  # date.TimeDelta
-ctrl.SetDuration(date.TimeDelta(hours=1, minutes=30))
+duration = ctrl.get_duration()  # date.TimeDelta
+ctrl.set_duration(date.TimeDelta(hours=1, minutes=30))
 ```
 
 ### TimeCtrl
@@ -442,27 +443,25 @@ All date controls detect the system locale's date format using `strftime("%x")` 
 - **Date format**: Automatic, YYYY-MM-DD (ISO), YYYY/MM/DD (East Asian), MM/DD/YYYY (US), DD/MM/YYYY (European), DD.MM.YYYY (German)
 - **Time format**: Automatic, 24-hour, 12-hour with AM/PM
 
-**Note:** When "Automatic" time format is selected, the default is 24-hour format. Users can explicitly select "12-hour" to enable AM/PM display.
+**Note:** The default is 24-hour. "Automatic" follows the system locale, 12-hour or 24-hour.
 
 The settings are stored in `TaskCoach.ini` under `[view]` as `dateformat` and `timeformat`. Helper functions:
-- `getEffectiveDateFormat()` - Returns format tuple respecting user settings
-- `getEffectiveTimeFormat()` - Returns "24" or "12" respecting user settings (defaults to "24" when automatic)
-- `getDateFormatFromSettings()` - Raw setting value
+- `get_effective_date_format()` - Returns format tuple respecting user settings
+- `get_effective_time_format()` - Returns "24" or "12" respecting user settings (the locale's when automatic)
+- `get_date_format_from_settings()` - Setting value as at application start
 
 See [LOCALE.md](LOCALE.md) for the common three-layer locale access pattern
 used across all regional settings (date, time, decimal separator, currency).
 
 ## Events
 
-Use standard wx events for sync:
+Bind `EVT_VALUE_CHANGED`. A control sends it when it loses the focus, and
+when `set_duration()` or the public API of `DateTimeComboCtrl` sets a value:
 
 ```python
-import wx
-
-# Sync on focus loss (recommended - same pattern as subject field)
-ctrl.Bind(wx.EVT_KILL_FOCUS, self.onFocusLost)
-def onFocusLost(self, event):
-    value = ctrl.GetValue()  # or GetTime(), GetDate(), GetDuration()
+ctrl.Bind(EVT_VALUE_CHANGED, self.on_value_changed)
+def on_value_changed(self, event):
+    value = ctrl.GetValue()  # or GetTime(), GetDate(), get_duration()
     event.Skip()
 ```
 
@@ -483,23 +482,23 @@ class MyDurationCtrl(MaskedFieldsCtrl):
         ]
         super().__init__(parent, elements)
 
-    def GetDuration(self):
+    def get_duration(self):
         return date.TimeDelta(
-            days=self.GetFieldValue('day'),
-            hours=self.GetFieldValue('hour'),
-            minutes=self.GetFieldValue('minute')
+            days=self.get_field_value('day'),
+            hours=self.get_field_value('hour'),
+            minutes=self.get_field_value('minute')
         )
 
-    def SetDuration(self, duration):
+    def set_duration(self, duration):
         if duration is None:
             duration = date.TimeDelta()
         total = int(duration.total_seconds())
         days, remainder = divmod(total, 86400)
         hours, remainder = divmod(remainder, 3600)
         minutes = remainder // 60
-        self.SetFieldValue('day', days)
-        self.SetFieldValue('hour', hours)
-        self.SetFieldValue('minute', minutes)
+        self.set_field_value('day', days)
+        self.set_field_value('hour', hours)
+        self.set_field_value('minute', minutes)
 ```
 
 ## Translation
@@ -527,14 +526,14 @@ python3 docs/scripts/datetime_controls_demo.py
 
 ### Module Structure
 
-The module is fully self-contained with these components:
+The module has these components:
 
-- **Helper functions**: `getTextCtrlContentOffset()` (system metrics for custom painting), `monthcalendarex()` (calendar grid generation)
+- **Helper functions**: `get_text_ctrl_content_offset()` (system metrics for custom painting), `monthcalendarex()` (calendar grid generation)
 - **Event types**: `EVT_POPUP_DISMISS`, `EVT_CHOICE_SELECTED`
 - **Event classes**: `PopupDismissEvent`, `ChoiceSelectedEvent`
-- **Popup classes**: `_PopupWindow` (base), `_ChoicesPopup` (dropdown), `_CalendarPopup` (date selection)
+- **Popup classes**: `_PopupWindow` (base), `_ChoicesPopup` (dropdown), `_CalendarComboPopup` (date selection, a `wx.ComboPopup`)
 - **Field class**: `NumericField` (individual editable subfield)
-- **Control classes**: `MaskedFieldsCtrl` (base), `DurationCtrl`, `DurationCtrlVerbose`, `TimeCtrl`, `TimeWithSecondsCtrl`, `DateCtrl`, `DateComboCustomCtrl`, `DateComboRouterCtrl` (router), `DateTimeComboCtrl`
+- **Control classes**: `MaskedFieldsCtrl` (base), `DurationCtrl`, `DurationCtrlVerbose`, `TimeCtrl`, `TimeWithSecondsCtrl`, `DateCtrl`, `DateComboCustomCtrl`, `create_date_ctrl()` (a function), `DateTimeComboCtrl`
 
 ### Font Customization
 
@@ -561,10 +560,10 @@ Most colours are queried from `wx.SystemSettings` at paint time for live theme s
 | Focused field background | `DrawItemSelectionRect` | Native selection rendering |
 | Focused field text | `SYS_COLOUR_HIGHLIGHTTEXT` | |
 | Disabled "N/A" text | `SYS_COLOUR_GRAYTEXT` | Shown when checkbox unchecked |
-| Read-only text | `SYS_COLOUR_GRAYTEXT` | Shown when `SetEditable(False)` |
+| Read-only text | `SYS_COLOUR_GRAYTEXT` | Shown when `SetReadOnly(True)` |
 | Border | `DrawTextCtrl` | Native border with focus/disabled flags |
 
-**Calendar Popup (`_CalendarPopup`):**
+**Calendar Popup (`_CalendarComboPopup`):**
 
 | Element | Colour Source | Notes |
 |---------|--------------|-------|
@@ -575,7 +574,7 @@ Most colours are queried from `wx.SystemSettings` at paint time for live theme s
 | Weekday day numbers | `SYS_COLOUR_WINDOWTEXT` | Mon-Fri |
 | Weekend day numbers | `calendar_light/dark.weekend_day_fg` | Configurable in Theme preferences |
 | Inactive days background | `SYS_COLOUR_BTNFACE` | Days outside min/max range (not hoverable) |
-| Other month days background | `SYS_COLOUR_BTNFACE` | Days not in current month |
+| Other month days background | `calendar_light/dark.other_month_bg` | Configurable in Theme preferences; `SYS_COLOUR_BTNFACE` with `other_month_bg_system` |
 | Highlighted day background | `DrawItemSelectionRect` | Native selection (hover/keyboard), drawn on top of backgrounds |
 | Highlighted day text | `SYS_COLOUR_HIGHLIGHTTEXT` | Works for both current and other-month days |
 | Today border | `calendar_light/dark.today_border` | Configurable in Theme preferences |
@@ -585,7 +584,8 @@ Most colours are queried from `wx.SystemSettings` at paint time for live theme s
 
 | Setting | Light Mode | Dark Mode |
 |---------|-----------|-----------|
-| `weekday_header_bg` | (192, 192, 192) grey | (60, 60, 60) dark grey |
+| `weekday_header_bg` | (192, 192, 192) grey | (75, 75, 75) dark grey |
+| `other_month_bg` | system (`other_month_bg_system`) | (55, 55, 55) dark grey |
 | `weekday_header_fg` | (0, 0, 255) blue | (100, 160, 255) soft blue |
 | `weekend_day_fg` | (255, 0, 0) red | (255, 100, 100) soft red |
 | `today_border` | (255, 0, 0) red | (255, 100, 100) soft red |
@@ -622,13 +622,13 @@ contentOffset = SYS_EDGE + SYS_BORDER
 
 **Usage pattern:**
 
-The module provides a helper function `getTextCtrlContentOffset()` that encapsulates the system metrics logic with proper fallbacks:
+The module provides a helper function `get_text_ctrl_content_offset()` that encapsulates the system metrics logic with proper fallbacks:
 
 ```python
-from taskcoachlib.widgets.maskedtimectrl import getTextCtrlContentOffset
+from taskcoachlib.widgets.maskedtimectrl import get_text_ctrl_content_offset
 
 # Get content offset for custom-painted controls
-contentOffsetX, contentOffsetY = getTextCtrlContentOffset()
+contentOffsetX, contentOffsetY = get_text_ctrl_content_offset()
 
 # Draw content starting at (contentOffsetX, contentOffsetY)
 # Content width = controlWidth - contentOffsetX * 2
@@ -637,24 +637,24 @@ contentOffsetX, contentOffsetY = getTextCtrlContentOffset()
 **Internal implementation (in the helper function):**
 
 ```python
-def getTextCtrlContentOffset():
+def get_text_ctrl_content_offset():
     # Border padding (3D edge for DrawTextCtrl)
-    borderPadX = wx.SystemSettings.GetMetric(wx.SYS_EDGE_X)
-    borderPadY = wx.SystemSettings.GetMetric(wx.SYS_EDGE_Y)
-    if borderPadX < 0:
-        borderPadX = 2  # Fallback if not supported
-    if borderPadY < 0:
-        borderPadY = 2
+    border_pad_x = wx.SystemSettings.GetMetric(wx.SYS_EDGE_X)
+    border_pad_y = wx.SystemSettings.GetMetric(wx.SYS_EDGE_Y)
+    if border_pad_x < 0:
+        border_pad_x = 2  # Fallback if not supported
+    if border_pad_y < 0:
+        border_pad_y = 2
 
     # Inner gap between border and content (1px gap in standard controls)
-    innerGapX = wx.SystemSettings.GetMetric(wx.SYS_BORDER_X)
-    innerGapY = wx.SystemSettings.GetMetric(wx.SYS_BORDER_Y)
-    if innerGapX < 0:
-        innerGapX = 1
-    if innerGapY < 0:
-        innerGapY = 1
+    inner_gap_x = wx.SystemSettings.GetMetric(wx.SYS_BORDER_X)
+    inner_gap_y = wx.SystemSettings.GetMetric(wx.SYS_BORDER_Y)
+    if inner_gap_x < 0:
+        inner_gap_x = 1
+    if inner_gap_y < 0:
+        inner_gap_y = 1
 
-    return (borderPadX + innerGapX, borderPadY + innerGapY)
+    return (border_pad_x + inner_gap_x, border_pad_y + inner_gap_y)
 ```
 
 **Why this matters:**
@@ -693,10 +693,10 @@ In read-only mode:
 ### Focus Management
 
 - `wx.WANTS_CHARS` style captures Tab and arrow keys before default processing
-- `_hasFocus` tracks whether control has system focus
+- `_has_focus` tracks whether control has system focus
 - `_focus` tracks which subfield is currently selected
-- `_focusStamp` records when focus was gained to prevent popup on initial click
-- `_returningFromPopup` flag preserves subfield focus after popup closes
+- `_focus_stamp` records when focus was gained to prevent popup on initial click
+- `_returning_from_popup` flag preserves subfield focus after popup closes
 
 ### Popup Toggle Logic
 
@@ -704,7 +704,7 @@ The popup toggle uses timing thresholds to handle race conditions:
 - `FOCUS_DELAY` (50ms): Prevents popup on initial focus click
 - `POPUP_TOGGLE_DELAY` (200ms): Detects click-to-close toggle
 
-When popup closes via deactivate (click outside), `_popupDismissedWidget` and `_popupDismissedTime` track which field's popup was just closed, preventing immediate reopen on the same click.
+When popup closes via deactivate (click outside), `_popup_dismissed_widget` and `_popup_dismissed_time` track which field's popup was just closed, preventing immediate reopen on the same click.
 
 ### Dropdown Width and Position
 
@@ -723,41 +723,41 @@ This single event fires on all value changes: checkbox toggle, date edit,
 and time edit. The checkbox is an internal implementation detail — external
 code never binds to `EVT_CHECKBOX`.
 
-Other controls (subject, description, budget, etc.) still use
+The text fields (subject, description, attachment location) still use
 `EVT_KILL_FOCUS` for synchronization to batch typed edits.
 
 **AttributeSync Usage:**
 
 ```python
-self._plannedStartDateTimeSync = attributesync.AttributeSync(
-    "plannedStartDateTime",
-    self._plannedStartDateTimeCombo,
-    plannedStartDateTime,
+self._planned_start_date_time_sync = attributesync.AttributeSync(
+    "planned_start_date_time",
+    self._planned_start_date_time_combo,
+    planned_start_date_time,
     self.items,
     command.EditPlannedStartDateTimeCommand,
     widgets.EVT_VALUE_CHANGED,  # Fires on checkbox toggle AND date/time edits
-    self.items[0].plannedStartDateTimeChangedEventType(),
+    self.items[0].planned_start_date_time_changed_event_type(),
 )
 ```
 
 **Setters:**
 - `SetTime(t)` - TimeCtrl, TimeWithSecondsCtrl
 - `SetDate(d)` - DateCtrl, DateComboCustomCtrl
-- `SetDuration(d)` - DurationCtrl, DurationCtrlVerbose
+- `set_duration(d)` - DurationCtrl, DurationCtrlVerbose
 
-**ValidateChange for Field Validation:**
+**`validate_change()` for Field Validation:**
 
-The `ValidateChange()` method is used for field-level validation (e.g., clamping day to valid range when month changes), not for event firing:
+The `validate_change()` method is used for field-level validation (e.g., clamping day to valid range when month changes), not for event firing:
 
 ```python
-def ValidateChange(self, field, value):
+def validate_change(self, field, value):
     """Validate date changes, adjusting day if needed for month/year changes."""
-    year = self.GetFieldValue('year')
-    month = self.GetFieldValue('month')
-    day = self.GetFieldValue('date_day')
+    year = self.get_field_value('year')
+    month = self.get_field_value('month')
+    day = self.get_field_value('date_day')
     max_day = calendar.monthrange(year, month)[1]
     if day > max_day:
-        self.SetFieldValue('date_day', max_day)
+        self.set_field_value('date_day', max_day)
     return value
 ```
 
@@ -774,7 +774,7 @@ self.__observer.Update()   # Force immediate repaint
 
 ### Sub-Control Stash Model
 
-The sub-controls (DateComboRouterCtrl, TimeCtrl) are the stash for DateTimeComboCtrl. They
+The sub-controls (the date control, TimeCtrl) are the stash for DateTimeComboCtrl. They
 always hold a datetime value — they cannot be empty. When the checkbox is
 unchecked, the sub-controls are hidden behind the "N/A" overlay but retain
 their values. When the checkbox is checked, those same values become visible
@@ -792,7 +792,7 @@ computed from user preferences and passed at editor construction time
 ([Propose Mode](DATETIME_PRESETS.md#propose-mode),
 [Suggested DateTime Computation](DATETIME_PRESETS.md#suggested-datetime-computation)).
 
-The `_suggestedValue` constructor parameter is a one-time injection point.
+The `suggested_value` constructor parameter is a one-time injection point.
 Once the sub-controls are initialized, they are the single holder of the
 datetime value regardless of checked/unchecked state. No separate stash
 variable is needed for activate/deactivate cycles — the sub-controls
@@ -800,35 +800,34 @@ survive naturally.
 
 **State Transition Event Contract:**
 
-`ActivateValue()` and `DeactivateValue()` toggle the checkbox, which changes
+`activate_value()` and `deactivate_value()` toggle the checkbox, which changes
 the widget's externally-visible value (`GetValue()` returns real datetime vs
 domain sentinel). Every such toggle must fire `EVT_VALUE_CHANGED` — this is
 the contract that keeps AttributeSync in sync with the widget.
 
-- **`ActivateValue(value=None)`**: If `value` provided, write to sub-controls
+- **`activate_value(value=None)`**: If `value` provided, write to sub-controls
   via `SetDate`/`SetTime`. Check checkbox. Fire `EVT_VALUE_CHANGED`.
-- **`DeactivateValue()`**: Uncheck checkbox. Fire `EVT_VALUE_CHANGED`.
+- **`deactivate_value()`**: Uncheck checkbox. Fire `EVT_VALUE_CHANGED`.
   Sub-controls retain their values (they are the stash).
 
 **Why explicit event firing is needed:**
 
-Sub-controls fire their own events via `NotifyValueChanged()` when
-`SetDate`/`SetTime` are called. But a checkbox toggle alone — without writing
-to sub-controls — produces no sub-control event. The state transition methods
-must fire explicitly to cover this case. Redundant events from sub-control
-writes are harmless — AttributeSync's same-value guard deduplicates.
+The sub-controls send nothing when `SetDate`/`SetTime` are called, and a
+checkbox toggle alone produces no sub-control event either, so the state
+transition methods must fire explicitly. An event that brings no new value
+is harmless: AttributeSync's same-value guard drops it.
 
-**User click path:** `_onCheckboxChanged` → `ActivateValue()`/`DeactivateValue()`
+**User click path:** `_on_checkbox_changed` → `activate_value()`/`deactivate_value()`
 → event fires from within the method.
 
-**Programmatic path:** Editor calls `ActivateValue()`/`DeactivateValue()`
+**Programmatic path:** Editor calls `activate_value()`/`deactivate_value()`
 directly. Same event contract — the widget is self-contained.
 
 ## Wayland
 
 ### Problem
 
-On Wayland, the dropdown popups (`_ChoicesPopup`, `_CalendarPopup`) appear at screen center instead of below their parent control. This is because:
+On Wayland, the dropdown popup (`_ChoicesPopup`) appears at screen center instead of below its parent control. This is because:
 
 - `_PopupWindow` uses `wx.Dialog` which maps to **xdg_toplevel** on Wayland
 - Wayland does not allow apps to position xdg_toplevel windows
@@ -847,19 +846,11 @@ Forcing `GDK_BACKEND=x11` to run under XWayland is **NOT** a viable or sustainab
 - Not discoverable — users won't know why popups are misplaced
 - Doesn't fix the root cause
 
-### Solution: wx.PopupWindow on Wayland
+### Not Done: wx.PopupWindow on Wayland
 
-`wx.PopupWindow` maps to **xdg_popup** on Wayland, which compositors DO position relative to their parent window. On Wayland, `_PopupWindow` uses `wx.PopupWindow` as its base class instead of `wx.Dialog`.
+`wx.PopupWindow` maps to **xdg_popup** on Wayland, which compositors DO position relative to their parent window. `_PopupWindow` does not use it: it is a `wx.Dialog` on every platform, so the problem above remains for `_ChoicesPopup`. The calendar is not concerned: `wx.ComboCtrl` opens it.
 
-The GTK3 caret visibility bug (wxWidgets #18261) that affects `wx.PopupTransientWindow` does not apply here because:
-
-- `_ChoicesPopup` uses a custom-painted list (no text input)
-- `_CalendarPopup` is fully custom-painted (no text input)
-- Only the icon picker had a SearchCtrl, and that was converted to a modal dialog
-
-Platform-conditional base class:
-- **Wayland**: `wx.PopupWindow` (xdg_popup, compositor-positioned)
-- **X11/macOS**: `wx.Dialog` (proven cross-platform, absolute positioning works)
+The GTK3 caret visibility bug (wxWidgets #18261) that affects `wx.PopupTransientWindow` would not apply: `_ChoicesPopup` is a custom-painted list (no text input).
 
 ## 2026-Jan Refactor: ComboCtrl Integration
 
@@ -874,10 +865,10 @@ Use `wx.ComboCtrl` which provides a **native dropdown button** and manages popup
 ### Key Classes
 
 **`DateCtrl(MaskedFieldsCtrl)`** — Clean date control for embedding inside a ComboCtrl:
-- No calendar popup, no frame drawing (`_drawFrame=False`), no field dropdown popups
+- No calendar popup, no frame drawing (`_draw_frame=False`), no field dropdown popups
 - F4/Enter delegates to parent ComboCtrl.Popup()
 - Click only changes subfield focus (no popup toggle)
-- Custom `_onPaint` using `IsThisEnabled()` (own state) so parent ComboCtrl's disabled state for read-only mode shows greyed values, not "N/A"
+- Custom `_on_paint` using `IsThisEnabled()` (own state) so parent ComboCtrl's disabled state for read-only mode shows greyed values, not "N/A"
 - Same date validation, GetDate/SetDate, locale-aware format as DateComboCustomCtrl
 
 **`DateComboCustomCtrl(wx.ComboCtrl)`** — ComboCtrl wrapper around `DateCtrl`:
@@ -885,39 +876,39 @@ Use `wx.ComboCtrl` which provides a **native dropdown button** and manages popup
 - `_CalendarComboPopup` for the calendar dropdown
 - `SetReadOnly(True)` disables the ComboCtrl (greys button) + sets inner control read-only
 - `Enable(False)` disables both ComboCtrl and inner control (shows "N/A")
-- `HasOpenPopup()` — public API using `IsPopupShown()`
+- `has_open_popup()` — public API using `IsPopupShown()`
 - `Bind()` override forwards UI events (EVT_KEY_DOWN, EVT_KILL_FOCUS, EVT_SET_FOCUS) to inner control
 - Focus redirection from ComboCtrl's text control to inner DateCtrl
 
-**`DateComboRouterCtrl`** — Router function returning the platform-appropriate date combo:
+**`create_date_ctrl()`**: function returning the platform-appropriate date combo:
 - Windows: `_NativeDateCtrl` (native `wx.adv.DatePickerCtrl` wrapper)
 - Elsewhere (Linux, macOS): `DateComboCustomCtrl`
 
 **`DateTimeComboCtrl(wx.EvtHandler)`** — Composite date/time control:
 - Inherits from `wx.EvtHandler` so it can host event handlers directly
-- Composes checkbox + `DateComboRouterCtrl` + `TimeCtrl`
+- Composes checkbox + `create_date_ctrl()`'s control + `TimeCtrl`
 - Owns the change event: fires `EVT_VALUE_CHANGED` on sub-control blur
-  and from `ActivateValue()`/`DeactivateValue()`
-- Traps and drops sub-control `EVT_VALUE_CHANGED` (debug log point)
+  and from `activate_value()`/`deactivate_value()`
+- Traps and drops sub-control `EVT_VALUE_CHANGED`
 - See [DateTimeComboCtrl Event Ownership](#datetimecomboctrl-event-ownership)
 
 **DateTimeComboCtrl States:**
 
 | State | Visual | Entered Via |
 |-------|--------|------------|
-| **Active + Editable** | Checkbox checked/enabled, fields editable | `ActivateValue()`, `SetEditable()` |
-| **Inactive** | Checkbox unchecked/enabled, fields show "N/A" | `DeactivateValue()`, construct with `value=None` |
+| **Active + Editable** | Checkbox checked/enabled, fields editable | `activate_value()`, `SetEditable()` |
+| **Inactive** | Checkbox unchecked/enabled, fields show "N/A" | `deactivate_value()`, construct with `value=None` |
 | **Active + Read-only** | Checkbox checked/disabled, fields greyed | `SetReadOnly()` |
 
 **DateTimeComboCtrl State Transition Methods:**
 
 | Method | Effect | Duration Calc Ref |
 |--------|--------|-------------------|
-| `ActivateValue(value=None)` | Inactive → Active. If `value` provided, writes to sub-controls. Checks checkbox. Fires `EVT_VALUE_CHANGED`. See [Sub-Control Stash Model](#sub-control-stash-model). | Steps 2.1, 3.1 |
-| `DeactivateValue()` | Active → Inactive. Unchecks checkbox. Sub-controls retain values (they are the stash). Fires `EVT_VALUE_CHANGED`. See [Sub-Control Stash Model](#sub-control-stash-model). | Steps 2.5.2, 3.5.2 |
+| `activate_value(value=None)` | Inactive → Active. If `value` provided, writes to sub-controls. Checks checkbox. Fires `EVT_VALUE_CHANGED`. See [Sub-Control Stash Model](#sub-control-stash-model). | Steps 2.2, 3.2 |
+| `deactivate_value()` | Active → Inactive. Unchecks checkbox. Sub-controls retain values (they are the stash). Fires `EVT_VALUE_CHANGED`. See [Sub-Control Stash Model](#sub-control-stash-model). | Steps 2.6.2, 3.6.2 |
 | `SetEditable()` | Make combo editable (no args) | UI Field States |
 | `SetReadOnly()` | Make combo read-only (no args) | UI Field States |
-| `HideCheckBox()` | Hide checkbox for always-active controls | Effort start |
+| `hide_check_box()` | Hide checkbox for always-active controls | Effort start |
 
 **DateTimeComboCtrl State Query Methods:**
 
@@ -931,7 +922,7 @@ Use `wx.ComboCtrl` which provides a **native dropdown button** and manages popup
 
 | Method | Type |
 |--------|------|
-| `GetValue()` / `SetValue()` | `date.DateTime` (domain-compatible for AttributeSync). `SetValue` routes through `ActivateValue`/`DeactivateValue`. Unchecked is `date.DateTime()`, the latest date: "not set" ([ATTRIBUTE_PATTERN.md](ATTRIBUTE_PATTERN.md#dates-not-set-is-the-latest-date)). |
+| `GetValue()` / `SetValue()` | `date.DateTime` (domain-compatible for AttributeSync). `SetValue` routes through `activate_value`/`deactivate_value`. Unchecked is `date.DateTime()`, the latest date: "not set" ([ATTRIBUTE_PATTERN.md](ATTRIBUTE_PATTERN.md#dates-not-set-is-the-latest-date)). |
 | `GetDateTime()` | `datetime.datetime` or `None` (read-only) |
 | `GetDate()` | `datetime.date` (read-only) |
 | `GetTime()` | `datetime.time` (read-only) |
@@ -940,35 +931,23 @@ Use `wx.ComboCtrl` which provides a **native dropdown button** and manages popup
 
 | Method | Returns |
 |--------|---------|
-| `GetCheckBox()` | `wx.CheckBox` |
-| `GetDateCtrl()` | `DateComboCustomCtrl` |
-| `GetTimeCtrl()` | `TimeCtrl` / `TimeWithSecondsCtrl` |
-| `CreateRowPanel(parent)` | `wx.Panel` with all three arranged horizontally |
-
-**Deprecated methods** (log warnings, no-op, prefer semantic methods above):
-- `SetDateTime()` → `ActivateValue(datetime)` / `DeactivateValue()`
-- `SetDate()` → `ActivateValue(datetime)`
-- `SetTime()` → `ActivateValue(datetime)`
-- `IsChecked()` → `IsActive()`
-- `SetChecked(bool)` → `ActivateValue()` / `DeactivateValue()`
-- `Activate()` → `ActivateValue()`
-- `Deactivate()` → `DeactivateValue()`
-- `Enable(bool)` → `SetEditable()` / `DeactivateValue()` + `SetReadOnly()`
-- `Disable()` → `DeactivateValue()` + `SetReadOnly()`
-- `IsEnabled()` → `IsEditable()`
+| `get_check_box()` | `wx.CheckBox` |
+| `get_date_ctrl()` | `DateComboCustomCtrl`, on Windows `_NativeDateCtrl` |
+| `get_time_ctrl()` | `TimeCtrl` / `TimeWithSecondsCtrl` |
+| `create_row_panel(parent)` | `wx.Panel` with all three arranged horizontally |
 
 **`_CalendarComboPopup(wx.ComboPopup)`** — Adapter wrapping the custom-painted calendar:
 - `Create()` — creates interior panel, binds paint/mouse/key events
 - `GetAdjustedSize()` — returns calendar dimensions
 - `GetStringValue()` — returns selected date as ISO string
 - `OnPopup()` — syncs selection from parent DateComboCustomCtrl
-- Duck-typed `_getDateComboCustomCtrl()` finds parent via `hasattr` checks
+- Duck-typed `_get_date_combo_custom_ctrl()` finds parent via `hasattr` checks
 
 ### Focus Management in DateComboCustomCtrl
 
 The ComboCtrl's internal text control is hidden behind the overlaid `DateCtrl`. DateComboCustomCtrl handles this by:
 
-1. **Focus redirection**: `EVT_SET_FOCUS` on the ComboCtrl's text control redirects focus to the inner DateCtrl, with a `_redirectingFocus` guard to prevent recursion.
+1. **Focus redirection**: `EVT_SET_FOCUS` on the ComboCtrl's text control redirects focus to the inner DateCtrl, with a `_redirecting_focus` guard to prevent recursion.
 2. **Text interception**: `EVT_TEXT` handler clears any text the ComboCtrl auto-inserts.
 3. **Post-selection focus**: After calendar date selection, focus moves to inner DateCtrl via `patterns.later.soon` ([DEFERRED_CALLS.md](DEFERRED_CALLS.md)).
 
@@ -977,7 +956,7 @@ The ComboCtrl's internal text control is hidden behind the overlaid `DateCtrl`. 
 `__init__.py` exports:
 - `DateCtrl`
 - `DateComboCustomCtrl`
-- `DateComboRouterCtrl` (router)
+- `create_date_ctrl()` (a function)
 - `DateTimeComboCtrl`
 
 ### Demo
@@ -989,7 +968,7 @@ with various configurations. Run from the project root:
 python3 docs/scripts/datetime_controls_demo.py
 ```
 
-## Platform-Specific DateComboRouterCtrl: Native Windows, Custom Elsewhere
+## Platform-Specific Date Control: Native Windows, Custom Elsewhere
 
 TaskCoach requires two capabilities from a date picker control:
 
@@ -1001,7 +980,7 @@ TaskCoach requires two capabilities from a date picker control:
    chosen format (e.g. `YMD-`, `DMY/`, `MDY.`) from Preferences → Regional,
    not just the OS locale default.
 
-`DateComboRouterCtrl` selects the implementation per platform based on whether
+`create_date_ctrl()` selects the implementation per platform based on whether
 the native control satisfies both requirements:
 
 | Platform | Native Control         | Masked Input | Format Override        | Router Returns          |
@@ -1034,7 +1013,7 @@ area. Tab navigation also breaks due to the focus redirection between the
 ComboCtrl's internal text control and the inner panel (see
 [Focus Management in DateComboCustomCtrl](#focus-management-in-datecombocustomctrl)).
 
-**Solution:** On Windows, `DateComboRouterCtrl` returns a native `wx.adv.DatePickerCtrl` (the
+**Solution:** On Windows, `create_date_ctrl()` returns a native `wx.adv.DatePickerCtrl` (the
 Win32 Date-Time Picker control) instead of the ComboCtrl + `DateCtrl`
 approach. This provides correct rendering, native keyboard navigation, and
 accessibility out of the box.
@@ -1081,7 +1060,7 @@ which correctly respects the app's format settings.
 
 ### Architecture — Factory Function
 
-`DateComboRouterCtrl` is a router function that returns the appropriate implementation
+`create_date_ctrl()` is a function that returns the appropriate implementation
 for the current platform:
 
 - **Windows** (`wx.Platform == '__WXMSW__'`): `_NativeDateCtrl` — wraps
@@ -1094,29 +1073,25 @@ Both implementations expose the same public API:
 | Method | Description |
 |--------|-------------|
 | `GetDate()` | Returns `datetime.date` |
-| `SetDate(d)` | Sets date (`datetime.date` or `None` → today) |
-| `set_date_format(fmt)` | Change display format (live on Windows, rebuild on others) |
+| `SetDate(d)` | Sets date (`datetime.date`; Linux and macOS: `None` → today) |
 | `SetReadOnly(bool)` | Grey values, block editing |
 | `IsReadOnly()` | Query read-only state |
-| `HasOpenPopup()` | Whether calendar popup is open |
-| `DismissPopup()` | Close any open popup |
+| `has_open_popup()` | Whether calendar popup is open (Windows: always False, it cannot be asked) |
+| `dismiss_popup()` | Close any open popup (Windows: does nothing) |
 | `Enable(bool)` | Enable/disable (shows "N/A" when disabled) |
 | `SetFocus()` | Move focus to the control |
 | `Bind(evt, handler)` | Event binding with forwarding |
 
 **Event bridging:** The Windows native wrapper translates
 `wx.adv.EVT_DATE_CHANGED` from the native picker into the app's
-`EVT_VALUE_CHANGED` (see [Events](#events)), so `DateTimeComboCtrl` and
-`AttributeSync` work without changes.
+`EVT_VALUE_CHANGED` (see [Events](#events)), for code that binds the date
+control itself. `DateTimeComboCtrl` drops it, as every sub-control's, and
+commits when the focus leaves the picker.
 
 ### Preferences Demo Live Update
 
 The Preferences → Regional date format preview (in `preferences.py`
-`_rebuildDemoDateCtrl()`) destroys and recreates the `DateComboRouterCtrl`.
+`_rebuild_demo_date_ctrl()`) destroys and recreates the date control
+on every platform, with the new field order and separator and today's date.
 On Windows, `_NativeDateCtrl.set_date_format()` could update the native control
-in place via `DTM_SETFORMATW`, but the current rebuild approach works on all
-platforms.
-
-- **Windows:** `DTM_SETFORMATW` updates the native control in place (via `set_date_format()`).
-- **Other platforms:** Destroys and recreates the `DateComboRouterCtrl`
-  with the new field order and separator, preserving the current date value.
+in place via `DTM_SETFORMATW`.

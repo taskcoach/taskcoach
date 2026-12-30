@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -31,7 +29,8 @@ References:
 
 import warnings
 
-# Try to import AppIndicator (Ayatana version preferred, fallback to legacy)
+# Try to import AppIndicator (Ayatana version preferred, fallback to
+# legacy)
 _appindicator = None
 _gi = None
 _Gtk = None
@@ -125,8 +124,8 @@ _menu_images = _MenuImages()
 class AppIndicatorIcon:
     """System tray icon using AppIndicator/StatusNotifierItem.
 
-    This class provides a similar interface to wx.adv.TaskBarIcon but uses
-    the AppIndicator library for Wayland compatibility.
+    This class provides a similar interface to wx.adv.TaskBarIcon but
+    uses the AppIndicator library for Wayland compatibility.
     """
 
     def __init__(
@@ -141,13 +140,16 @@ class AppIndicatorIcon:
 
         Args:
             app_id: Unique identifier for the indicator
-            icon_name: Icon theme name (e.g. "taskcoach-app"), resolved via
-                icon_theme_path when set; or None for system default
-            icon_theme_path: Parent directory containing a hicolor/ theme with
-                the icon PNGs.  Passed to set_icon_theme_path() so the SNI
-                host finds our bundled icons instead of system-theme icons.
-            category: AppIndicator category (defaults to APPLICATION_STATUS)
-            tooltip: Tooltip text (used as title since AppIndicator has limited tooltip support)
+            icon_name: Icon theme name (e.g. "taskcoach-app"), resolved
+                via icon_theme_path when set; or None for system default
+            icon_theme_path: Parent directory containing a hicolor/
+                theme with the icon PNGs.  Passed to
+                set_icon_theme_path() so the SNI host finds our bundled
+                icons instead of system-theme icons.
+            category: AppIndicator category (defaults to
+                APPLICATION_STATUS)
+            tooltip: Tooltip text (used as title since AppIndicator has
+                limited tooltip support)
         """
         if not APPINDICATOR_AVAILABLE:
             raise ImportError(
@@ -178,7 +180,8 @@ class AppIndicatorIcon:
         self._indicator.set_status(_appindicator.IndicatorStatus.ACTIVE)
 
     def _create_empty_menu(self):
-        """Create an empty GTK menu (required for indicator to display)."""
+        """Create an empty GTK menu (required for indicator to
+        display)."""
         self._menu = _Gtk.Menu()
         # Add at least one item (invisible indicators may not show)
         item = _Gtk.MenuItem(label="Loading...")

@@ -149,7 +149,7 @@ translated before the translator exists use it too.
 - **Date/time:** Python `datetime` objects. XML uses ISO-like format.
 - **The control is the locale boundary.** `NumericCtrl.GetValue()` returns
   Python float (period). `NumericCtrl.SetValue(float)` displays with locale
-  decimal. Same for `DateComboRouterCtrl`, `TimeCtrl`.
+  decimal. Same for `create_date_ctrl()`, `TimeCtrl`.
 
 Data flow example (German locale, comma decimal):
 ```
@@ -198,7 +198,7 @@ On GTK `setlocale(LC_ALL, "")` comes last: those of the system.
 ## Cross-References
 
 - **Date/time controls:** [DATETIME_CONTROLS.md](DATETIME_CONTROLS.md) —
-  `DateComboRouterCtrl`, `TimeCtrl`, `DateTimeComboCtrl`, locale detection via strftime
+  `create_date_ctrl()`, `TimeCtrl`, `DateTimeComboCtrl`, locale detection via strftime
 - **Numeric controls:** [NUMERIC_CONTROLS.md](NUMERIC_CONTROLS.md) —
   `NumericCtrl`, blur validation, decimal separator handling
 - **Monetary controls:** [MONETARY_CONTROLS.md](MONETARY_CONTROLS.md) —

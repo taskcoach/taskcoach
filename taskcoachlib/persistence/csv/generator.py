@@ -19,10 +19,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from taskcoachlib.i18n import _
 from taskcoachlib import render
 from taskcoachlib.domain import date
+from taskcoachlib.tools import names
 import io
 
 
-def extendedWithAncestors(selection):
+def extended_with_ancestors(selection):
     extended_selection = selection[:]
     for item in selection:
         for ancestor in item.ancestors():
@@ -31,29 +32,32 @@ def extendedWithAncestors(selection):
     return extended_selection
 
 
-class RowBuilder(object):
-    dateAndTimeColumnHeaders = dict(
-        actualStartDateTime=[_("Actual start date"), _("Actual start time")],
-        plannedStartDateTime=[
+class RowBuilder:
+    date_and_time_column_headers = {
+        "actualStartDateTime": [
+            _("Actual start date"),
+            _("Actual start time"),
+        ],
+        "plannedStartDateTime": [
             _("Planned start date"),
             _("Planned start time"),
         ],
-        dueDateTime=[_("Due date"), _("Due time")],
-        completionDateTime=[_("Completion date"), _("Completion time")],
-        reminder=[_("Reminder date"), _("Reminder time")],
-        creationDateTime=[_("Creation date"), _("Creation time")],
-        period=[
+        "dueDateTime": [_("Due date"), _("Due time")],
+        "completionDateTime": [_("Completion date"), _("Completion time")],
+        "reminder": [_("Reminder date"), _("Reminder time")],
+        "creationDateTime": [_("Creation date"), _("Creation time")],
+        "period": [
             _("Period start date"),
             _("Period start time"),
             _("Period end date"),
             _("Period end time"),
         ],
-    )
+    }
 
-    def __init__(self, columns, isTree, separateDateAndTimeColumns):
+    def __init__(self, columns, is_tree, separate_date_and_time_columns):
         self.__columns = columns
-        self.__separateDateAndTimeColumns = separateDateAndTimeColumns
-        if isTree:
+        self.__separate_date_and_time_columns = separate_date_and_time_columns
+        if is_tree:
             self.indent = lambda item: " " * len(item.ancestors())
         else:
             self.indent = lambda item: ""
@@ -61,20 +65,22 @@ class RowBuilder(object):
     def header_row(self):
         headers = []
         for column in self.__columns:
-            if self.shouldSplitDateAndTime(column):
-                headers.extend(self.dateAndTimeColumnHeaders[column.name()])
+            if self.should_split_date_and_time(column):
+                headers.extend(
+                    self.date_and_time_column_headers[column.name()]
+                )
             else:
                 headers.append(column.header())
         return headers
 
-    def itemRow(self, item):
+    def item_row(self, item):
         row = []
         for column in self.__columns:
-            if self.shouldSplitDateAndTime(column):
-                row.extend(self.splitDateAndTime(column, item))
+            if self.should_split_date_and_time(column):
+                row.extend(self.split_date_and_time(column, item))
             elif column.name() == "notes":
 
-                def renderNotes(notes, indent=0):
+                def render_notes(notes, indent=0):
                     bf = io.StringIO()
                     spaces = "  " * indent
                     for note in sorted(notes, key=lambda note: note.subject()):
@@ -87,10 +93,10 @@ class RowBuilder(object):
                                 note.description(),
                             )
                         )
-                        bf.write(renderNotes(note.children(), indent + 1))
+                        bf.write(render_notes(note.children(), indent + 1))
                     return bf.getvalue()
 
-                row.append(renderNotes(item.notes()))
+                row.append(render_notes(item.notes()))
             elif column.name() == "attachments":
                 row.append(
                     "\n".join(
@@ -107,45 +113,50 @@ class RowBuilder(object):
         row[0] = self.indent(item) + row[0]
         return row
 
-    def shouldSplitDateAndTime(self, column):
+    def should_split_date_and_time(self, column):
         return (
-            self.__separateDateAndTimeColumns
-            and column.name() in self.dateAndTimeColumnHeaders
+            self.__separate_date_and_time_columns
+            and column.name() in self.date_and_time_column_headers
         )
 
-    def splitDateAndTime(self, column, item):
+    def split_date_and_time(self, column, item):
         if column.name() == "period":
-            return self.__splitDateAndTime(
-                item.getStart()
-            ) + self.__splitDateAndTime(item.getStop())
-        return self.__splitDateAndTime(getattr(item, column.name())())
+            return self.__split_date_and_time(
+                item.get_start()
+            ) + self.__split_date_and_time(item.get_stop())
+        return self.__split_date_and_time(
+            getattr(item, names.snake_case(column.name()))()
+        )
 
-    def __splitDateAndTime(self, dateTime):
-        if dateTime == date.DateTime() or dateTime is None:
+    def __split_date_and_time(self, date_time):
+        if date_time == date.DateTime() or date_time is None:
             return "", ""
-        return render.date(dateTime), render.time(dateTime)
+        return render.date(date_time), render.time(date_time)
 
-    def itemRows(self, items):
-        return [self.itemRow(item) for item in items]
+    def item_rows(self, items):
+        return [self.item_row(item) for item in items]
 
     def rows(self, items):
-        return [self.header_row()] + self.itemRows(items)
+        return [self.header_row()] + self.item_rows(items)
 
 
 def viewer2csv(
-    viewer, selectionOnly=False, separateDateAndTimeColumns=False, columns=None
+    viewer,
+    selection_only=False,
+    separate_date_and_time_columns=False,
+    columns=None,
 ):
-    """Convert the items displayed by a viewer into a list of rows, where
-    each row consists of a list of values. If the viewer is in tree mode,
-    indent the first value (typically the subject of the item) to
-    indicate the depth of the item in the tree."""
+    """Convert the items displayed by a viewer into a list of rows,
+    where each row consists of a list of values. If the viewer is in
+    tree mode, indent the first value (typically the subject of the
+    item) to indicate the depth of the item in the tree."""
 
     is_tree = viewer.is_tree_viewer()
-    columns = columns or viewer.visibleColumns()
-    row_builder = RowBuilder(columns, is_tree, separateDateAndTimeColumns)
+    columns = columns or viewer.visible_columns()
+    row_builder = RowBuilder(columns, is_tree, separate_date_and_time_columns)
     items = viewer.visible_items()
-    if selectionOnly:
+    if selection_only:
         items = [item for item in items if viewer.isselected(item)]
         if is_tree:
-            items = extendedWithAncestors(items)
+            items = extended_with_ancestors(items)
     return row_builder.rows(items)

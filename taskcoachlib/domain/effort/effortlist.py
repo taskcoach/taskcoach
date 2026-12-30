@@ -23,17 +23,19 @@ from taskcoachlib.domain import task
 from . import effort
 
 
-class MaxDateTimeMixin(object):
-    def maxDateTime(self):
+class MaxDateTimeMixin:
+    def max_date_time(self):
         stop_times = [
-            effort.getStop() for effort in self if effort.getStop() is not None
+            effort.get_stop()
+            for effort in self
+            if effort.get_stop() is not None
         ]
         return max(stop_times) if stop_times else None
 
 
-class EffortUICommandNamesMixin(object):
-    newItemMenuText = _("&New effort...\tCtrl+E")
-    newItemHelpText = help.effortNew
+class EffortUICommandNamesMixin:
+    new_item_menu_text = _("&New effort...\tCtrl+E")
+    new_item_help_text = help.effort_new
 
 
 class EffortList(
@@ -44,35 +46,38 @@ class EffortList(
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.registerObserver(
+        self.register_observer(
             self.on_efforts_changed,
-            eventType=task.Task.effortsChangedEventType(),
+            event_type=task.Task.efforts_changed_event_type(),
         )
 
-    def extendSelf(self, tasks, event=None):
-        """This method is called when a task is added to the observed list.
-        It overrides ObservableListObserver.extendSelf whose default
-        behaviour is to add the item that is added to the observed
+    def extend_self(self, tasks, event=None):
+        """This method is called when a task is added to the observed
+        list. It overrides ObservableListObserver.extend_self whose
+        default behaviour is to add the item that is added to the
+        observed
         list to the observing list (this list) unchanged. But we want to
-        add the efforts of the tasks, rather than the tasks themselves."""
+        add the efforts of the tasks, rather than the tasks
+        themselves."""
         efforts_to_add = []
-        for task in tasks:
-            efforts_to_add.extend(task.efforts())
-        super().extendSelf(efforts_to_add, event)
+        for each_task in tasks:
+            efforts_to_add.extend(each_task.efforts())
+        super().extend_self(efforts_to_add, event)
         _send_tracking_changed(efforts_to_add, True)
 
-    def removeItemsFromSelf(self, tasks, event=None):
-        """This method is called when a task is removed from the observed
-        list. It overrides ObservableListObserver.removeItemsFromSelf
-        whose default behaviour is to remove the item that was removed
-        from the observed list from the observing list (this list)
-        unchanged. But we want to remove the efforts of the tasks, rather
-        than the tasks themselves."""
+    def remove_items_from_self(self, tasks, event=None):
+        """This method is called when a task is removed from the
+        observed list. It overrides
+        ObservableListObserver.remove_items_from_self whose default
+        behaviour is to remove the item that was removed from the
+        observed list from the observing list (this list) unchanged. But
+        we want to remove the efforts of the tasks, rather than the
+        tasks themselves."""
         efforts_to_remove = []
-        for task in tasks:
-            efforts_to_remove.extend(task.efforts())
+        for each_task in tasks:
+            efforts_to_remove.extend(each_task.efforts())
         _send_tracking_changed(efforts_to_remove, False)
-        super().removeItemsFromSelf(efforts_to_remove, event)
+        super().remove_items_from_self(efforts_to_remove, event)
 
     def on_efforts_changed(self, event):
         for sender in event.sources():
@@ -83,8 +88,8 @@ class EffortList(
             new_efforts, old_efforts = event.value(sender)
             added = [each for each in new_efforts if each not in old_efforts]
             removed = [each for each in old_efforts if each not in new_efforts]
-            super().extendSelf(added)
-            super().removeItemsFromSelf(removed)
+            super().extend_self(added)
+            super().remove_items_from_self(removed)
             _send_tracking_changed(added, True)
             _send_tracking_changed(removed, False)
 
@@ -93,54 +98,54 @@ class EffortList(
         latest, at the same second, as one Stop ends them. Nothing is
         remembered, so an effort typed in to end then counts too
         (docs/EFFORTS.md, Tracking)."""
-        latest = self.maxDateTime()
+        latest = self.max_date_time()
         if latest is None:
             return []
         tasks = {
             each.task()
             for each in self
-            if each.getStop() == latest and each.task() is not None
+            if each.get_stop() == latest and each.task() is not None
         }
         return sorted(tasks, key=lambda each: each.subject(recursive=True))
 
     def original_length(self):
-        """Do not delegate original_length to the underlying TaskList because
-        that would return a number of tasks, and not the number of effort
-        records."""
+        """Do not delegate original_length to the underlying TaskList
+        because that would return a number of tasks, and not the number
+        of effort records."""
         return len(self)
 
-    def removeItems(self, efforts):  # pylint: disable=W0221
-        """We override ObservableListObserver.removeItems because the default
-        implementation is to remove the arguments from the original list,
-        which in this case would mean removing efforts from a task list.
-        Since that wouldn't work we remove the efforts from the tasks by
-        hand."""
-        for effort in efforts:
-            task = effort.task()
+    def remove_items(self, efforts):
+        """We override ObservableListObserver.remove_items because the
+        default implementation is to remove the arguments from the
+        original list, which in this case would mean removing efforts
+        from a task list. Since that wouldn't work we remove the efforts
+        from the tasks by hand."""
+        for each_effort in efforts:
+            task = each_effort.task()
             if task:
-                task.removeEffort(effort)
+                task.remove_effort(each_effort)
 
-    def extend(self, efforts):  # pylint: disable=W0221
+    def extend(self, efforts):
         """We override ObservableListObserver.extend because the default
         implementation is to add the arguments to the original list,
         which in this case would mean adding efforts to a task list.
         Since that wouldn't work we add the efforts to the tasks by
         hand."""
-        for effort in efforts:
-            task = effort.task()
+        for each_effort in efforts:
+            task = each_effort.task()
             if task:
-                task.addEffort(effort)
+                task.add_effort(each_effort)
 
 
 def _send_tracking_changed(efforts, tracking):
     """Tell that the efforts being tracked among these start or stop
     being tracked by the list."""
-    tracked = [each for each in efforts if each.getStop() is None]
+    tracked = [each for each in efforts if each.get_stop() is None]
     if tracked:
         event = patterns.Event()
         for each in tracked:
-            event.addSource(
-                each, tracking, type=each.trackingChangedEventType()
+            event.add_source(
+                each, tracking, type=each.tracking_changed_event_type()
             )
         event.send()
 
@@ -165,19 +170,19 @@ class EffortListTracker(patterns.Observer):
             self.__effort_list
         )
 
-        self.registerObserver(
+        self.register_observer(
             self.on_effort_added,
-            eventType=self.__effort_list.addItemEventType(),
-            eventSource=self.__effort_list,
+            event_type=self.__effort_list.add_item_event_type(),
+            event_source=self.__effort_list,
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_effort_removed,
-            eventType=self.__effort_list.removeItemEventType(),
-            eventSource=self.__effort_list,
+            event_type=self.__effort_list.remove_item_event_type(),
+            event_source=self.__effort_list,
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_tracking_changed,
-            eventType=effort.Effort.trackingChangedEventType(),
+            event_type=effort.Effort.tracking_changed_event_type(),
         )
 
     @classmethod
@@ -193,14 +198,14 @@ class EffortListTracker(patterns.Observer):
 
     def on_effort_added(self, event):
         self.__tracked_efforts.extend(
-            self.__filter_tracked_efforts(list(event.values()))
+            self.__filter_tracked_efforts(event.values())
         )
         self.__send_changed()
 
     def on_effort_removed(self, event):
-        for effort in list(event.values()):
-            if effort in self.__tracked_efforts:
-                self.__tracked_efforts.remove(effort)
+        for each_effort in event.values():
+            if each_effort in self.__tracked_efforts:
+                self.__tracked_efforts.remove(each_effort)
         self.__send_changed()
 
     def on_tracking_changed(self, event):
@@ -222,4 +227,4 @@ class EffortListTracker(patterns.Observer):
 
     @staticmethod
     def __filter_tracked_efforts(efforts):
-        return [effort for effort in efforts if effort.isBeingTracked()]
+        return [effort for effort in efforts if effort.is_being_tracked()]

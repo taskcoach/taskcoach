@@ -18,8 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from taskcoachlib.i18n import _
 
-
-snoozeChoices = [
+snooze_choices = [
     (0, _("Don't snooze")),
     (5, _("5 minutes")),
     (10, _("10 minutes")),

@@ -16,13 +16,15 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
+
 def init():
     """Initialize the icon system.
 
-    icon_library.init() — load themes, verify fallback.
-    image_list_cache.init() — create shared ImageList singleton.
+    icon_library.init() - load the themes.
+    image_list_cache.init() - create shared ImageList singleton.
     """
     from .icons import icon_library
     from .icons import image_list_cache
+
     icon_library.init()
     image_list_cache.init()

@@ -31,7 +31,7 @@ class HierarchicalCalendarConfigDialog(sized_controls.SizedDialog):
         super().__init__(*args, **kwargs)
         pane = self.GetContentsPane()
         pane.SetSizerType("form")
-        self.createInterior(pane)
+        self.create_interior(pane)
         button_sizer = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
         self.SetButtonSizer(button_sizer)
         self.Fit()
@@ -40,47 +40,45 @@ class HierarchicalCalendarConfigDialog(sized_controls.SizedDialog):
             wx.EVT_BUTTON, self.ok
         )
 
-    def createInterior(self, pane):
-        self.createHeaderEntry(pane)
-        self.createPeriodEntry(pane)
-        self.createLineEntry(pane)
-        self.createColorEntry(pane)
+    def create_interior(self, pane):
+        self.create_header_entry(pane)
+        self.create_period_entry(pane)
+        self.create_line_entry(pane)
+        self.create_color_entry(pane)
 
-    def createHeaderEntry(self, pane):
+    def create_header_entry(self, pane):
         label = wx.StaticText(pane, label=_("Headers"))
         label.SetSizerProps(valign="center")
         hdr = self._options.headerformat
         panel = sized_controls.SizedPanel(pane)
         panel.SetSizerType("vertical")
-        self._weekNumber = wx.CheckBox(panel, label=_("Week number"))
-        self._weekNumber.SetValue(hdr & 1)
-        self._weekNumber.SetSizerProps(valign="center")
+        self._week_number = wx.CheckBox(panel, label=_("Week number"))
+        self._week_number.SetValue(hdr & 1)
+        self._week_number.SetSizerProps(valign="center")
         self._dates = wx.CheckBox(panel, label=_("Date"))
         self._dates.SetValue(hdr & 2)
         self._dates.SetSizerProps(valign="center")
         panel.SetSizerProps(valign="center")
         panel.Fit()
 
-    def createPeriodEntry(self, pane):
+    def create_period_entry(self, pane):
         label = wx.StaticText(pane, label=_("Calendar span"))
         label.SetSizerProps(valign="center")
         periods = (_("Week"), _("Work week"), _("Month"))
-        self._spanType = wx.Choice(
-            pane, choices=periods
-        )  # pylint: disable=W0201
-        self._spanType.SetSizerProps(valign="center")
-        self._spanType.SetSelection(self._options.calendarformat)
+        self._span_type = wx.Choice(pane, choices=periods)
+        self._span_type.SetSizerProps(valign="center")
+        self._span_type.SetSelection(self._options.calendarformat)
 
-    def createLineEntry(self, pane):
+    def create_line_entry(self, pane):
         label = wx.StaticText(
             pane, label=_("Draw a line showing the current time")
         )
         label.SetSizerProps(valign="center")
-        self._shownow = wx.CheckBox(pane)  # pylint: disable=W0201
+        self._shownow = wx.CheckBox(pane)
         self._shownow.SetSizerProps(valign="center")
         self._shownow.SetValue(self._options.drawnow)
 
-    def createColorEntry(self, pane):
+    def create_color_entry(self, pane):
         label = wx.StaticText(
             pane, label=_("Color used to highlight the current day")
         )
@@ -95,18 +93,14 @@ class HierarchicalCalendarConfigDialog(sized_controls.SizedDialog):
                 int((color.Blue() + 255) / 2),
             )
         else:
-            color = wx.Colour(
-                *tuple(map(int, hcolor.split(",")))
-            )  # pylint: disable=W0141
-        self._highlight = csel.ColourSelect(
-            pane, size=(44, 24)
-        )  # pylint: disable=W0201
+            color = wx.Colour(*tuple(map(int, hcolor.split(","))))
+        self._highlight = csel.ColourSelect(pane, size=(44, 24))
         label.SetSizerProps(valign="center")
         self._highlight.SetColour(color)
 
-    def ok(self, event=None):  # pylint: disable=W0613
+    def ok(self, event=None):
         options = self._options
-        options.calendarformat = self._spanType.GetSelection()
+        options.calendarformat = self._span_type.GetSelection()
         options.drawnow = self._shownow.GetValue()
         color = self._highlight.GetColour()
         options.todaycolor = "%d,%d,%d" % (
@@ -115,7 +109,7 @@ class HierarchicalCalendarConfigDialog(sized_controls.SizedDialog):
             color.Blue(),
         )
         hdr = 0
-        if self._weekNumber.GetValue():
+        if self._week_number.GetValue():
             hdr |= 1
         if self._dates.GetValue():
             hdr |= 2

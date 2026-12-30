@@ -16,7 +16,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import wx, operator
+import wx
+import operator
 from squaremap import squaremap
 from . import tooltip
 from functools import reduce
@@ -26,43 +27,44 @@ from taskcoachlib import patterns
 class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
     def __init__(self, parent, root_node, on_select, on_edit, popup_menu):
         self.__selection = []
-        self.getItemTooltipData = parent.getItemTooltipData
+        self.get_item_tooltip_data = parent.get_item_tooltip_data
         super().__init__(
             parent, model=root_node, adapter=parent, highlight=False
         )
 
         self.__tip = tooltip.SimpleToolTip(self)
-        self.selectCommand = on_select
-        self.Bind(squaremap.EVT_SQUARE_SELECTED, self.onSelect)
-        self.editCommand = on_edit
-        self.Bind(squaremap.EVT_SQUARE_ACTIVATED, self.onEdit)
-        self.popupMenu = popup_menu
-        self.Bind(wx.EVT_RIGHT_DOWN, self.onPopup)
+        self.select_command = on_select
+        self.Bind(squaremap.EVT_SQUARE_SELECTED, self.on_select)
+        self.edit_command = on_edit
+        self.Bind(squaremap.EVT_SQUARE_ACTIVATED, self.on_edit)
+        self.popup_menu = popup_menu
+        self.Bind(wx.EVT_RIGHT_DOWN, self.on_popup)
 
     def FontForLabels(self, dc):
-        """Return the default GUI font, scaled for printing if necessary.
+        """Return the default GUI font, scaled for printing if
+        necessary.
 
-        Override to fix PyPI squaremap bug: SetPointSize requires int, not float.
-        See: https://github.com/mcfletch/squaremap/issues/X
-        """
+        Override to fix PyPI squaremap bug: SetPointSize requires int,
+        not float."""
         font = wx.SystemSettings.GetFont(wx.SYS_DEFAULT_GUI_FONT)
         scale = dc.GetPPI()[0] / wx.ScreenDC().GetPPI()[0]
         font.SetPointSize(int(scale * font.GetPointSize()))
         return font
 
     def DrawIconAndLabel(self, dc, node, x, y, w, h, depth):
-        """Override to fix squaremap bug: SetClippingRegion requires int args."""
+        """Override to fix squaremap bug: SetClippingRegion requires int
+        args."""
         super().DrawIconAndLabel(
             dc, node, int(x), int(y), int(w), int(h), depth
         )
 
-    def RefreshAllItems(self, count):  # pylint: disable=W0613
+    def refresh_all_items(self, count):
         self.UpdateDrawing()
 
-    def RefreshItems(self, *args):  # pylint: disable=W0613
+    def RefreshItems(self, *args):
         self.UpdateDrawing()
 
-    def onSelect(self, event):
+    def on_select(self, event):
         if event.node == self.model:
             self.__selection = []
         else:
@@ -71,10 +73,11 @@ class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
         event.Skip()
 
     def __safe_select_command(self):
-        """Safely call selectCommand, guarding against deleted C++ objects."""
+        """Safely call select_command, guarding against deleted C++
+        objects."""
         try:
             if self:
-                self.selectCommand()
+                self.select_command()
         except RuntimeError:
             # wrapped C/C++ object has been deleted
             pass
@@ -82,8 +85,8 @@ class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
     def select(self, items):
         pass
 
-    def onEdit(self, event):
-        self.editCommand(event)
+    def on_edit(self, event):
+        self.edit_command(event)
         event.Skip()
 
     def on_before_show_tooltip(self, x, y):
@@ -92,7 +95,7 @@ class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
         )
         if item is None or item == self.model:
             return None
-        tooltip_data = self.getItemTooltipData(item)
+        tooltip_data = self.get_item_tooltip_data(item)
         do_show = reduce(
             operator.__or__,
             list(map(bool, [data[1] for data in tooltip_data])),
@@ -104,10 +107,10 @@ class TcSquareMap(tooltip.ToolTipMixin, squaremap.SquareMap):
         else:
             return None
 
-    def onPopup(self, event):
+    def on_popup(self, event):
         self.OnClickRelease(event)  # Make sure the node is selected
         self.SetFocus()
-        self.PopupMenu(self.popupMenu)
+        self.PopupMenu(self.popup_menu)
 
     @property
     def has_selection(self):

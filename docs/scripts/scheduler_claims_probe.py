@@ -34,21 +34,21 @@ sched = scheduler.MasterScheduler(tf)
 ts = date.Now()
 # (a) a leaf category with a member, renamed: does the scheduler push?
 c = category.Category("Alpha")
-c.setForegroundColor(wx.Colour(200, 0, 0))
+c.set_foreground_color(wx.Colour(200, 0, 0))
 tf.categories().extend([c])
 t = task.Task("T")
 tf.tasks().extend([t])
-t.addCategory(c)
+t.add_category(c)
 sched._run_full(ts)
 sched._marks = {}
 print(
     "(a) T fg source before rename:",
-    t.effectiveFgColorSource(),
+    t.effective_fg_color_source(),
     "; C.members:",
     c.members(),
 )
 sched._last_tick = ts
-c.setSubject("Beta")
+c.set_subject("Beta")
 print("(a) objects marked by the rename:", len(sched._marks))
 # (b) font equality
 f1 = wxhelper.font_from_native_info("0;Sans 10")
@@ -62,44 +62,44 @@ print(
 # (c) owned note ignores owner style
 t2 = task.Task("Owner")
 n = note.Note(subject="owned")
-t2.addNote(n)
+t2.add_note(n)
 a = attachment.FileAttachment("f.txt")
-t2.addAttachment(a)
+t2.add_attachment(a)
 tf.tasks().extend([t2])
-t2.setForegroundColor(wx.Colour(0, 0, 200))
+t2.set_foreground_color(wx.Colour(0, 0, 200))
 sched._run_full(ts)
 print(
     "(c) owner fg",
-    t2.effectiveFgColor(),
-    t2.effectiveFgColorSource(),
+    t2.effective_fg_color(),
+    t2.effective_fg_color_source(),
     "| owned note fg",
-    n.effectiveFgColor(),
-    n.effectiveFgColorSource(),
+    n.effective_fg_color(),
+    n.effective_fg_color_source(),
     "| attachment fg",
-    a.effectiveFgColor(),
-    a.effectiveFgColorSource(),
-    a.effectiveIcon(),
+    a.effective_fg_color(),
+    a.effective_fg_color_source(),
+    a.effective_icon(),
 )
 # (d) category icon default and note icon default
 print(
     "(d) category icon:",
-    repr(c.effectiveIcon()),
-    c.effectiveIconSource(),
+    repr(c.effective_icon()),
+    c.effective_icon_source(),
     "| note icon:",
-    n.effectiveIcon(),
-    n.effectiveIconSource(),
+    n.effective_icon(),
+    n.effective_icon_source(),
 )
 # (e) override outside pass: effective at once, children stale
 p = task.Task("P")
 ch = task.Task("Ch", parent=p)
-p.addChild(ch)
+p.add_child(ch)
 tf.tasks().extend([p])
 sched._run_full(ts)
-p.setBackgroundColor(wx.Colour(9, 9, 9))
+p.set_background_color(wx.Colour(9, 9, 9))
 print(
     "(e) parent bg at once:",
-    p.effectiveBgColor(),
-    p.effectiveBgColorSource(),
+    p.effective_bg_color(),
+    p.effective_bg_color_source(),
     "| child bg before pass:",
-    ch.effectiveBgColor(),
+    ch.effective_bg_color(),
 )

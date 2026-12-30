@@ -25,7 +25,7 @@ A custom-drawn button that displays the selected font name (in that font) and op
 
 - **Grow** (`fixed_width=None`, default): button grows to fit the font description text. Requires two parts:
   1. **Button-level**: on content change, calls `InvalidateBestSize()` + `SetInitialSize()` and walks `Layout()` up the parent chain to the top-level window.
-  2. **Panel-level**: the wrapping `PanelWithBoxSizer` (e.g. `FontEntry`, `IconEntry`) must use `fitNoMinSize()` instead of `fit()`. `fit()` calls `SetSizerAndFit` which locks the panel's min size, preventing shrinking. `fitNoMinSize()` calls `SetSizer` only — see Variation 3 vs 5 in the demo section below.
+  2. **Panel-level**: the wrapping `PanelWithBoxSizer` (e.g. `FontEntry`, `IconEntry`) must use `fit_no_min_size()` instead of `fit()`. `fit()` calls `SetSizerAndFit` which locks the panel's min size, preventing shrinking. `fit_no_min_size()` calls `SetSizer` only — see Variation 3 vs 5 in the demo section below.
   Used in editor Appearance tab. The `IconPicker` control uses the same pattern.
 - **Fixed width** (`fixed_width=N`): button constrained to N pixels, label ellipsized via `wx.Control.Ellipsize()` in `DrawLabel`. Used in Preferences dialog (`fixed_width=75`).
 
@@ -45,7 +45,7 @@ picker = FontPickerCtrl(parent, font=font, colour=colour, bg_colour=bg_colour,
 # Get/set
 picker.GetSelectedFont() / picker.SetSelectedFont(font)
 picker.GetSelectedColour() / picker.SetSelectedColour(colour)
-picker.SetSelectedBgColour(colour)  # the preview's background only
+picker.set_selected_bg_colour(colour)  # the preview's background only
 ```
 
 ### Usage Sites

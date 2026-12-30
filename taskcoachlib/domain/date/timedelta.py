@@ -16,7 +16,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import datetime, math
+import datetime
+import math
 from typing import Tuple
 from .fix import round_fix
 
@@ -26,17 +27,17 @@ class TimeDelta(datetime.timedelta):
     drops the microseconds (docs/MASTER_SCHEDULER_REFACTOR.md, Time
     Resolution)."""
 
-    millisecondsPerSecond = 1000
-    millisecondsPerDay = 24 * 60 * 60 * millisecondsPerSecond
+    milliseconds_per_second = 1000
+    milliseconds_per_day = 24 * 60 * 60 * milliseconds_per_second
 
     def __new__(cls, *args, **kwargs):
         value = datetime.timedelta(*args, **kwargs)
         return datetime.timedelta.__new__(cls, value.days, value.seconds)
 
     def hoursMinutesSeconds(self) -> Tuple[int, int, int]:
-        """Return a tuple (hours, minutes, seconds). Note that the caller
-        is responsible for checking whether the TimeDelta instance is
-        positive or negative."""
+        """Return a tuple (hours, minutes, seconds). Note that the
+        caller is responsible for checking whether the TimeDelta
+        instance is positive or negative."""
         if self < TimeDelta():
             seconds = 3600 * 24 - self.seconds
             days = abs(self.days) - 1
@@ -68,10 +69,11 @@ class TimeDelta(datetime.timedelta):
 
     def milliseconds(self):
         """Timedelta expressed in number of milliseconds."""
-        # No need to use self.sign() since self.days is negative for negative values
+        # No need to use self.sign() since self.days is negative for
+        # negative values
         return round_fix(
-            (self.days * self.millisecondsPerDay)
-            + (self.seconds * self.millisecondsPerSecond)
+            (self.days * self.milliseconds_per_day)
+            + (self.seconds * self.milliseconds_per_second)
         )
 
     def round(self, hours=0, minutes=0, seconds=0, always_up=False):
@@ -119,7 +121,7 @@ ONE_WEEK = TimeDelta(days=7)
 ONE_YEAR = TimeDelta(days=365)
 
 
-def parseTimeDelta(string):
+def parse_time_delta(string):
     try:
         hours, minutes, seconds = [int(x) for x in string.split(":")]
     except ValueError:

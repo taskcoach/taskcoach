@@ -25,7 +25,7 @@ from .observer import Event
 from .snapshot import Snapshot, Step, is_restoring
 
 
-class Command(object):
+class Command:
     """A user action's change. Its undo is generic: the step records
     what it changed (docs/UNDO_REDO.md, Architecture)."""
 
@@ -45,7 +45,7 @@ class Command(object):
         return "command"
 
 
-class CommandHistory(object, metaclass=patterns.Singleton):
+class CommandHistory(metaclass=patterns.Singleton):
     """The undo log: one step per user action, what it changed in the
     stored data (docs/UNDO_REDO.md, Architecture)."""
 

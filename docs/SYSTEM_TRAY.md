@@ -290,18 +290,21 @@ AppIndicator (libayatana-appindicator) implements the StatusNotifierItem (SNI) p
 
 ### Why No Left-Click/Right-Click Differentiation?
 
-**This is a limitation of the SNI protocol design, not Wayland itself.**
+**This is AppIndicator's limit, not the SNI protocol's nor Wayland's.**
 
-The StatusNotifierItem (SNI) protocol that AppIndicator implements is **menu-centric by design**. In the SNI specification, clicking the tray icon shows the menu - there is no concept of separate left-click and right-click actions in the protocol.
+The StatusNotifierItem (SNI) specification has a method for each kind
+of click: `Activate`, `SecondaryActivate` and `ContextMenu`. The
+AppIndicator library, which speaks SNI for Task Coach, offers a menu
+only: clicking the tray icon shows it, and no click reaches the app.
 
 The chain of causation:
 
 1. **wx.adv.TaskBarIcon** uses the **XEmbed** protocol (X11-only) which supports click differentiation
 2. **XEmbed doesn't exist on Wayland** → wx.adv.TaskBarIcon cannot work on Wayland at all
-3. **AppIndicator** (using SNI) works on both X11 and Wayland, but SNI has no click differentiation
+3. **AppIndicator** (using SNI) works on both X11 and Wayland, but gives the app no clicks
 4. We must use AppIndicator on Wayland, and for consistency use it on all Linux
 
-So while Wayland forces us to use AppIndicator (since XEmbed isn't available), the loss of click differentiation is due to the SNI protocol's design philosophy, not a Wayland restriction per se.
+So while Wayland forces us to use AppIndicator (since XEmbed isn't available), the loss of click differentiation comes from that library. SNI served by ourselves could tell the clicks apart ([TODO](#todo) 3, parked).
 
 ### Trade-offs
 
@@ -744,7 +747,7 @@ the AppIndicator's 560) is platform specific. They stay separate,
   in the `tray/hicolor` theme.
 - **Different menus.** A wx menu built when clicked, with left and
   right click apart, against a GTK menu updated on every change,
-  shown on any click (the SNI protocol is menu-centric).
+  shown on any click (AppIndicator offers a menu only).
 - **Platforms apart.** A shared base would couple Windows/macOS code
   with Linux code, so a change for one risks the other, which cannot
   be tested on the same machine; for about 30 lines saved.
@@ -755,13 +758,13 @@ The tables below compare them.
 
 | Code | Description |
 |------|-------------|
-| Observer registration | `registerObserver` for task/tracking/due events |
+| Observer registration | `register_observer` for task/tracking/due events |
 | `on_task_list_changed` | Tooltip + start/stop ticking |
 | `on_tracking_changed` | Register/remove subject observer, tooltip, start/stop |
 | `on_change_subject` | Tooltip update |
 | `on_change_due_date_time` | Tooltip update; during a bulk command or a scheduler pass once, after it (`_OnceAfterBursts`, shared) |
 | `on_every_second` | Blink setting check, toggle icon, set icon |
-| `tool_tip_messages` | Status message templates |
+| `tooltip_messages` | Status message templates |
 | `__set_tooltip_text` | Build tooltip from tracked tasks / status counts |
 | `__set_default_icon` | Reset icon_id / tray_icon_id to default |
 | `__toggle_tracking_icon` | Swap tick/tack icon_id / tray_icon_id |

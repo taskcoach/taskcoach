@@ -5,14 +5,15 @@ A window with one button per mail program and system: pressing a button
 starts a drag offering what that program offers, in its order, with the
 files it would write where it would write them. Drop it on a task or an
 attachment list. docs/EMAIL_ATTACHMENTS.md, The Drop, has the sources;
-tests/unittests/widgetTests/MailDropTest.py checks what Task Coach does
-with each.
+tests/unittests/widgettests/test_mail_drop.py checks what Task Coach
+does with each.
 
     python3 tools/fake_mail_drag.py
 
 What a wx drag source cannot make is left out: KMail's text/uri-list
 of akonadi: links, Outlook's FileContents (IStorage), file promises on
-macOS, a drag with several pasteboard items; MailDropTest covers them.
+macOS, a drag with several pasteboard items; test_mail_drop.py covers
+them.
 Files are removed when the window closes.
 """
 

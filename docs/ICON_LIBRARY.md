@@ -61,6 +61,7 @@
 All icons live in proper XDG theme directories:
 ```
 icons/{theme}/{size}x{size}/{context}/{filename}.png
+icons/taskcoach/{size}x{size}/{filename}.png
 ```
 
 Each theme has `icons.json`, `contexts.json`, `index.theme`, and a generated
@@ -84,7 +85,7 @@ There are **two separate systems** for managing icons:
 - Discovery, cataloging, browsing, hints, duplicates — all in icon-distillery
 - Import catalogs: `{distillery}/{theme}/icons.json` (read by `tools/icon_import_theme.py`)
 
-**Key format:** `{context}/{filename}` (e.g., `emotes/face-angel.png`)
+**Key format:** `{theme}_{context}_{filename}` (e.g., `oxygen_emotes_face-angel`)
 
 ### 2. App Internal Library (Imported Icons)
 
@@ -122,7 +123,7 @@ code uses "theme" for consistency.
 **Themes without contexts** still follow XDG icon theme structure:
 - Icons without a context match `index.theme` entries that have no `Context` field
 - These are indexed as `(size, None)` in the XDG lookup cache
-- Key format: `{theme}_{stem}` (e.g., `taskcoach_custom`)
+- Key format: `{theme}_{stem}`; no theme in the app is one (`taskcoach`, without context folders, has the `actions` context)
 - No path pattern fallback — all resolution goes through `index.theme`
 
 ### Key Generation Strategy
@@ -164,15 +165,15 @@ complex regex or fragile assumptions.
 ### Import Flow
 
 ```
-External Theme Pack          Prep Tool                    App Internal Library
-~/Downloads/icons/oxygen/    tools/.../oxygen.json   -->  taskcoachlib/gui/icons/oxygen/
-(source files)               (hints for discovery)        (imported icons + JSON + .py)
+External Theme Pack          icon-distillery              App Internal Library
+~/Downloads/icons/oxygen/    oxygen/icons.json       -->  taskcoachlib/gui/icons/oxygen/
+(source files)               (labels, hints, sizes)       (imported icons + JSON + .py)
 ```
 
 **After import:**
 1. Icon file copied to app library
-2. Entry added to app JSON with `name`, `hints`, `context`, `file`, `sizes`
-3. Prep tool JSON updated: `hints` replaced with `inherits: "icon_id"`
+2. Entry added to app JSON with `label`, `hints`, `context`, `file`, `sizes`
+3. Prep tool JSON: `inherits: "icon_id"` added, `hints` kept (only by the disabled import script)
 4. Translation .py file regenerated
 
 ## Required Sizes
@@ -181,7 +182,7 @@ External Theme Pack          Prep Tool                    App Internal Library
 |------|-------|--------------|
 | **16x16** | Tree lists, menus, dialogs, buttons | All icons |
 | **22x22** | Medium toolbar | Toolbar icons |
-| **32x32** | Large toolbar, template picker | Toolbar icons |
+| **32x32** | Large toolbar, notifications, tip of the day | Toolbar and notification icons |
 | 48x48 | Window icon bundle | App icon only |
 | 64x64 | Window icon bundle (HiDPI) | App icon only |
 | 128x128 | Window icon bundle (HiDPI) | App icon only |
@@ -208,11 +209,15 @@ taskcoachlib/gui/icons/
 ├── papirus/
 │   ├── icons.json
 │   ├── contexts.json
-│   └── index.theme
+│   ├── index.theme
+│   └── icons_parsed.py
 ├── papirus-dark/               # Empty placeholder for future variants
 ├── papirus-light/              # Empty placeholder for future variants
 ├── taskcoach/
-│   └── icons.json              # No index.theme (flat structure, no contexts)
+│   ├── icons.json
+│   ├── contexts.json
+│   ├── index.theme             # No context folders: 16x16, 22x22, 32x32
+│   └── icons_parsed.py
 │
 ├── # Per-theme icon files in subdirs:
 ├── nuvola/16x16/actions/edit-copy.png
@@ -269,15 +274,14 @@ For each icon in icons.json:
 5. Write to icons_parsed.py
 ```
 
-**At runtime** (`build_icon_path` in `icon_library.py`):
+**At runtime** (`Icon.path()` in `icon_library.py`):
 ```
-build_icon_path(theme="nuvola", icon_id="nuvola_devices_print_printer", size=16):
-1. Import {theme}/icons_parsed.py (cached)
-2. Look up icon_id → paths dict
-3. Look up size → relative path "16x16/devices/print_printer.png"
-4. Join with theme dir → absolute path
+icon_catalog.get_path("nuvola_devices_print_printer", 16):
+1. Look up icon_id in the catalog, filled from each {theme}/icons_parsed.py
+2. Look up size in its paths: "16x16/devices/print_printer.png"
+3. Join with theme dir: absolute path
 ```
-No JSON or index.theme parsing at runtime.
+No theme's JSON or index.theme is parsed at runtime.
 
 **Why this replaces path_pattern:**
 
@@ -302,7 +306,7 @@ The `index.theme` files are copied from icon-distillery, which sources them from
 
 ### Runtime Loading Architecture
 
-The app only imports `icons_parsed.py` at runtime — no JSON or index.theme parsing.
+At runtime the app imports each active theme's `icons_parsed.py`; the only JSON it parses is `ICON_THEME_CATALOG.json`.
 
 **Data flow:**
 ```
@@ -324,21 +328,21 @@ index.theme ─┘        │                                              icon_
 When loading a task file, if an object references a duplicate icon (one with `duplicate_of`
 in `icons_parsed.py`), the name is automatically replaced with the target icon. This means
 on next save the corrected name is written to the XML. A log message is emitted for each
-conversion: `[ICON] Resolving duplicate icon 'old_name' -> 'target_name'`.
+conversion: `[ICON] Normalizing duplicate icon 'old_name' -> 'target_name'`.
 
 **Startup flow:**
 ```
-1. Module import     Import icons_parsed.py → all metadata + paths known
-                     Build duplicate_map from all themes
-2. gui.init()        Initialize icon catalog
-3. MainWindow()      createImageList() → load PNGs from pre-computed paths
-                     Failed bitmaps → empty substitution + mark_icon_failed()
-4. Task file load    XML parsed → __parse_icon() resolves:
+1. gui.init()        icon_library.init(): import each active theme's
+                     icons_parsed.py, register its icons and duplicates
+                     image_list_cache.init(): the shared image list, fallback
+                     icon first
+2. MainWindow()      Viewers use the shared image list; an icon's PNG loads
+                     when first drawn
+3. Task file load    XML parsed: __parse_icon() resolves:
                        a. Deprecated icon names (_DEPRECATED_ICONS in icon_library.py)
-                       b. Duplicate icons (duplicate_of → target)
-                     THEN: validate_icons() checks all objects:
-                       - MISSING FROM CATALOG → log error with object path
-                       - FAILED TO LOAD → log error with object path
+                       b. Duplicate icons (duplicate_of)
+4. Drawing an icon   Missing from the catalog or failed to load: logged,
+                     the fallback icon shown
 ```
 
 ### Per-Theme JSON Files (App Internal Library)
@@ -350,7 +354,7 @@ Each theme has a JSON file containing imported icons with metadata:
 {
   "icons": {
     "oxygen_emotes_face-angel": {
-      "name": "Face - Angel",
+      "label": "Face Angel",
       "context": "emotes",
       "file": "face-angel.png",
       "sizes": [16],
@@ -361,7 +365,7 @@ Each theme has a JSON file containing imported icons with metadata:
 ```
 
 **Fields:**
-- `name` - Display name for UI (English, title case, "Context - Description" format)
+- `label` - Display name for UI (English, title case)
 - `context` - XDG context (actions, apps, emotes, etc.)
 - `file` - Original filename with extension
 - `sizes` - Array of sizes with files on disk (rebuilt by `generate_icons_parsed_py.py --update-sizes`)
@@ -393,8 +397,8 @@ Each theme with contexts has a `contexts.json` mapping context IDs to XDG contex
 
 The app library JSON files and index.theme are inputs to a generator tool. The tool
 produces per-theme `icons_parsed.py` modules that contain all icon metadata, translations,
-and **pre-resolved file paths**. At runtime, the app only imports these `.py` files —
-it never parses `.json` or `.theme` files.
+and **pre-resolved file paths**. At runtime, the app imports these `.py` files; it
+never parses a theme's `.json` or `.theme` files.
 
 ```
 icons.json + contexts.json + index.theme  →  icons_parsed.py (generated)
@@ -540,7 +544,7 @@ Download and unzip icon sets to an **external directory** (not inside the repo):
 - [gnome-themes-extra - GitLab](https://gitlab.gnome.org/GNOME/gnome-themes-extra) - Adwaita/HighContrast themes (archived, v3.28)
 
 ### Currently Used
-- **Nuvola/KDE** - Current TaskCoach icons (LGPL)
+- The active themes of `ICON_THEME_CATALOG.json`: Nuvola and Oxygen (LGPL), Papirus and Task Coach's own (GPL), Noto Color Emoji (Apache)
 
 ### Pre-Colored Icon Libraries
 
@@ -579,19 +583,10 @@ Only pre-colored (not monochrome) icon sets are listed. These have full-color ic
 
 ### Naming Strategy
 
-TaskCoach defines its own icon names—source filenames are only for provenance:
-
-| Source File | TaskCoach Name | Why |
-|-------------|----------------|-----|
-| `papirus/homebank.svg` | `homebank` | Use original app name |
-| `papirus/cryptomator.svg` | `cryptomator` | Use original app name |
-| `oxygen/wallet-closed.png` | `wallet_closed` | Descriptive (not an app) |
-| `twemoji/2764.svg` | `heart` | Human readable |
-
-**Naming convention:**
-- No `_icon` suffix (clean names)
-
-Different sources can have identical filenames. Each theme's `icons.json` tracks which icons have been imported.
+An icon's ID keeps its source: `{theme}_{context}_{filename}`, e.g. `papirus_apps_homebank`.
+Identical filenames from different sources therefore do not clash. The names Task Coach
+once gave them (`homebank`, `wallet_closed`) are in `_DEPRECATED_ICONS`. Each theme's
+`icons.json` tracks which icons have been imported.
 
 ### Freedesktop.org Naming Spec
 
@@ -706,10 +701,8 @@ See "IMPORTANT: Complete Import Cycle" at the top of this document.
 
 ### From Pre-Colored Sets (e.g., Papirus)
 
-1. **Choose a TaskCoach icon name** (source-agnostic):
-   - Use original app name if recognizable: `homebank`, `bitcoin`, `cryptomator`
-   - Use descriptive name otherwise: `wallet_closed`, `bank_building`
-   - **No `_icon` suffix** (clean names)
+1. **Keep the source's filename**: the icon ID is
+   `{theme}_{context}_{filename}`, e.g. `papirus_apps_homebank`
 
 2. **Find icon in source repo** (size-specific folder):
    - `/Papirus/16x16/apps/` - Application icons
@@ -747,9 +740,9 @@ See "IMPORTANT: Complete Import Cycle" at the top of this document.
 
 ### Handling Missing Sizes
 
-If icon only has 16x16 but 22x22 or 32x32 is requested at runtime:
-- Log warning: `"nuvola_apps_kuser: missing 32x32, using scaled 16x16"`
-- Return scaled version (quality degradation acceptable for rare cases)
+If an icon lacks the size requested at runtime:
+- An error is logged: `"Icon 'nuvola_apps_kuser' failed at size 32. Import it from the distillery."`
+- The fallback icon is returned; nothing is scaled
 
 Run validation during development to identify gaps:
 ```bash
@@ -798,7 +791,8 @@ future icon renames or consolidations.
 | `weather_sunny_icon` | `nuvola_apps_kweather` | Sun with clouds |
 | `tea_icon` | `nuvola_apps_kteatime` | Tea cup |
 | `terminal_icon` | `nuvola_apps_terminal` | Terminal/console |
-| `remote_icon` | `nuvola_devices_remote` | Remote control |
+| `remote_icon` | `nuvola_apps_remote` | Remote control |
+| `nuvola_devices_remote` | `nuvola_apps_remote` | Remote control, as 2.0.2.0 to 2.0.3.13 saved it |
 | `run_icon` | `nuvola_mimetypes_application-x-executable` | Executable/run |
 | `password_icon` | `nuvola_status_dialog-password` | Password/lock |
 | `bug_icon` | `nuvola_apps_kbugbuster` | Ladybug |
@@ -806,7 +800,7 @@ future icon renames or consolidations.
 | `books_icon` | `nuvola_apps_bookcase` | Books/bookcase |
 | `computer_laptop_icon` | `nuvola_apps_laptop_pcmcia` | Laptop computer |
 | `trashcan_icon` | `nuvola_places_user-trash` | Trash can / recycle bin |
-| `person_talking_icon` | `nuvola_categories_applications-education` | Person speaking/education |
+| `person_talking_icon` | `nuvola_categories_applications-education-language` | Person speaking/education |
 | `pencil_icon` | `nuvola_actions_draw-freehand` | Pencil |
 | `palette_icon` | `nuvola_apps_kcoloredit` | Color palette |
 | `briefcase_icon` | `nuvola_apps_preferences-desktop-user` | Briefcase |
@@ -975,8 +969,8 @@ the real button before it is shown.
    python3 tools/generate_icons_parsed_py.py taskcoach
    ```
 
-4. Follow the standard Migration Procedure below (deprecated_icons, remove
-   from chooseableItems, update hardcoded refs, delete legacy PNGs, update docs).
+4. Follow the standard Migration Procedure below (`_DEPRECATED_ICONS`,
+   hardcoded refs, old PNGs, docs).
    In Step 3.1, the replacement name uses `taskcoach_{context}_{stem}` instead
    of `nuvola_{context}_{stem}`.
 
@@ -1112,22 +1106,20 @@ Search ALL code for the legacy icon name. Every reference must be accounted for:
    Medium (22×22, default), Large (32×32). If the migrated icon is any of
    these 9 main toolbar commands, import all 3 sizes from the distillery:
 
-   | # | Command class | Current bitmap= |
-   |---|---------------|-----------------|
-   | 1 | FileOpen | `fileopen` |
-   | 2 | FileSave | `save` |
-   | 3 | Print | `print` |
-   | 4 | EditUndo | `undo` |
-   | 5 | EditRedo | `redo` |
+   | # | Command class | `icon_id` |
+   |---|---------------|-----------|
+   | 1 | FileOpen | `nuvola_actions_document-open` |
+   | 2 | FileSave | `nuvola_devices_media-floppy` |
+   | 3 | Print | `nuvola_devices_printer` |
+   | 4 | EditUndo | `nuvola_actions_edit-undo` |
+   | 5 | EditRedo | `nuvola_actions_edit-redo` |
    | 6 | EffortStartButton | `taskcoach_actions_clock_menu_icon` |
    | 7 | EffortStopAll | `taskcoach_actions_clock_resume_icon` |
    | 8 | EditToolBarPerspective | `nuvola_apps_preferences-system-session-services` |
    | 9 | ToggleAutoScroll | `oxygen_actions_align-vertical-center` (16/22/32/48 imported) |
 
-   (Defined in `mainwindow.py:434` + auto-appended at `toolbar.py:144`)
-
-   **Templates dialog** (`templates.py:119`) also requests 32×32 for its
-   BitmapButtons (go-up, go-down, list-add).
+   (Defined in `MainWindow.create_toolbar_ui_commands()` + auto-appended by
+   `ToolBar.load_perspective()`)
 
    **Never generate or scale icons to create missing sizes.** Each size is
    hand-optimized in the source theme. If a size is missing from the
@@ -1161,7 +1153,6 @@ Delete the old icon's PNG files from its theme directory in
 #### Step 5 — Update documentation
 
 - `docs/ICON_LIBRARY.md` — add to "Completed Migrations" table above
-- Delete `icon_overview.html` and `generate_icon_overview.py` if not already removed
 
 #### Step 6 — Verify
 
@@ -1201,7 +1192,7 @@ Import catalogs live in icon-distillery, read by `tools/icon_import_theme.py`:
 ../icon-distillery/
 ├── nuvola/icons.json     # Nuvola theme catalog
 ├── oxygen/icons.json     # Oxygen theme catalog
-├── papirus/icons.json    # Papirus theme catalog (future)
+├── papirus/icons.json    # Papirus theme catalog
 └── breeze/icons.json     # Breeze theme catalog (future)
 ```
 
@@ -1209,21 +1200,23 @@ Import catalogs live in icon-distillery, read by `tools/icon_import_theme.py`:
 
 Imports icons from the tools prep catalog to the app internal library. Creates directory structure, copies primary icon images, and transforms JSON entries.
 
+**Disabled:** it exits with an error at once ("Needs review and refactor, or removal"). What follows is what it did.
+
 ### Running
 
 ```bash
-python tools/icon_import_theme.py <theme> [--dry-run]
+python tools/icon_import_theme.py <theme> <size>
 ```
 
 Arguments:
 - `theme`: Theme name (nuvola, oxygen, papirus, breeze)
-- `--dry-run`: Show what would be done without making changes
+- `size`: Target size to import (e.g. 16)
 
 ### Field Transformation Table
 
 | Field | Tools JSON (Source) | App Primary | App Duplicate |
 |-------|---------------------|-------------|---------------|
-| `name` | has | copy | copy |
+| `label` | has | copy | copy |
 | `context` | has | copy | copy |
 | `file` | has | copy | copy |
 | `sizes` | has (source sizes) | **NEW** (files on disk) | **NEW** (empty `[]`) |
@@ -1247,7 +1240,7 @@ Arguments:
   "file": "printer.png",
   "sizes": [16, 22, 32, 48, 64, 128],
   "hints": ["printer", "print", ...],
-  "name": "Printer",
+  "label": "Printer",
   "duplicates": ["nuvola_apps_kjobviewer", ...]
 }
 ```
@@ -1259,7 +1252,7 @@ Arguments:
   "file": "printer.png",
   "sizes": [16, 22, 32, 48, 64, 128],
   "hints": ["printer", "print", ...],
-  "name": "Printer",
+  "label": "Printer",
   "duplicates": ["nuvola_apps_kjobviewer", ...],
   "inherits": "nuvola_devices_printer"
 }
@@ -1268,7 +1261,7 @@ Arguments:
 **App JSON (new entry):**
 ```json
 "nuvola_devices_printer": {
-  "name": "Printer",
+  "label": "Printer",
   "context": "devices",
   "file": "printer.png",
   "sizes": [16],
@@ -1286,7 +1279,7 @@ Arguments:
   "file": "file_locked.png",
   "sizes": [16, 32, 48, 64, 128],
   "hints": ["file", "locked", ...],
-  "name": "File Locked",
+  "label": "File Locked",
   "duplicate_of": "nuvola_mimetypes_file_locked-[Converted]"
 }
 ```
@@ -1298,7 +1291,7 @@ Arguments:
   "file": "file_locked.png",
   "sizes": [16, 32, 48, 64, 128],
   "hints": ["file", "locked", ...],
-  "name": "File Locked",
+  "label": "File Locked",
   "duplicate_of": "nuvola_mimetypes_file_locked-[Converted]",
   "inherits": "nuvola_mimetypes_file_locked"
 }
@@ -1307,7 +1300,7 @@ Arguments:
 **App JSON (empty `sizes` since no files copied):**
 ```json
 "nuvola_mimetypes_file_locked": {
-  "name": "File Locked",
+  "label": "File Locked",
   "context": "mimetypes",
   "file": "file_locked.png",
   "sizes": [],
@@ -1318,7 +1311,7 @@ Arguments:
 
 ### Image File Copying
 
-- **Primary icons**: Copy 16x16 PNG files to `taskcoachlib/gui/icons/{theme}/16x16/{context}/`
+- **Primary icons**: Copy the PNG file of the given size to `taskcoachlib/gui/icons/{theme}/{size}x{size}/{context}/`, scaled from the smallest if the theme lacks that size
 - **Duplicate icons**: No files copied (they reference the primary's image via `duplicate_of`)
 
 ## Icon Hints Worker Plan

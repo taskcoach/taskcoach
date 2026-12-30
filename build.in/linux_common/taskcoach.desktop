@@ -7,5 +7,5 @@ Icon=taskcoach
 Terminal=false
 Type=Application
 Categories=Office;Calendar;
-Keywords=task;todo;reminder
+Keywords=task;todo;reminder;
 StartupWMClass=taskcoach

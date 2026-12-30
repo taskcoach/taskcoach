@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Generate HTML overview of bank/accounting icons from source libraries.
 
@@ -18,7 +17,9 @@ from collections import defaultdict
 # Paths (assumes taskcoach and icons are sibling directories in Downloads)
 SCRIPT_DIR = Path(__file__).parent
 TC_ICONS = SCRIPT_DIR.parent.parent / "taskcoachlib" / "gui" / "icons"
-ICONS_DIR = SCRIPT_DIR.parent.parent.parent / "icons"  # ../../../icons (sibling to taskcoach)
+ICONS_DIR = (
+    SCRIPT_DIR.parent.parent.parent / "icons"
+)  # ../../../icons (sibling to taskcoach)
 
 PAPIRUS = ICONS_DIR / "papirus-icon-theme-master" / "Papirus"
 BREEZE = ICONS_DIR / "breeze-icons-master" / "icons"
@@ -33,7 +34,7 @@ def count_svg_colors(filepath):
     """Count unique hex colors in SVG file."""
     try:
         content = filepath.read_text()
-        colors = set(re.findall(r'#[0-9a-fA-F]{6}', content))
+        colors = set(re.findall(r"#[0-9a-fA-F]{6}", content))
         return len(colors)
     except:
         return 0
@@ -43,6 +44,7 @@ def count_png_colors(filepath):
     """Estimate colors in PNG (requires PIL, returns -1 if unavailable)."""
     try:
         from PIL import Image
+
         img = Image.open(filepath)
         colors = img.getcolors(maxcolors=256)
         return len(colors) if colors else -1
@@ -64,13 +66,13 @@ def load_icon_mapping():
         for tc_name, info in data.items():
             if isinstance(info, dict):
                 # Map the main file
-                main_file = info.get('file', '')
+                main_file = info.get("file", "")
                 if main_file:
                     reverse[main_file] = tc_name
 
                 # Also map duplicates (they're covered by the main icon)
-                for dup in info.get('duplicates', []):
-                    dup_file = dup.get('file', '')
+                for dup in info.get("duplicates", []):
+                    dup_file = dup.get("file", "")
                     if dup_file:
                         reverse[dup_file] = f"{tc_name} (duplicate)"
         return reverse
@@ -81,7 +83,7 @@ def check_legacy_icons():
     """Get list of legacy icons (flat files with size suffix)."""
     icons = set()
     for f in TC_ICONS.glob("*_icon*.png"):
-        match = re.match(r'(.+_icon)\d+x\d+\.png$', f.name)
+        match = re.match(r"(.+_icon)\d+x\d+\.png$", f.name)
         if match:
             icons.add(match.group(1))
     return icons
@@ -106,45 +108,72 @@ def find_papirus_icons():
     if actions_dir.exists():
         for f in actions_dir.glob("*.svg"):
             name = f.stem
-            if any(k in name for k in ['financial', 'bank', 'currency', 'tax', 'budget']):
+            if any(
+                k in name
+                for k in ["financial", "bank", "currency", "tax", "budget"]
+            ):
                 # Skip symbolic versions
-                if '-symbolic' in name:
+                if "-symbolic" in name:
                     continue
 
                 sizes = {}
                 for size in SIZES:
-                    path = PAPIRUS / f"{size}x{size}" / "actions" / f"{name}.svg"
+                    path = (
+                        PAPIRUS / f"{size}x{size}" / "actions" / f"{name}.svg"
+                    )
                     if path.exists():
                         sizes[size] = str(path)
 
                 colors = count_svg_colors(f)
-                icons.append({
-                    'library': 'papirus',
-                    'category': 'actions',
-                    'name': name,
-                    'file': f"{name}.svg",
-                    'sizes': sizes,
-                    'colors': colors,
-                })
+                icons.append(
+                    {
+                        "library": "papirus",
+                        "category": "actions",
+                        "name": name,
+                        "file": f"{name}.svg",
+                        "sizes": sizes,
+                        "colors": colors,
+                    }
+                )
 
     # Apps - include financial/money apps but skip version duplicates
     apps_dir = PAPIRUS / "16x16" / "apps"
-    app_keywords = ['money', 'bank', 'wallet', 'finance', 'budget', 'calculator',
-                    'safe', 'bitcoin', 'ethereum', 'litecoin', 'coin', 'ledger',
-                    'accounting', 'cash', 'crypto', 'trezor', 'electrum', 'monero',
-                    'skrooge', 'gnucash', 'kmymoney', 'homebank']
+    app_keywords = [
+        "money",
+        "bank",
+        "wallet",
+        "finance",
+        "budget",
+        "calculator",
+        "safe",
+        "bitcoin",
+        "ethereum",
+        "litecoin",
+        "coin",
+        "ledger",
+        "accounting",
+        "cash",
+        "crypto",
+        "trezor",
+        "electrum",
+        "monero",
+        "skrooge",
+        "gnucash",
+        "kmymoney",
+        "homebank",
+    ]
 
     # Skip patterns - non-finance matches
     skip_patterns = [
-        'pcbcalculator',      # PCB design, not finance
-        'kicad',              # PCB design
-        'qcalcfilehash',      # File hash calc, not finance
-        'distributor-logo',   # OS logos
-        'passwordcalc',       # Password tool
-        'e-juice-calc',       # Vaping calculator
-        'nicotine',           # Not finance
-        'opl3_bank',          # Audio bank editor, not finance
-        'opn2_bank',          # Audio bank editor, not finance
+        "pcbcalculator",  # PCB design, not finance
+        "kicad",  # PCB design
+        "qcalcfilehash",  # File hash calc, not finance
+        "distributor-logo",  # OS logos
+        "passwordcalc",  # Password tool
+        "e-juice-calc",  # Vaping calculator
+        "nicotine",  # Not finance
+        "opl3_bank",  # Audio bank editor, not finance
+        "opn2_bank",  # Audio bank editor, not finance
     ]
 
     if apps_dir.exists():
@@ -152,7 +181,7 @@ def find_papirus_icons():
             name = f.stem
             name_lower = name.lower()
 
-            if '-symbolic' in name:
+            if "-symbolic" in name:
                 continue
 
             # Skip versioned/non-finance patterns
@@ -168,14 +197,16 @@ def find_papirus_icons():
                         sizes[size] = str(path)
 
                 colors = count_svg_colors(f)
-                icons.append({
-                    'library': 'papirus',
-                    'category': 'apps',
-                    'name': name,
-                    'file': f"{name}.svg",
-                    'sizes': sizes,
-                    'colors': colors,
-                })
+                icons.append(
+                    {
+                        "library": "papirus",
+                        "category": "apps",
+                        "name": name,
+                        "file": f"{name}.svg",
+                        "sizes": sizes,
+                        "colors": colors,
+                    }
+                )
 
     return icons
 
@@ -188,8 +219,10 @@ def find_breeze_icons():
     if actions_dir.exists():
         for f in actions_dir.glob("*.svg"):
             name = f.stem
-            if any(k in name for k in ['financial', 'bank', 'currency', 'budget']):
-                if '-symbolic' in name:
+            if any(
+                k in name for k in ["financial", "bank", "currency", "budget"]
+            ):
+                if "-symbolic" in name:
                     continue
 
                 sizes = {}
@@ -199,14 +232,16 @@ def find_breeze_icons():
                         sizes[size] = str(path)
 
                 colors = count_svg_colors(f)
-                icons.append({
-                    'library': 'breeze',
-                    'category': 'actions',
-                    'name': name,
-                    'file': f"{name}.svg",
-                    'sizes': sizes,
-                    'colors': colors,
-                })
+                icons.append(
+                    {
+                        "library": "breeze",
+                        "category": "actions",
+                        "name": name,
+                        "file": f"{name}.svg",
+                        "sizes": sizes,
+                        "colors": colors,
+                    }
+                )
 
     return icons
 
@@ -215,9 +250,9 @@ def find_oxygen_icons():
     """Find Oxygen financial/banking icons."""
     icons = []
 
-    keywords = ['bank', 'wallet', 'calculator', 'money']
+    keywords = ["bank", "wallet", "calculator", "money"]
 
-    for cat in ['actions', 'apps', 'status']:
+    for cat in ["actions", "apps", "status"]:
         cat_dir = OXYGEN / "16x16" / cat
         if cat_dir.exists():
             for f in cat_dir.glob("*.png"):
@@ -230,14 +265,16 @@ def find_oxygen_icons():
                             sizes[size] = str(path)
 
                     colors = count_png_colors(f)
-                    icons.append({
-                        'library': 'oxygen',
-                        'category': cat,
-                        'name': name,
-                        'file': f"{name}.png",
-                        'sizes': sizes,
-                        'colors': colors,
-                    })
+                    icons.append(
+                        {
+                            "library": "oxygen",
+                            "category": cat,
+                            "name": name,
+                            "file": f"{name}.png",
+                            "sizes": sizes,
+                            "colors": colors,
+                        }
+                    )
 
     return icons
 
@@ -251,24 +288,24 @@ def generate_html(papirus, breeze, oxygen, mapping, legacy_icons, new_icons):
         Returns: (status, tc_name, in_legacy)
         status: 'yes' (imported), 'dup' (duplicate of imported), 'no' (not in TC)
         """
-        file_name = icon['file']
+        file_name = icon["file"]
 
         # Check if in ICON_MAPPING (already imported or documented duplicate)
-        tc_name = mapping.get(file_name, '')
+        tc_name = mapping.get(file_name, "")
 
         if tc_name:
-            if '(duplicate)' in tc_name:
+            if "(duplicate)" in tc_name:
                 # This is a documented duplicate
-                status = 'dup'
-                tc_name = tc_name.replace(' (duplicate)', '')
+                status = "dup"
+                tc_name = tc_name.replace(" (duplicate)", "")
             else:
                 # This is the imported icon
-                status = 'yes'
+                status = "yes"
         else:
-            status = 'no'
+            status = "no"
 
         # Check legacy by similar name pattern
-        name_parts = icon['name'].replace('-', '_').split('_')
+        name_parts = icon["name"].replace("-", "_").split("_")
         in_legacy = any(
             any(part in leg.lower() for part in name_parts if len(part) > 3)
             for leg in legacy_icons
@@ -276,7 +313,7 @@ def generate_html(papirus, breeze, oxygen, mapping, legacy_icons, new_icons):
 
         return status, tc_name, in_legacy
 
-    html = '''<!DOCTYPE html>
+    html = """<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -407,37 +444,45 @@ def generate_html(papirus, breeze, oxygen, mapping, legacy_icons, new_icons):
         <label><input type="checkbox" id="darkBg"> Dark background</label>
         <label><input type="checkbox" id="hideExisting"> Hide already imported</label>
     </div>
-'''
+"""
 
     def render_table(icons, library_name, license_info):
         rows = []
         for icon in icons:
-            status, tc_name, in_legacy = get_status(icon, mapping, legacy_icons, new_icons)
+            status, tc_name, in_legacy = get_status(
+                icon, mapping, legacy_icons, new_icons
+            )
 
-            row_class = 'in-new' if status in ('yes', 'dup') else ''
-            search_data = f"{icon['name']} {icon['category']} {tc_name}".lower()
+            row_class = "in-new" if status in ("yes", "dup") else ""
+            search_data = (
+                f"{icon['name']} {icon['category']} {tc_name}".lower()
+            )
 
             row = f'<tr class="{row_class}" data-search="{search_data}" data-imported="{str(status != "no").lower()}">\n'
 
             # Size columns
             for size in SIZES:
-                if size in icon['sizes']:
-                    path = icon['sizes'][size]
+                if size in icon["sizes"]:
+                    path = icon["sizes"][size]
                     # Make path relative
-                    rel_path = path.replace('/home/user/Downloads/icons/', '../../../icons/')
-                    row += f'<td class="icon-cell"><img src="{rel_path}"></td>\n'
+                    rel_path = path.replace(
+                        "/home/user/Downloads/icons/", "../../../icons/"
+                    )
+                    row += (
+                        f'<td class="icon-cell"><img src="{rel_path}"></td>\n'
+                    )
                 else:
                     row += '<td class="icon-cell missing">-</td>\n'
 
             # Colors
-            colors = icon['colors']
-            color_class = f'colors-{min(colors, 5)}' if colors > 0 else ''
+            colors = icon["colors"]
+            color_class = f"colors-{min(colors, 5)}" if colors > 0 else ""
             row += f'<td class="colors {color_class}">{colors if colors >= 0 else "?"}</td>\n'
 
             # In New
-            if status == 'yes':
+            if status == "yes":
                 row += f'<td class="status-yes">Yes<br><span class="tc-name">{tc_name}</span></td>\n'
-            elif status == 'dup':
+            elif status == "dup":
                 row += f'<td class="status-dup">Dup<br><span class="tc-name">{tc_name}</span></td>\n'
             else:
                 row += '<td class="status-no">No</td>\n'
@@ -454,10 +499,10 @@ def generate_html(papirus, breeze, oxygen, mapping, legacy_icons, new_icons):
             # Category
             row += f'<td>{icon["category"]}</td>\n'
 
-            row += '</tr>\n'
+            row += "</tr>\n"
             rows.append(row)
 
-        table = f'''
+        table = f"""
     <h2 class="section-header">{library_name} ({license_info}) - {len(icons)} icons</h2>
     <table>
         <thead>
@@ -479,14 +524,14 @@ def generate_html(papirus, breeze, oxygen, mapping, legacy_icons, new_icons):
 {''.join(rows)}
         </tbody>
     </table>
-'''
+"""
         return table
 
-    html += render_table(papirus, 'Papirus', 'GPL-3.0')
-    html += render_table(breeze, 'Breeze', 'LGPL-2.1')
-    html += render_table(oxygen, 'Oxygen', 'LGPL-2.1')
+    html += render_table(papirus, "Papirus", "GPL-3.0")
+    html += render_table(breeze, "Breeze", "LGPL-2.1")
+    html += render_table(oxygen, "Oxygen", "LGPL-2.1")
 
-    html += '''
+    html += """
     <script>
         const tables = document.querySelectorAll('table');
         const searchInput = document.getElementById('search');
@@ -525,7 +570,7 @@ def generate_html(papirus, breeze, oxygen, mapping, legacy_icons, new_icons):
     </script>
 </body>
 </html>
-'''
+"""
     return html
 
 
@@ -537,21 +582,27 @@ def main():
     legacy_icons = check_legacy_icons()
     new_icons = check_new_icons()
 
-    print(f"TaskCoach: {len(mapping)} mapped, {len(legacy_icons)} legacy, {len(new_icons)} new")
+    print(
+        f"TaskCoach: {len(mapping)} mapped, {len(legacy_icons)} legacy, {len(new_icons)} new"
+    )
 
     # Find icons from each library
     papirus = find_papirus_icons()
     breeze = find_breeze_icons()
     oxygen = find_oxygen_icons()
 
-    print(f"Found: Papirus={len(papirus)}, Breeze={len(breeze)}, Oxygen={len(oxygen)}")
+    print(
+        f"Found: Papirus={len(papirus)}, Breeze={len(breeze)}, Oxygen={len(oxygen)}"
+    )
 
     # Generate HTML
-    html = generate_html(papirus, breeze, oxygen, mapping, legacy_icons, new_icons)
+    html = generate_html(
+        papirus, breeze, oxygen, mapping, legacy_icons, new_icons
+    )
 
     OUTPUT_FILE.write_text(html)
     print(f"Generated: {OUTPUT_FILE}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

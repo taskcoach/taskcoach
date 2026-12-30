@@ -16,9 +16,9 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import wx, html, io
-
-# pylint: disable=W0142
+import wx
+import html
+import io
 
 css = """
 body {
@@ -76,18 +76,21 @@ th {
 
 def viewer2html(viewer, css_filename=None, selection_only=False, columns=None):
     converter = Viewer2HTMLConverter(viewer)
-    columns = columns or viewer.visibleColumns()
+    columns = columns or viewer.visible_columns()
     return converter(css_filename, columns, selection_only)
 
 
-class Viewer2HTMLConverter(object):
+class Viewer2HTMLConverter:
     """Class to convert the visible contents of a viewer into HTML."""
 
-    docType = '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">'
-    metaTag = (
+    doc_type = (
+        '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" '
+        '"http://www.w3.org/TR/html4/loose.dtd">'
+    )
+    meta_tag = (
         '<meta http-equiv="Content-Type" content="text/html;charset=utf-8">'
     )
-    cssLink = (
+    css_link = (
         '<link href="%s" rel="stylesheet" type="text/css" media="screen">'
     )
 
@@ -96,21 +99,21 @@ class Viewer2HTMLConverter(object):
         self.viewer = viewer
         self.count = 0
 
-    def __call__(self, css_filename, columns, selectionOnly):
+    def __call__(self, css_filename, columns, selection_only):
         """Create an HTML document."""
         lines = (
-            [self.docType]
-            + self.html(css_filename, columns, selectionOnly)
+            [self.doc_type]
+            + self.html(css_filename, columns, selection_only)
             + [""]
         )
         return "\n".join(lines), self.count
 
-    def html(self, css_filename, columns, selectionOnly, level=0):
+    def html(self, css_filename, columns, selection_only, level=0):
         """Returns all HTML, consisting of header and body."""
         printing = not css_filename
         html_content = self.html_header(
             css_filename, level + 1
-        ) + self.html_body(columns, selectionOnly, printing, level + 1)
+        ) + self.html_body(columns, selection_only, printing, level + 1)
         return self.wrap(html_content, "html", level)
 
     def html_header(self, css_filename, level):
@@ -119,23 +122,23 @@ class Viewer2HTMLConverter(object):
         return self.wrap(html_header_content, "head", level)
 
     def html_header_content(self, css_filename, level):
-        """Returns the HTML header section, containing meta tag, title, and
-        optional link to a CSS stylesheet."""
+        """Returns the HTML header section, containing meta tag, title,
+        and optional link to a CSS stylesheet."""
         html_header_content = [
-            self.indent(self.metaTag, level),
+            self.indent(self.meta_tag, level),
             self.wrap(self.viewer.title(), "title", level, one_line=True),
         ] + self.style(level, not css_filename)
         if css_filename:
             html_header_content.append(
-                self.indent(self.cssLink % css_filename, level)
+                self.indent(self.css_link % css_filename, level)
             )
         return html_header_content
 
     def style(self, level, include_all_css):
-        """Add a style section that contains the alignment for the columns. If
-        there is no external CSS file, we include all CSS style information
-        in a HTML style section."""
-        visible_columns = self.viewer.visibleColumns()
+        """Add a style section that contains the alignment for the
+        columns. If there is no external CSS file, we include all CSS
+        style information in a HTML style section."""
+        visible_columns = self.viewer.visible_columns()
         column_alignments = [
             {
                 wx.LIST_FORMAT_LEFT: "left",
@@ -156,7 +159,7 @@ class Viewer2HTMLConverter(object):
             )
         return self.wrap(style_content, "style", level, type="text/css")
 
-    def html_body(self, columns, selectionOnly, printing, level):
+    def html_body(self, columns, selection_only, printing, level):
         """Returns the HTML body section, containing one table with all
         visible data."""
         html_body_content = []
@@ -165,17 +168,17 @@ class Viewer2HTMLConverter(object):
                 self.wrap(self.viewer.title(), "h1", level, one_line=True)
             )
         html_body_content.extend(
-            self.table(columns, selectionOnly, printing, level + 1)
+            self.table(columns, selection_only, printing, level + 1)
         )
         return self.wrap(html_body_content, "body", level)
 
-    def table(self, columns, selectionOnly, printing, level):
-        """Returns the table, consisting of caption, table header and table
-        body."""
+    def table(self, columns, selection_only, printing, level):
+        """Returns the table, consisting of caption, table header and
+        table body."""
         table_content = [] if printing else [self.table_caption(level + 1)]
         table_content.extend(
             self.table_header(columns, printing, level + 1)
-            + self.table_body(columns, selectionOnly, printing, level + 1)
+            + self.table_body(columns, selection_only, printing, level + 1)
         )
         attributes = dict(id="table")
         if printing:
@@ -187,8 +190,8 @@ class Viewer2HTMLConverter(object):
         return self.wrap(self.viewer.title(), "caption", level, one_line=True)
 
     def table_header(self, columns, printing, level):
-        """Returns the table header section <thead> containing the header
-        row with the column headers."""
+        """Returns the table header section <thead> containing the
+        header row with the column headers."""
         table_header_content = self.header_row(columns, printing, level + 1)
         return self.wrap(table_header_content, "thead", level)
 
@@ -208,19 +211,19 @@ class Viewer2HTMLConverter(object):
         header = column.header() or "&nbsp;"
         name = column.name()
         attributes = {"scope": "col", "class": name}
-        if self.viewer.isSortable() and self.viewer.isSortedBy(name):
+        if self.viewer.is_sortable() and self.viewer.is_sorted_by(name):
             attributes["id"] = "sorted"
             if printing:
                 header = self.wrap(header, "u", level + 1, one_line=True)
         return self.wrap(header, "th", level, one_line=True, **attributes)
 
-    def table_body(self, columns, selectionOnly, printing, level):
+    def table_body(self, columns, selection_only, printing, level):
         """Returns the table body <tbody>."""
         tree = self.viewer.is_tree_viewer()
         self.count = 0
         table_body_content = []
         for item in self.viewer.visible_items():
-            if selectionOnly and not self.viewer.isselected(item):
+            if selection_only and not self.viewer.isselected(item):
                 continue
             self.count += 1
             table_body_content.extend(
@@ -230,7 +233,7 @@ class Viewer2HTMLConverter(object):
 
     def body_row(self, item, columns, tree, printing, level):
         """Returns a <tr> containing the values of item for the
-        visibleColumns."""
+        visible_columns."""
         fg_color = item.shown_fg_color()
         bg_color = item.shown_bg_color()
         if bg_color and bg_color == wx.WHITE:
@@ -255,7 +258,8 @@ class Viewer2HTMLConverter(object):
 
     @staticmethod
     def css_color(wx_color):
-        """Convert a wx.Colour to hex (#RRGGBB) format for HTML attributes."""
+        """Convert a wx.Colour to hex (#RRGGBB) format for HTML
+        attributes."""
         if isinstance(wx_color, tuple):
             wx_color = wx.Colour(*wx_color)
         return "#%02x%02x%02x" % (
@@ -273,8 +277,8 @@ class Viewer2HTMLConverter(object):
 
     @classmethod
     def wrap(cls, lines, tag_name, level, one_line=False, **attributes):
-        """Wrap one or more lines with <tagName [optional attributes]> and
-        </tagName>."""
+        """Wrap one or more lines with <tagName [optional attributes]>
+        and </tagName>."""
         if attributes:
             attributes = " " + " ".join(
                 sorted(
@@ -297,8 +301,8 @@ class Viewer2HTMLConverter(object):
 
     @staticmethod
     def indent(html_text, level=0):
-        """Indent the htmlText with spaces according to the level, so that
-        the resulting HTML looks nicely indented."""
+        """Indent the htmlText with spaces according to the level, so
+        that the resulting HTML looks nicely indented."""
         return "  " * level + html_text
 
     @staticmethod
@@ -308,7 +312,7 @@ class Viewer2HTMLConverter(object):
         # Escape the rendered item and then replace newlines with <br>.
         if column.name() == "notes":
 
-            def renderNotes(notes):
+            def render_notes(notes):
                 bf = io.StringIO()
                 for note in sorted(notes, key=lambda note: note.subject()):
                     bf.write("<p>\n")
@@ -318,11 +322,11 @@ class Viewer2HTMLConverter(object):
                     bf.write("</p>\n")
                     if note.children():
                         bf.write('<div style="padding-left: 20px;">\n')
-                        bf.write(renderNotes(note.children()))
+                        bf.write(render_notes(note.children()))
                         bf.write("</div>\n")
                 return bf.getvalue()
 
-            return renderNotes(item.notes())
+            return render_notes(item.notes())
         elif column.name() == "attachments":
             return "<br />".join(
                 map(

@@ -26,7 +26,7 @@ from .attribute import Attribute, SetAttribute
 from .collection import Collection
 from .filter import Filter, SearchFilter, SelectedItemsFilter
 from .sorter import Sorter, TreeSorter
-from .owner import DomainObjectOwnerMetaclass
+from .owner import domain_object_owner_metaclass
 from .appearance import (
     by_style_priority,
     compute_derived,

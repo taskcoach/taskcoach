@@ -15,7 +15,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-Reminder Controller: responds to the reminders Task.processReminder()
+Reminder Controller: responds to the reminders Task.process_reminder()
 fires, which MasterScheduler calls in its pass at a reminder's second
 (docs/SCHEDULERS.md).
 """
@@ -27,33 +27,35 @@ from taskcoachlib.tools import wxhelper
 import wx
 
 
-class ReminderController(object):
+class ReminderController:
     """
     Controller for showing task reminders.
 
-    Subscribes to task.reminder.trigger events fired by Task.processReminder().
-    MasterScheduler calls processReminder() for all tasks in its pass,
-    which runs at the seconds its timer list holds (a reminder's too).
+    Subscribes to task.reminder.trigger events fired by
+    Task.process_reminder(). MasterScheduler calls process_reminder()
+    for all tasks in its pass, which runs at the seconds its timer list
+    holds (a reminder's too).
 
-    Note: As of January 2026, only the built-in Task Coach reminder dialog is used.
-    External notification system support (KNotify, Growl) has been removed.
-    """
+    Note: As of January 2026, only the built-in Task Coach reminder
+    dialog is used. External notification system support (KNotify,
+    Growl) has been removed."""
 
     def __init__(self, main_window, task_list, effort_list):
         super().__init__()
-        self.__mainWindow = main_window
-        self.__mainWindowWasHidden = False
-        self.taskList = task_list
-        self.effortList = effort_list
+        self.__main_window = main_window
+        self.__main_window_was_hidden = False
+        self.task_list = task_list
+        self.effort_list = effort_list
 
-        # Subscribe to reminder trigger events from Task.processReminder()
-        patterns.Publisher().registerObserver(
-            self._on_reminder_trigger, eventType="task.reminder.trigger"
+        # Subscribe to reminder trigger events from
+        # Task.process_reminder()
+        patterns.Publisher().register_observer(
+            self._on_reminder_trigger, event_type="task.reminder.trigger"
         )
 
     def _on_reminder_trigger(self, event):
         """
-        Handle reminder trigger from Task.processReminder().
+        Handle reminder trigger from Task.process_reminder().
 
         Idempotent - safe to receive multiple triggers for same task.
         Only shows dialog if not already open (checked via
@@ -67,25 +69,25 @@ class ReminderController(object):
             # for attention, which runs wx's event loop and would draw
             # the views mid-pass (docs/WINDOW_GEOMETRY.md, Opening the
             # File)
-            patterns.later.soon(self.__mainWindow, self.__show, task)
+            patterns.later.soon(self.__main_window, self.__show, task)
 
     def __show(self, task):
         # Check if dialog already open for this task (SSOT check)
         if not reminder.ReminderDialog.is_open_for(task):
-            self.showReminderMessage(task)
-            self.requestUserAttention()
+            self.show_reminder_message(task)
+            self.request_user_attention()
 
-    def showReminderMessage(
-        self, task_with_reminder, ReminderDialog=reminder.ReminderDialog
+    def show_reminder_message(
+        self, task_with_reminder, dialog_class=reminder.ReminderDialog
     ):
         """Show Task Coach's reminder dialog for a task."""
-        # If the dialog has self.__mainWindow as parent, it steals the focus when
-        # returning to Task Coach through Alt+Tab; we don't want that for
-        # reminders.
-        reminder_dialog = ReminderDialog(
+        # If the dialog has self.__main_window as parent, it steals the
+        # focus when returning to Task Coach through Alt+Tab; we don't
+        # want that for reminders.
+        reminder_dialog = dialog_class(
             task_with_reminder,
-            self.taskList,
-            self.effortList,
+            self.task_list,
+            self.effort_list,
             None,
         )
         # Position on app's monitor even though it has no parent
@@ -111,10 +113,10 @@ class ReminderController(object):
 
         if dialog.open_task_after_close:
             edit_task = editor.TaskEditor(
-                self.__mainWindow,
+                self.__main_window,
                 [task_with_reminder],
-                self.taskList,
-                self.__mainWindow.taskFile,
+                self.task_list,
+                self.__main_window.task_file,
                 icon_id="nuvola_actions_edit",
             )
             edit_task.Show(show)
@@ -123,21 +125,21 @@ class ReminderController(object):
 
         dialog.Destroy()
 
-        if self.__mainWindowWasHidden:
-            self.__mainWindow.Hide()
+        if self.__main_window_was_hidden:
+            self.__main_window.Hide()
 
         return edit_task  # For unit testing purposes
 
-    def requestUserAttention(self):
+    def request_user_attention(self):
         """Request user attention when showing reminders."""
-        self.__mainWindowWasHidden = not self.__mainWindow.IsShown()
-        if self.__mainWindowWasHidden:
-            self.__mainWindow.Show()
-        if not self.__mainWindow.IsActive():
-            self.__mainWindow.RequestUserAttention()
+        self.__main_window_was_hidden = not self.__main_window.IsShown()
+        if self.__main_window_was_hidden:
+            self.__main_window.Show()
+        if not self.__main_window.IsActive():
+            self.__main_window.RequestUserAttention()
 
     def shutdown(self):
         """Cleanup subscriptions."""
-        patterns.Publisher().removeObserver(
-            self._on_reminder_trigger, eventType="task.reminder.trigger"
+        patterns.Publisher().remove_observer(
+            self._on_reminder_trigger, event_type="task.reminder.trigger"
         )

@@ -115,9 +115,9 @@ preference lets the style start ([Appearance Flow](#appearance-flow)).
 Sources checked in order (first non-system-theme value wins):
 
 1. **Categories** - sorted by `stylePriority` descending (via `_get_from_categories`)
-2. **Parent task** - `parent.effectiveXxx()` (via `_get_from_parent`), unless
+2. **Parent task** - `parent.effective_xxx()` (via `_get_from_parent`), unless
    it comes from the parent's own status or tracking: each task shows its own
-3. **Status** - `status_icon_id()`, `statusFgColor()`, etc. from `compute_stored_status()`
+3. **Status** - `status_icon_id()`, `status_fg_color()`, etc. from `compute_stored_status()`
 
 Source labels: `[Category] name`, `[Task] name`, `[Status] active/completed/...`
 
@@ -126,7 +126,7 @@ Source labels: `[Category] name`, `[Task] name`, `[Status] active/completed/...`
 Sources checked in order:
 
 1. **Categories** - sorted by `stylePriority` descending (via `_get_from_categories`)
-2. **Parent note** - `parent.effectiveXxx()` (via `_get_from_parent`)
+2. **Parent note** - `parent.effective_xxx()` (via `_get_from_parent`)
 
 Source labels: `[Category] name`, `[Note] name`
 
@@ -136,7 +136,7 @@ Notes are categorizable (`CategorizableCompositeObject`), same as Tasks.
 
 Sources checked in order:
 
-1. **Parent category** - `parent.effectiveXxx()` (via `_get_from_parent`)
+1. **Parent category** - `parent.effective_xxx()` (via `_get_from_parent`)
 
 Source label: `[Category] name`
 
@@ -172,7 +172,7 @@ category's appearance wins. Higher priority = checked first.
 - Editable via `EditStylePriorityCommand`
 
 **File:** `taskcoachlib/domain/category/category.py` (stylePriority accessor)
-**File:** `taskcoachlib/command/categoryCommands.py` (EditStylePriorityCommand)
+**File:** `taskcoachlib/command/category_commands.py` (EditStylePriorityCommand)
 
 ---
 
@@ -275,12 +275,12 @@ ownership exists because users create new objects under owners.
 ### compute_derived
 
 Computes the derived value for one field of one object. Checks sources in
-type-specific order and writes via `obj.setDerivedXxx(value, source)`.
+type-specific order and writes via `obj.set_derived_xxx(value, source)`.
 
 ### compute_effective
 
 Computes the effective value: override if set, otherwise derived. Writes via
-`obj.setEffectiveXxx(value, default, source)`.
+`obj.set_effective_xxx(value, default, source)`.
 
 ### _get_from_categories
 
@@ -302,12 +302,12 @@ All accessors are defined on `taskcoachlib/domain/base/object.py`:
 
 | Method | Returns |
 |--------|---------|
-| `derivedXxx()` | Derived value (or field default) |
-| `derivedXxxSource()` | Source label for derived value |
-| `effectiveXxx()` | Effective value (override or derived) |
-| `effectiveXxxSource()` | Source label for effective value |
-| `setDerivedXxx(value, source)` | Write derived SSOT |
-| `setEffectiveXxx(value, [default,] source)` | Write effective SSOT |
+| `derived_xxx()` | Derived value (or field default) |
+| `derived_xxx_source()` | Source label for derived value |
+| `effective_xxx()` | Effective value (override or derived) |
+| `effective_xxx_source()` | Source label for effective value |
+| `set_derived_xxx(value, source)` | Write derived SSOT |
+| `set_effective_xxx(value, [default,] source)` | Write effective SSOT |
 
 Where `Xxx` is `FgColor`, `BgColor`, `Icon`, or `Font`.
 
@@ -336,7 +336,7 @@ an `"appearance"` page).
 | `taskcoachlib/domain/base/object.py` | SSOT accessor/setter methods and `shown_*()` on base Object |
 | `taskcoachlib/domain/task/task.py` | Task status icon/color/font, `compute_stored_status()` |
 | `taskcoachlib/domain/category/category.py` | `stylePriority` attribute |
-| `taskcoachlib/command/categoryCommands.py` | `EditStylePriorityCommand` |
+| `taskcoachlib/command/category_commands.py` | `EditStylePriorityCommand` |
 | `taskcoachlib/config/defaults.py` | Default status icons/colors/fonts/sort priorities |
 | `taskcoachlib/gui/dialog/editor.py` | `TaskAppearancePage` (Appearance tab in editor) |
 | `taskcoachlib/gui/dialog/preferences.py` | `StatusesPage` (Statuses tab in preferences) |

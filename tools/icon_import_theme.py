@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Import icons from tools catalog to app library.
 
-DO NOT RUN — needs review and refactor, or removal.
+DO NOT RUN - needs review and refactor, or removal.
 This script bulk-imports ALL icons for a theme at a given size and also
 modifies the external icon-distillery repo's icons.json.
 
@@ -17,18 +17,22 @@ The script processes ONE ICON AT A TIME with this order:
 2. Add entry to app JSON and save
 3. Add 'inherits' to tools JSON and save (commit marker)
 
-Icons with 'inherits' field are skipped (already done), so script can resume.
+Icons with 'inherits' field are skipped (already done), so script can
+resume.
 
 Examples:
     python tools/icon_import_theme.py nuvola 16
 """
 
 import sys
-print("ERROR: This script is disabled. Needs review and refactor, or removal.", file=sys.stderr)
+
+print(
+    "ERROR: This script is disabled. Needs review and refactor, or removal.",
+    file=sys.stderr,
+)
 sys.exit(1)
 
 import json
-import os
 import shutil
 import sys
 from pathlib import Path
@@ -46,7 +50,8 @@ PROJECT_DIR = SCRIPT_DIR.parent
 DISTILLERY_DIR = PROJECT_DIR.parent / "icon-distillery"
 ICONS_DIR = PROJECT_DIR / "taskcoachlib" / "gui" / "icons"
 
-# Import shared utility from icon_theme_processor (unmodified copy from icon-distillery)
+# Import shared utility from icon_theme_processor (unmodified copy from
+# icon-distillery)
 from icon_theme_processor import save_json_compact_arrays
 
 # Theme source directories (icons and catalogs live in icon-distillery)
@@ -75,13 +80,18 @@ def find_source_image(theme_source, context, filename, sizes):
 def resize_image(src_path, dst_path, target_size):
     """Resize image to target size using high-quality resampling."""
     with Image.open(src_path) as img:
-        resized = img.resize((target_size, target_size), Image.Resampling.LANCZOS)
+        resized = img.resize(
+            (target_size, target_size), Image.Resampling.LANCZOS
+        )
         resized.save(dst_path, "PNG")
 
 
 def main():
     if len(sys.argv) < 3:
-        print("Usage: python icon_import_theme.py <theme> <size>", file=sys.stderr)
+        print(
+            "Usage: python icon_import_theme.py <theme> <size>",
+            file=sys.stderr,
+        )
         print(f"Themes: {', '.join(KNOWN_THEMES)}", file=sys.stderr)
         sys.exit(1)
 
@@ -89,7 +99,10 @@ def main():
     try:
         target_size = int(sys.argv[2])
     except ValueError:
-        print(f"ERROR: size must be an integer, got '{sys.argv[2]}'", file=sys.stderr)
+        print(
+            f"ERROR: size must be an integer, got '{sys.argv[2]}'",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     if theme not in KNOWN_THEMES:
@@ -107,7 +120,10 @@ def main():
         sys.exit(1)
 
     if not theme_source.is_dir():
-        print(f"ERROR: Source directory not found: {theme_source}", file=sys.stderr)
+        print(
+            f"ERROR: Source directory not found: {theme_source}",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     print(f"Theme: {theme}")
@@ -125,8 +141,11 @@ def main():
         print(f"Resuming: {app_json_path}")
     else:
         app_data = {
-            "_comment": f"Icons imported from {theme.title()} theme. See ICON_THEME_CATALOG.json for theme metadata.",
-            "icons": {}
+            "_comment": (
+                f"Icons imported from {theme.title()} theme. See "
+                "ICON_THEME_CATALOG.json for theme metadata."
+            ),
+            "icons": {},
         }
         print(f"Creating: {app_json_path}")
 
@@ -137,7 +156,10 @@ def main():
     already_done = sum(1 for v in tools_icons.values() if "inherits" in v)
     remaining = len(tools_icons) - already_done
 
-    print(f"Total: {len(tools_icons)}, Already done: {already_done}, Remaining: {remaining}")
+    print(
+        f"Total: {len(tools_icons)}, Already done: {already_done}, Remaining: "
+        f"{remaining}"
+    )
 
     if remaining == 0:
         print("ALL_DONE")
@@ -191,22 +213,41 @@ def main():
             action = "dup"
         else:
             # Primary: copy or resize image
-            dst_path = ICONS_DIR / theme / f"{target_size}x{target_size}" / context / filename
+            dst_path = (
+                ICONS_DIR
+                / theme
+                / f"{target_size}x{target_size}"
+                / context
+                / filename
+            )
 
             if target_size in sizes:
                 # Step 1: Direct copy image
-                src_path = theme_source / f"{target_size}x{target_size}" / context / filename
+                src_path = (
+                    theme_source
+                    / f"{target_size}x{target_size}"
+                    / context
+                    / filename
+                )
                 if not src_path.exists():
-                    print(f"ERROR: {icon_id} source not found: {src_path} - STOPPING")
+                    print(
+                        f"ERROR: {icon_id} source not found: {src_path} - "
+                        "STOPPING"
+                    )
                     sys.exit(1)
                 shutil.copy2(src_path, dst_path)
                 app_entry["sizes"] = [target_size]
                 action = "copy"
             else:
                 # Step 1: Resize image from smallest available
-                src_path, src_size = find_source_image(theme_source, context, filename, sizes)
+                src_path, src_size = find_source_image(
+                    theme_source, context, filename, sizes
+                )
                 if not src_path:
-                    print(f"ERROR: {icon_id} no source found for resize - STOPPING")
+                    print(
+                        f"ERROR: {icon_id} no source found for resize - "
+                        "STOPPING"
+                    )
                     sys.exit(1)
                 resize_image(src_path, dst_path, target_size)
                 app_entry["sizes"] = [target_size]
@@ -226,9 +267,12 @@ def main():
         save_json_compact_arrays(tools_json_path, tools_data)
 
         processed += 1
-        print(f"[{already_done + processed}/{len(tools_icons)}] {action}: {icon_id}")
+        print(
+            f"[{already_done + processed}/{len(tools_icons)}] {action}: "
+            f"{icon_id}"
+        )
 
-    print(f"\n--- DONE ---")
+    print("\n--- DONE ---")
     print(f"Processed: {processed}")
     print(f"Total in app JSON: {len(app_icons)}")
 

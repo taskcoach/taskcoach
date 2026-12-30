@@ -88,7 +88,7 @@ Rules for it:
   `config/settings.py` (an old settings file drops the option on load
   until then).
 - `TaskReminderPage` in `gui/dialog/preferences.py`: the
-  `addBooleanSetting("feature", "sayreminder", ...)` row.
+  `add_boolean_setting("feature", "sayreminder", ...)` row.
 - `ReminderDialog.__init__` in `gui/dialog/reminder.py`: the call after
   `sounds.play(...)`.
 - Packages: Fedora's `Recommends`, Arch's `optdepends` and install

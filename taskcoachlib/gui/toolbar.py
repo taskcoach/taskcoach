@@ -24,7 +24,6 @@ from taskcoachlib.meta.debug import log_step
 from wx.lib.agw import aui
 import wx
 from . import uicommand
-from .uicommand.uicommandcontainer import _coerce_ui_command
 
 # All toolbars use LIST_ICON_SIZE except the main toolbar, which has
 # user-selectable sizes defined in config/defaults.py.
@@ -88,7 +87,8 @@ class _Toolbar(aui.AuiToolBar):
         if not bitmap.IsOk():
             size = self.GetToolBitmapSize()
             log_step(
-                f"ERROR: Toolbar received NullBitmap at size {size[0]}x{size[1]}. "
+                "ERROR: Toolbar received NullBitmap at size "
+                f"{size[0]}x{size[1]}. "
                 f"A toolbar icon is missing this size - import it from the "
                 f"distillery and update icons.json sizes. "
                 f"See ICON_LIBRARY.md Step 2.3.",
@@ -107,10 +107,10 @@ class ToolBar(_Toolbar, uicommand.UICommandContainerMixin):
         # Rebuilding the main toolbar destroys it without Clear()
         self.Bind(wx.EVT_WINDOW_DESTROY, self.__on_destroy)
         self.SetToolBitmapSize(size)
-        if operating_system.isMac():
+        if operating_system.is_mac():
             # Extra margin needed because the search control is too high
             self.SetMargins(0, 7)
-        self.load_perspective(window.getToolBarPerspective())
+        self.load_perspective(window.get_toolbar_perspective())
 
     def Clear(self):
         """The regular Clear method does not remove controls."""
@@ -119,7 +119,7 @@ class ToolBar(_Toolbar, uicommand.UICommandContainerMixin):
             for item in self.__visible_ui_commands:
                 if item.is_command():
                     item.unbind(self, item.id)
-                    item.removeInstance()
+                    item.remove_instance()
 
         idx = 0
         while idx < self.GetToolCount():
@@ -145,19 +145,16 @@ class ToolBar(_Toolbar, uicommand.UICommandContainerMixin):
             self.__visible_ui_commands or []
         ):
             if command.is_command():
-                command.removeInstance()
+                command.remove_instance()
 
     def get_tool_id_by_command(self, command_name):
         if command_name == "EditToolBarPerspective":
-            return self.__customizeId
+            return self.__customize_id
 
         for item in self.__visible_ui_commands:
             if item.is_command() and item.unique_name() == command_name:
                 return item.id
         return wx.ID_ANY
-
-    # Keep old name as alias for callers not yet updated
-    getToolIdByCommand = get_tool_id_by_command
 
     def _filter_commands(self, perspective, cache=True):
         # Made whatever the perspective shows, none for an empty
@@ -165,7 +162,7 @@ class ToolBar(_Toolbar, uicommand.UICommandContainerMixin):
         # effort view's period choice)
         index = dict(
             (command.unique_name(), command)
-            for command in self.uiCommands(cache=cache)
+            for command in self.ui_commands(cache=cache)
         )
         return [
             index[class_name]
@@ -186,15 +183,12 @@ class ToolBar(_Toolbar, uicommand.UICommandContainerMixin):
 
             ui_command = uicommand.EditToolBarPerspective(self, ToolBarEditor)
             commands.append(ui_command)
-            self.__customizeId = ui_command.id
-        if operating_system.isMac():
+            self.__customize_id = ui_command.id
+        if operating_system.is_mac():
             commands.append(uicommand.Separator())
 
         self.append_ui_commands(*commands)
         self.Realize()
-
-    # Keep old name as alias
-    loadPerspective = load_perspective
 
     def perspective(self):
         names = list()
@@ -204,12 +198,11 @@ class ToolBar(_Toolbar, uicommand.UICommandContainerMixin):
 
     def save_perspective(self, perspective):
         self.load_perspective(perspective)
-        self.__window.saveToolBarPerspective(perspective)
+        self.__window.save_toolbar_perspective(perspective)
 
-    def uiCommands(self, cache=True):
+    def ui_commands(self, cache=True):
         if self.__cache is None or not cache:
-            raw = self.__window.createToolBarUICommands()
-            self.__cache = [_coerce_ui_command(cmd) for cmd in raw]
+            self.__cache = list(self.__window.create_toolbar_ui_commands())
         return self.__cache
 
     def visible_ui_commands(self):
@@ -217,8 +210,8 @@ class ToolBar(_Toolbar, uicommand.UICommandContainerMixin):
 
     def get_default_perspective(self):
         """Get the default toolbar perspective from settings."""
-        if hasattr(self.__window, "settingsSection"):
-            section = self.__window.settingsSection()
+        if hasattr(self.__window, "settings_section"):
+            section = self.__window.settings_section()
         else:
             # MainWindow uses "view" section
             section = "view"

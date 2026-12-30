@@ -23,9 +23,9 @@ from taskcoachlib.persistence.xml.writer import PIElementTree
 
 
 def anonymize(filename):
-    """Anonymize the file specified by the filename by reading its contents,
-    replacing the contents with X's and saving the anonymized contents to
-    a copy of the file."""
+    """Anonymize the file specified by the filename by reading its
+    contents, replacing the contents with X's and saving the anonymized
+    contents to a copy of the file."""
 
     def anonymize_string(string):
         """Return an anonymized version of the string."""
@@ -56,10 +56,14 @@ def anonymize(filename):
             and "name" in node.attrib
             and node.attrib["name"] == "username"
         ):
-            node.text = "XXX"  # pylint: disable=W0511
+            node.text = "XXX"
 
         if node.tag == "attachment" and "location" in node.attrib:
             node.attrib["location"] = anonymize_string(node.attrib["location"])
+        for sender in ("fromName", "fromAddress"):
+            if sender in node.attrib:
+                node.attrib[sender] = anonymize_string(node.attrib[sender])
+        node.attrib.pop("sentDateTime", None)
 
     with open(filename, encoding="utf-8") as file:
         root, versions = parse(file.read())

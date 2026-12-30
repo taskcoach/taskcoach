@@ -24,45 +24,47 @@ from . import tasklist
 
 class ViewFilter(tasklist.TaskListQueryMixin, base.Filter):
     def __init__(self, *args, **kwargs):
-        self.__statuses_to_hide = set(kwargs.pop("statusesToHide", []))
+        self.__statuses_to_hide = set(kwargs.pop("statuses_to_hide", []))
         self.__hide_composite_tasks = kwargs.pop("hide_composite_tasks", False)
         self.__status_changed = False
         self.register_observers()
         super().__init__(*args, **kwargs)
 
     def register_observers(self):
-        register_observer = patterns.Publisher().registerObserver
+        register_observer = patterns.Publisher().register_observer
         for event_type in (
-            task.Task.plannedStartDateTimeChangedEventType(),
-            task.Task.dueDateTimeChangedEventType(),
-            task.Task.actualStartDateTimeChangedEventType(),
-            task.Task.completionDateTimeChangedEventType(),
-            task.Task.prerequisitesChangedEventType(),
-            task.Task.addChildEventType(),
-            task.Task.removeChildEventType(),
+            task.Task.planned_start_date_time_changed_event_type(),
+            task.Task.due_date_time_changed_event_type(),
+            task.Task.actual_start_date_time_changed_event_type(),
+            task.Task.completion_date_time_changed_event_type(),
+            task.Task.prerequisites_changed_event_type(),
+            task.Task.add_child_event_type(),
+            task.Task.remove_child_event_type(),
         ):
-            register_observer(self.on_task_status_change, eventType=event_type)
+            register_observer(
+                self.on_task_status_change, event_type=event_type
+            )
         # The clock changes statuses without a date event: refilter once
         # after the loop's pass, not for each task, as the sorter does
         register_observer(
             self.__on_status_changed,
-            eventType=task.Task.statusChangedEventType(),
+            event_type=task.Task.status_changed_event_type(),
         )
-        register_observer(self.__on_pass, eventType="scheduler.pass")
+        register_observer(self.__on_pass, event_type="scheduler.pass")
         # Midnight processing: which tasks are included may change with
         # the day
-        register_observer(self._on_date_changed, eventType="scheduler.date")
+        register_observer(self._on_date_changed, event_type="scheduler.date")
 
     def detach(self):
         super().detach()
-        patterns.Publisher().removeObserver(self.on_task_status_change)
-        patterns.Publisher().removeObserver(self.__on_status_changed)
-        patterns.Publisher().removeObserver(self.__on_pass)
-        patterns.Publisher().removeObserver(
-            self._on_date_changed, eventType="scheduler.date"
+        patterns.Publisher().remove_observer(self.on_task_status_change)
+        patterns.Publisher().remove_observer(self.__on_status_changed)
+        patterns.Publisher().remove_observer(self.__on_pass)
+        patterns.Publisher().remove_observer(
+            self._on_date_changed, event_type="scheduler.date"
         )
 
-    def _on_date_changed(self, event):  # pylint: disable=W0613
+    def _on_date_changed(self, event):
         """Handle the date change from the scheduler."""
         self.at_midnight()
 
@@ -71,13 +73,13 @@ class ViewFilter(tasklist.TaskListQueryMixin, base.Filter):
         midnight."""
         self.reset()
 
-    def on_task_status_change(self, event=None):  # pylint: disable=W0613
+    def on_task_status_change(self, event=None):
         self.reset()
 
-    def __on_status_changed(self, event):  # pylint: disable=W0613
+    def __on_status_changed(self, event):
         self.__status_changed = True
 
-    def __on_pass(self, event):  # pylint: disable=W0613
+    def __on_pass(self, event):
         if self.__status_changed:
             self.reset()
 
@@ -92,57 +94,63 @@ class ViewFilter(tasklist.TaskListQueryMixin, base.Filter):
         self.__hide_composite_tasks = hide
         self.reset()
 
-    @patterns.eventSource
+    @patterns.event_source
     def reset(self, event=None):
         """Override reset to add recursive cleanup of orphan ancestors.
 
-        This fixes a bug where uncategorized parent tasks would appear when
-        filtering by category, if they had a categorized child that was hidden
-        by the status filter.
+        This fixes a bug where uncategorized parent tasks would appear
+        when filtering by category, if they had a categorized child that
+        was hidden by the status filter.
 
         The problem:
         - Filter chain: TaskList -> CategoryFilter -> ViewFilter
-        - CategoryFilter includes parent as ancestor of categorized child
+        - CategoryFilter includes parent as ancestor of categorized
+          child
         - ViewFilter hides the child (e.g., completed)
-        - Without cleanup, parent remains visible despite having no visible
-          children and not matching the category filter itself
+        - Without cleanup, parent remains visible despite having no
+          visible children and not matching the category filter itself
 
         The solution:
-        - After normal filtering, get all "filter_forced" items from the chain
-          (items added as ancestors, not because they matched filter criteria)
-        - Recursively remove filter_forced items that have no visible children
-        - The recursion handles grandparents that become orphans when their
-          children are removed
+        - After normal filtering, get all "filter_forced" items from the
+          chain (items added as ancestors, not because they matched
+          filter criteria)
+        - Recursively remove filter_forced items that have no visible
+          children
+        - The recursion handles grandparents that become orphans when
+          their children are removed
         """
         self.__status_changed = False  # Every status is read now
-        # Call parent reset first (does normal filtering + ancestor addition)
+        # Call parent reset first (does normal filtering + ancestor
+        # addition)
         super().reset(event=event)
 
         if not self.tree_mode():
             return
 
-        # Get filter_forced items from entire filter chain (e.g., parents added
-        # by CategoryFilter as ancestors of categorized children)
-        filter_forced = self.getAccumulatedFilterForced()
+        # Get filter_forced items from entire filter chain (e.g.,
+        # parents added by CategoryFilter as ancestors of categorized
+        # children)
+        filter_forced = self.get_accumulated_filter_forced()
         if not filter_forced:
             return
 
-        # Recursive cleanup: remove filter_forced items with no visible children.
-        # We loop until no more removals because removing a parent may make its
-        # grandparent an orphan too.
+        # Recursive cleanup: remove filter_forced items with no visible
+        # children. We loop until no more removals because removing a
+        # parent may make its grandparent an orphan too.
         current_items = set(self)
         changed = True
         while changed:
             changed = False
             for item in list(filter_forced):
                 if item in current_items:
-                    # Check if item has any children still in the visible set
+                    # Check if item has any children still in the
+                    # visible set
                     has_visible_child = any(
                         child in current_items for child in item.children()
                     )
                     if not has_visible_child:
-                        # This item was only included as an ancestor and now has
-                        # no visible children - remove it
+                        # This item was only included as an ancestor and
+                        # now has no visible children - remove it
                         current_items.discard(item)
                         filter_forced.discard(item)
                         changed = True  # Removal may create new orphans
@@ -150,16 +158,14 @@ class ViewFilter(tasklist.TaskListQueryMixin, base.Filter):
         # Apply the cleanup by removing orphaned items
         orphans = set(self) - current_items
         if orphans:
-            self.removeItemsFromSelf(list(orphans), event=event)
+            self.remove_items_from_self(list(orphans), event=event)
 
     def filter_items(self, tasks):
-        return [
-            task for task in tasks if self.filter_task(task)
-        ]  # pylint: disable=W0621
+        return [task for task in tasks if self.filter_task(task)]
 
-    def filter_task(self, task):  # pylint: disable=W0621
+    def filter_task(self, task):
         result = True
-        if task.computedStatus() in self.__statuses_to_hide:
+        if task.computed_status() in self.__statuses_to_hide:
             result = False
         elif (
             self.__hide_composite_tasks

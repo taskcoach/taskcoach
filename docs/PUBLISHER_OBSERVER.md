@@ -20,12 +20,12 @@ relationship) — signal dispatch exists to serve Attribute change notification.
 
 ## TODO
 
-2. **Move the Publisher to a signal library** (Blinker or psygnal)
-   with per-instance signals: the one step of the
-   [Signaling System Cleanup](#signaling-system-cleanup) left
-   (Target architecture 1 there), and the future step of
-   [Signal Dispatch](#target-architecture). Keep or strike: P104 in
-   [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#pre-existing-issues).
+Nothing to do: every message is a Publisher event and pypubsub is
+gone (2026-09-28).
+
+2. ~~Move the Publisher to a signal library (Blinker or psygnal)~~:
+   struck, **ruled by designer 2026-12-30** ("document it as being all
+   completed"). The Publisher stays.
 
 ---
 
@@ -67,9 +67,9 @@ notification regardless of sender, requiring handler-side filtering.
 The codebase has one signal dispatch system, the Publisher; pypubsub was
 removed 2026-09-28.
 
-**Publisher** (`patterns.Publisher`, `registerObserver`/
-`notifyObservers`) — sender-filtered dispatch via a global routing table.
-Subscriber registers for a `(eventType, eventSource)` pair; dispatch does
+**Publisher** (`patterns.Publisher`, `register_observer`/
+`notify_observers`) — sender-filtered dispatch via a global routing table.
+Subscriber registers for a `(event_type, event_source)` pair; dispatch does
 a dict lookup on that key and delivers only to matching observers.
 Observers registered for other senders are never touched — O(1) lookup,
 not iteration over all observers. Every signal uses it: domain fields,
@@ -119,16 +119,12 @@ system.
 ### Target architecture
 
 1. **Immediate:** new Attribute fields use the Publisher with
-   sender-filtered `eventSource` dispatch. Dispatch semantics are correct
+   sender-filtered `event_source` dispatch. Dispatch semantics are correct
    (only matching subscribers called), even though the implementation is a
    global routing table rather than true per-instance signal objects.
 
-2. **Future:** migrate all signal dispatch to a modern signal library
-   following the Qt signals/slots pattern (e.g. Blinker or psygnal). These
-   use true per-instance signals — the signal object lives on the instance
-   (`task.icon_changed.connect(handler)`), no global registry. This would
-   replace the Publisher with a system that supports per-sender
-   subscription natively, weak references, and a clean API.
+2. ~~Future: a signal library with signal objects on each instance
+   (Blinker or psygnal)~~: struck 2026-12-30 ([TODO](#todo)).
 
 3. **Done 2026-09-28: revert pypubsub fields.** Every message moved to
    the Publisher and pypubsub was removed as a dependency.
@@ -138,8 +134,7 @@ system.
 Event type strings prefixed `"pubsub."` were introduced during the
 pypubsub migration, and listeners chose the dispatch system by that
 prefix. Since 2026-09-28 every event type is a Publisher event and none
-has the prefix. New event types use the Publisher (per-instance) until
-the future signal library migration.
+has the prefix. New event types use the Publisher (per-instance).
 
 ### Case Study: Tree Mode Toggle
 
@@ -200,19 +195,19 @@ Menu Radio Option ── do_command(event) ────────────�
    viewer or settings. `selection_changed_event_type()` remains separate
    because selection change is universal across all viewer types.
 
-4. **Subscribers use `registerObserver` with `eventSource`.** The dropdown
+4. **Subscribers use `register_observer` with `event_source`.** The dropdown
    and button sync objects register for the specific viewer's event:
    ```python
-   viewer.registerObserver(
+   viewer.register_observer(
        self._on_view_settings_changed,
-       eventType=viewer.view_settings_changed_event_type(),
-       eventSource=viewer,
+       event_type=viewer.view_settings_changed_event_type(),
+       event_source=viewer,
    )
    ```
 
-5. **Automatic cleanup.** `registerObserver()` (from `patterns.Observer`)
+5. **Automatic cleanup.** `register_observer()` (from `patterns.Observer`)
    tracks all registered observers. When the viewer is destroyed,
-   `removeInstance()` unregisters them. No manual unsubscribe needed.
+   `remove_instance()` unregisters them. No manual unsubscribe needed.
 
 6. **Settings write.** `self.options.treemode = value` sends the
    settings event `taskviewer.treemode`, the settings as source
@@ -245,7 +240,7 @@ that don't coordinate lifecycle cleanup:
    zero. Triggers `__del__`.
 
 None of these know about each other. When wx destroys a widget, it doesn't
-call `removeInstance()`. When `removeInstance()` runs, it doesn't know if
+call `remove_instance()`. When `remove_instance()` runs, it doesn't know if
 the wx widget is already dead. The result is 20+ `try/except RuntimeError:
 pass` guards scattered across the codebase — band-aids over missing lifecycle
 coordination.
@@ -259,8 +254,8 @@ No manual unsubscribe, no silent `except` guards, no zombie callbacks.
 ### Current band-aids (February 2026)
 
 - `UICommand` was changed to inherit from `patterns.Observer` so
-  `removeInstance()` cleans up all subscription types automatically.
-- `toolbar.Clear()` and `menu.clearMenu()` call `removeInstance()` during
+  `remove_instance()` cleans up all subscription types automatically.
+- `toolbar.Clear()` and `menu.clear_menu()` call `remove_instance()` during
   teardown.
 - `Editor.on_close_editor()` explicitly cleans up its UICommands.
 - The `try/except RuntimeError: pass` blocks log with `prefix="DEAD-OBJ"`
@@ -270,8 +265,7 @@ No manual unsubscribe, no silent `except` guards, no zombie callbacks.
 ### Target architecture
 
 1. **Unify on one signal system.** Done 2026-09-28 for pypubsub: every
-   signal is a Publisher event. Next: migrate the Publisher to a modern
-   signal library (Blinker or psygnal) with true per-instance signals.
+   signal is a Publisher event.
 
 2. **Automatic cleanup via EVT_WINDOW_DESTROY.** Done 2026-09-28:
    - A window's subscriptions, through the `Observer` mixin or the
@@ -286,7 +280,7 @@ No manual unsubscribe, no silent `except` guards, no zombie callbacks.
    - An editor page ends its field syncs' (`AttributeSync`) with its
      own: they are not windows, and some entries wrap several widgets.
      `Page` and `ScrolledPage` (`gui/dialog/editor.py`) call
-     `removeInstance()` on their own `EVT_WINDOW_DESTROY`, however the
+     `remove_instance()` on their own `EVT_WINDOW_DESTROY`, however the
      page is destroyed (close handler, parent destroy, app exit).
 
 3. **Remove the DEAD-OBJ guards.** Done 2026-09-28 where unreachable: a
@@ -297,7 +291,7 @@ No manual unsubscribe, no silent `except` guards, no zombie callbacks.
    | Guarded against | Where |
    |---|---|
    | A delayed call reaching a window closed meanwhile | `patterns.later` skips it when its owner is gone ([DEFERRED_CALLS.md](DEFERRED_CALLS.md)); the older `__safe*()` wrappers in the widgets and viewers, the in-place editors, `Editor._deferred_destroy()`, and the viewer container's focus remain as a second check; the `not self or IsBeingDeleted()` checks also skip a window being deleted, which the service still runs |
-   | wx events while a window's children are being destroyed | `TaskEntry._onDestroy()`, `Viewer.SetFocus()`, `AttributeSync`'s callback, the tree and list `curselection()`, the column sort |
+   | wx events while a window's children are being destroyed | `TaskEntry._on_destroy()`, `Viewer.SetFocus()`, `AttributeSync`'s callback, the tree and list `curselection()`, the column sort |
    | Menu items that outlive their menu, wx assertions | `update_menu_text()`, `on_update_menu()`; `Menu.DestroyItem()` and `UICommand.remove_from_menu()` unbind an item's update handler |
    | Shutdown | `Application.display_message()` |
 
@@ -316,7 +310,7 @@ No manual unsubscribe, no silent `except` guards, no zombie callbacks.
 | Editor cleanup | `taskcoachlib/gui/dialog/editor.py` |
 | Viewer cleanup | `taskcoachlib/gui/viewer/base.py` |
 
-**Status:** Done 2026-09-28, but for the signal library (1).
+**Status:** Done 2026-09-28.
 
 ---
 
@@ -343,10 +337,10 @@ No manual unsubscribe, no silent `except` guards, no zombie callbacks.
 | `powermgt.on` / `powermgt.off` | Migrated to Publisher | `taskcoachlib/gui/mainwindow.py` (MainWindow), `taskcoachlib/gui/idlecontroller.py` (IdleController), `taskcoachlib/gui/viewer/task.py` (BaseTaskViewer, `powermgt.on` only) |
 | `pubsub.task.plannedStartDateTime`, `dueDateTime`, `actualStartDateTime`, `completionDateTime` | Migrated to Publisher as `task.<field>`, the task and each ancestor as sources | `taskcoachlib/domain/task/task.py` (Task), `taskcoachlib/domain/task/sorter.py` (Sorter), `taskcoachlib/gui/taskbaricon.py`, `taskcoachlib/gui/dialog/reminder.py` (ReminderDialog); the others route by prefix |
 | `pubsub.task.reminder` | Migrated to Publisher as `task.reminder`; the reminder is an `Attribute`, so snoozing also notifies the ancestors | `taskcoachlib/domain/task/task.py` (Task) |
-| `pubsub.task.status`, `efforts`, `track`, `timeSpent`, `budgetLeft`, `revenue`; `pubsub.effort.track`, `duration`, `revenue`; `pubsub.<class>.expandedContexts`; `pubsub.<sorter>.sorted`; `pubsub.effort.composite.empty` | Migrated to Publisher without the `pubsub.` prefix; a task's change also shown by its ancestors is one event with them as sources; the prefix routing and the `(newValue, sender)` handler twins removed (`onAttributeChanged_Deprecated` is `on_attribute_changed`) | `taskcoachlib/domain/task/task.py`, `taskcoachlib/domain/effort/`, `taskcoachlib/domain/base/object.py`, `taskcoachlib/domain/base/sorter.py`; listeners in `taskcoachlib/gui/viewer/`, `taskcoachlib/gui/dialog/editor.py`, `attributesync.py`, `reminder.py`, `taskcoachlib/gui/taskbaricon.py`, `taskcoachlib/gui/scheduler.py`, `taskcoachlib/persistence/taskfile.py` |
+| `pubsub.task.status`, `efforts`, `track`, `timeSpent`, `budgetLeft`, `revenue`; `pubsub.effort.track`, `duration`, `revenue`; `pubsub.<class>.expandedContexts`; `pubsub.<sorter>.sorted`; `pubsub.effort.composite.empty` | Migrated to Publisher without the `pubsub.` prefix; a task's change also shown by its ancestors is one event with them as sources; the prefix routing and the `(new_value, sender)` handler twins removed (`onAttributeChanged_Deprecated` is `on_attribute_changed`) | `taskcoachlib/domain/task/task.py`, `taskcoachlib/domain/effort/`, `taskcoachlib/domain/base/object.py`, `taskcoachlib/domain/base/sorter.py`; listeners in `taskcoachlib/gui/viewer/`, `taskcoachlib/gui/dialog/editor.py`, `attributesync.py`, `reminder.py`, `taskcoachlib/gui/taskbaricon.py`, `taskcoachlib/gui/scheduler.py`, `taskcoachlib/persistence/taskfile.py` |
 | `effortlisttracker.changed` (the tracker's own pypubsub publisher) | Migrated to Publisher, the tracker as source | `taskcoachlib/domain/effort/effortlist.py` (EffortListTracker), `taskcoachlib/gui/idlecontroller.py`, `taskcoachlib/gui/uicommand/uicommand.py` (EffortStopAll) |
 | `taskfile.aboutToRead`, `justRead`, `aboutToClear`, `justCleared`, `aboutToSave`, `dirty`, `clean`, `filenameChanged`, `changed` | Migrated to Publisher, the task file as source (a read-only merged file sends none); the viewers, main window and IO controller listen to their own file only | `taskcoachlib/persistence/taskfile.py`, `autosaver.py`, `autobackup.py`, `taskcoachlib/gui/viewer/base.py`, `taskcoachlib/gui/mainwindow.py`, `taskcoachlib/gui/iocontroller.py`, `taskcoachlib/gui/uicommand/uicommand.py` (FileSave) |
-| `command.aboutToBulkModify`, `command.justBulkModified` | Migrated to Publisher, the command as source (`_bulk_modification()`) | `taskcoachlib/command/taskCommands.py`, `taskcoachlib/gui/viewer/base.py` |
+| `command.aboutToBulkModify`, `command.justBulkModified` | Migrated to Publisher, the command as source (`_bulk_modification()`) | `taskcoachlib/command/task_commands.py`, `taskcoachlib/gui/viewer/base.py` |
 | `viewer<id>.status`, `viewer.status`, `all.viewer.status` | Migrated to Publisher: the viewer, or the container with the viewer as value, as source | `taskcoachlib/gui/viewer/base.py`, `container.py`, `effort.py`, `taskcoachlib/gui/status.py`, `taskcoachlib/gui/dialog/export.py` |
 | `settings.<section>.<option>` | Replaced by the Publisher events `Settings.set()` already sent, plus a section event ([Settings Events](#settings-events)) | `taskcoachlib/config/settings.py`; listeners in `taskcoachlib/domain/task/task.py`, `taskcoachlib/gui/scheduler.py`, `taskcoachlib/gui/viewer/task.py`, `effort.py`, `taskcoachlib/gui/mainwindow.py` |
 | pypubsub | Removed as a dependency: `setup.py`, the setup scripts, the CI workflows, the Debian, Fedora and Arch packaging, the Flatpak sources | |

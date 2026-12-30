@@ -1,8 +1,8 @@
 #!/bin/bash
-# TaskCoach Setup Script for Fedora 42/43
+# TaskCoach Setup Script for Fedora 44/45
 # This script automates the setup and testing of TaskCoach on Fedora
 #
-# Fedora 42/43 uses Python 3.13 as default
+# Fedora 44 has Python 3.14, Fedora 45 Python 3.15
 # All core packages available in repos except squaremap
 #
 
@@ -19,7 +19,7 @@ NC='\033[0m' # No Color
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo -e "${BLUE}========================================${NC}"
-echo -e "${BLUE}TaskCoach Setup for Fedora 42/43${NC}"
+echo -e "${BLUE}TaskCoach Setup for Fedora 44/45${NC}"
 echo -e "${BLUE}Version 1.0.0${NC}"
 echo -e "${BLUE}========================================${NC}"
 echo
@@ -28,7 +28,7 @@ echo
 if [ -f /etc/os-release ]; then
     . /etc/os-release
     if [ "$ID" != "fedora" ]; then
-        echo -e "${YELLOW}Warning: This script is designed for Fedora 42/43${NC}"
+        echo -e "${YELLOW}Warning: This script is designed for Fedora 44/45${NC}"
         echo -e "${YELLOW}Detected: $PRETTY_NAME${NC}"
         read -p "Continue anyway? (y/n) " -n 1 -r
         echo

@@ -53,8 +53,8 @@ def _theirs_wins(mine, theirs, their_file_is_newer):
     from before the dates were kept), the file with the newest date
     wins; on a tie the open file keeps its copy."""
     unknown = date.DateTime.min
-    mine_date = mine.modificationDateTime()
-    their_date = theirs.modificationDateTime()
+    mine_date = mine.modification_date_time()
+    their_date = theirs.modification_date_time()
     if mine_date > unknown and their_date > unknown:
         return their_date > mine_date
     return their_file_is_newer
@@ -75,20 +75,20 @@ def _merge_collection(mine, theirs, their_file_is_newer):
     parents = {item_id: _parent_id(item) for item_id, item in final.items()}
     # Items compare equal by id, so the copies they replace must leave
     # the collection and their parents first
-    mine.removeItems(replaced)
+    mine.remove_items(replaced)
     for item in replaced:
         parent = item.parent()
         if parent is not None and _has_child(parent, item):
-            parent.removeChild(item)
+            parent.remove_child(item)
     for item in incoming:
         for child in list(item.children()):
-            item.removeChild(child)
+            item.remove_child(child)
     for item_id, item in final.items():
         parent = final.get(parents[item_id])
         current = item.parent()
         if current is not parent:
             if current is not None and _has_child(current, item):
-                current.removeChild(item)
+                current.remove_child(item)
             item.set_parent(parent)
     mine.extend([item for item in final.values() if not _contains(mine, item)])
 
@@ -161,15 +161,15 @@ def _set_owned(owner, kind, items):
     if kind == "efforts":
         for effort in current:
             if not any(effort is each for each in items):
-                owner.removeEffort(effort)
+                owner.remove_effort(effort)
         for effort in items:
             if effort.task() is not owner:
                 effort.set_task(owner)
             elif not any(effort is each for each in owner.efforts()):
-                owner.addEffort(effort)
+                owner.add_effort(effort)
         return
     # Emptied first: a list holding equal copies (same ids) is unchanged
-    setter = getattr(owner, "set" + kind.capitalize())
+    setter = getattr(owner, "set_" + kind)
     setter([])
     setter(items)
 
@@ -178,9 +178,9 @@ def _set_children(item, children):
     if _identities(item.children()) == _identities(children):
         return
     for child in list(item.children()):
-        item.removeChild(child)
+        item.remove_child(child)
     for child in children:
-        item.addChild(child)
+        item.add_child(child)
 
 
 def _parent_id(item):
@@ -202,9 +202,9 @@ def _same_objects(current, wanted):
 
 def _roots(task_file):
     return (
-        task_file.categories().rootItems()
-        + task_file.tasks().rootItems()
-        + task_file.notes().rootItems()
+        task_file.categories().root_items()
+        + task_file.tasks().root_items()
+        + task_file.notes().root_items()
     )
 
 
@@ -221,7 +221,7 @@ def _walk(items):
 
 def _newest_date(task_file):
     return max(
-        (item.modificationDateTime() for item in _walk(_roots(task_file))),
+        (item.modification_date_time() for item in _walk(_roots(task_file))),
         default=date.DateTime.min,
     )
 
@@ -250,7 +250,7 @@ def _link_categories(items, links):
     reverse (docs/ATTRIBUTE_PATTERN.md, Modification Date)."""
     categories_of = {}
     for item in items.values():
-        if hasattr(item, "setCategories"):
+        if hasattr(item, "set_categories"):
             category_ids = links.get(id(item), (set(), set()))[0]
             categories_of[id(item)] = (
                 item,
@@ -261,8 +261,8 @@ def _link_categories(items, links):
     # categories' member index follows the items
     for item, its_categories in categories_of.values():
         if not _same_objects(item.categories(), its_categories):
-            item.setCategories(set())
-            item.setCategories(its_categories)
+            item.set_categories(set())
+            item.set_categories(its_categories)
 
 
 def _link_prerequisites(tasks, items, links):

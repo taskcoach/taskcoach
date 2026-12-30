@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -18,8 +16,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-""" render.py - functions to render various objects, like date, time, 
-etc. """  # pylint: disable=W0105
+""" render.py - functions to render various objects, like date, time,
+etc. """
 
 from taskcoachlib.domain import date as datemodule
 from taskcoachlib.i18n import _
@@ -27,15 +25,13 @@ import datetime
 import locale
 import re
 
-# pylint: disable=W0621
-
 
 def priority(priority):
     """Render an (integer) priority"""
     return str(priority)
 
 
-def timeLeft(time_left, completed_task):
+def time_left(time_left, completed_task):
     """Render time left as a text string. Returns an empty string for
     completed tasks and for tasks without planned due date. Otherwise it
     returns the number of days, hours, and minutes left."""
@@ -62,7 +58,8 @@ def time_spent(
     """Render time spent (of type date.TimeDelta) as
     "<hours>:<minutes>:<seconds>" or "<hours>:<minutes>", or as
     "<hours>.<fractional hours>" when decimal is True (e.g. one hour
-    fifteen minutes as "1.25" instead of "1:15", useful for invoices)."""
+    fifteen minutes as "1.25" instead of "1:15", useful for
+    invoices)."""
     zero = datemodule.TimeDelta()
     if time_spent == zero:
         return ""
@@ -79,8 +76,8 @@ def time_spent(
 
 
 def recurrence(recurrence):
-    """Render the recurrence as a short string describing the frequency of
-    the recurrence."""
+    """Render the recurrence as a short string describing the frequency
+    of the recurrence."""
     if not recurrence:
         return ""
     if recurrence.amount > 2:
@@ -101,7 +98,8 @@ def recurrence(recurrence):
         labels = [_("Daily"), _("Weekly"), _("Monthly"), _("Yearly")]
     mapping = dict(list(zip(["daily", "weekly", "monthly", "yearly"], labels)))
     result = mapping.get(recurrence.unit) % dict(frequency=recurrence.amount)
-    # Append weekday names for weekly recurrence if specific days are selected
+    # Append weekday names for weekly recurrence if specific days are
+    # selected
     if recurrence.unit == "weekly" and recurrence.weekdays:
         weekday_names = [
             _("Mon"),
@@ -127,23 +125,24 @@ def budget(budget, decimal=False):
 # Date/time format constants - computed once at startup.
 # Changing date/time format in preferences requires a restart.
 try:
-    from taskcoachlib.widgets.maskedtimectrl import getEffectiveTimeFormat
+    from taskcoachlib.widgets.maskedtimectrl import get_effective_time_format
 
-    _timeFormatSetting = getEffectiveTimeFormat()
+    _time_format_setting = get_effective_time_format()
 except Exception:
-    _timeFormatSetting = "24"
+    _time_format_setting = "24"
 
-if _timeFormatSetting == "12":
-    timeFormat = "%I %p"
-    timeWithMinutesFormat = "%I:%M %p"
-    timeWithSecondsFormat = "%I:%M:%S %p"
+if _time_format_setting == "12":
+    time_format = "%I %p"
+    time_with_minutes_format = "%I:%M %p"
+    time_with_seconds_format = "%I:%M:%S %p"
 else:
-    timeFormat = "%H"
-    timeWithMinutesFormat = "%H:%M"
-    timeWithSecondsFormat = "%H:%M:%S"
+    time_format = "%H"
+    time_with_minutes_format = "%H:%M"
+    time_with_seconds_format = "%H:%M:%S"
 
 # Display-only overrides applied on top of the entry-compatible date
-# format when rendering. Cannot be used for date input (no name parsing).
+# format when rendering. Cannot be used for date input (no name
+# parsing).
 _DISPLAY_ONLY_DATE_FORMATS = {
     "LONG_DMY": "%A, %d %B %Y",  # Saturday, 28 March 2026
     "ISO_ABBREV": "%Y-%b-%d-%a",  # 2026-Mar-28-Sat
@@ -159,7 +158,7 @@ def _get_display_override_from_settings():
 try:
     _display_override = _get_display_override_from_settings()
     if _display_override in _DISPLAY_ONLY_DATE_FORMATS:
-        dateFormat = _DISPLAY_ONLY_DATE_FORMATS[_display_override]
+        date_format = _DISPLAY_ONLY_DATE_FORMATS[_display_override]
     else:
         if _display_override:
             from taskcoachlib.meta.debug import log_step
@@ -169,11 +168,13 @@ try:
                 % _display_override,
                 prefix="RENDER",
             )
-        from taskcoachlib.widgets.maskedtimectrl import getEffectiveDateFormat
+        from taskcoachlib.widgets.maskedtimectrl import (
+            get_effective_date_format,
+        )
 
-        _field_order, _separator = getEffectiveDateFormat()
+        _field_order, _separator = get_effective_date_format()
         _format_map = {"year": "%Y", "month": "%m", "date_day": "%d"}
-        dateFormat = _separator.join(
+        date_format = _separator.join(
             _format_map.get(f, "%Y") for f in _field_order
         )
 except Exception as exc:
@@ -183,24 +184,24 @@ except Exception as exc:
         "failed to resolve dateFormat (%s); falling back to locale %%x" % exc,
         prefix="RENDER",
     )
-    dateFormat = "%x"
+    date_format = "%x"
 
 
-def rawTimeFunc(dt, minutes=True, seconds=False):
+def raw_time_func(dt, minutes=True, seconds=False):
     if seconds:
-        fmt = timeWithSecondsFormat
+        fmt = time_with_seconds_format
     elif minutes:
-        fmt = timeWithMinutesFormat
+        fmt = time_with_minutes_format
     else:
-        fmt = timeFormat
+        fmt = time_format
     return dt.strftime(fmt)
 
 
-def rawDateFunc(dt=None):
-    return datetime.datetime.strftime(dt, dateFormat)
+def raw_date_func(dt=None):
+    return datetime.datetime.strftime(dt, date_format)
 
 
-def dateFunc(dt=None, human_readable=False):
+def date_func(dt=None, human_readable=False):
     if human_readable:
         the_date = dt.date()
         if the_date == datemodule.Now().date():
@@ -209,13 +210,14 @@ def dateFunc(dt=None, human_readable=False):
             return _("Yesterday")
         elif the_date == datemodule.Tomorrow().date():
             return _("Tomorrow")
-    return rawDateFunc(dt)
+    return raw_date_func(dt)
 
 
-def dateTimeFunc(dt=None, human_readable=False):
-    """Format date and time together. Uses time() to avoid Windows timezone issues."""
+def date_time_func(dt=None, human_readable=False):
+    """Format date and time together. Uses time() to avoid Windows
+    timezone issues."""
     return "%s %s" % (
-        dateFunc(dt, human_readable=human_readable),
+        date_func(dt, human_readable=human_readable),
         time(dt),
     )
 
@@ -226,7 +228,7 @@ def date(a_date_time, human_readable=False):
         return ""
     year = a_date_time.year
     if year >= 1900:
-        return dateFunc(a_date_time, human_readable=human_readable)
+        return date_func(a_date_time, human_readable=human_readable)
     else:
         result = date(
             datemodule.DateTime(
@@ -237,7 +239,7 @@ def date(a_date_time, human_readable=False):
         return re.sub(str(year + 1900), str(year), result)
 
 
-def dateTime(a_date_time, human_readable=False):
+def date_time(a_date_time, human_readable=False):
     if (
         not a_date_time
         or a_date_time == datemodule.DateTime()
@@ -251,22 +253,22 @@ def dateTime(a_date_time, human_readable=False):
     year = a_date_time.year
     if year >= 1900:
         return (
-            dateFunc(a_date_time, human_readable=human_readable)
+            date_func(a_date_time, human_readable=human_readable)
             if time_is_midnight
-            else dateTimeFunc(a_date_time, human_readable=human_readable)
+            else date_time_func(a_date_time, human_readable=human_readable)
         )
     else:
-        result = dateTime(
+        result = date_time(
             a_date_time.replace(year=year + 1900),
             human_readable=human_readable,
         )
         return re.sub(str(year + 1900), str(year), result)
 
 
-def dateTimePeriod(start, stop, human_readable=False):
+def date_time_period(start, stop, human_readable=False):
     if stop is None:
         return "%s - %s" % (
-            dateTime(start, human_readable=human_readable),
+            date_time(start, human_readable=human_readable),
             _("now"),
         )
     elif start.date() == stop.date():
@@ -277,8 +279,8 @@ def dateTimePeriod(start, stop, human_readable=False):
         )
     else:
         return "%s - %s" % (
-            dateTime(start, human_readable=human_readable),
-            dateTime(stop, human_readable=human_readable),
+            date_time(start, human_readable=human_readable),
+            date_time(stop, human_readable=human_readable),
         )
 
 
@@ -295,20 +297,20 @@ def time(date_time, seconds=False, minutes=True):
             2000, 1, 1, date_time.hour, date_time.minute, date_time.second
         )
 
-    return rawTimeFunc(date_time, minutes=minutes, seconds=seconds)
+    return raw_time_func(date_time, minutes=minutes, seconds=seconds)
 
 
-def month(dateTime):
-    return dateTime.strftime("%Y %B")
+def month(date_time):
+    return date_time.strftime("%Y %B")
 
 
-def weekNumber(dateTime):
-    # Would have liked to use dateTime.strftime('%Y-%U'), but the week number
-    # is one off in 2004
-    return "%d-%d" % (dateTime.year, dateTime.weeknumber())
+def week_number(date_time):
+    """The ISO week and its year: the first days of January can be in
+    the last week of the year before."""
+    return "%d-%d" % date_time.isocalendar()[:2]
 
 
-def monetaryAmount(a_float):
+def monetary_amount(a_float):
     """Render a monetary amount, using the user's locale."""
     return (
         ""

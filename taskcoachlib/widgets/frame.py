@@ -59,7 +59,7 @@ class _RebuildInputFilter(wx.EventFilter):
         return self.Event_Skip
 
     def acquire(self):
-        """Called at start of each RefreshAllItems."""
+        """Called at start of each refresh_all_items."""
         if self._release_timer is not None:
             self._release_timer.cancel()
             self._release_timer = None
@@ -203,7 +203,7 @@ class AuiManagedFrameWithDynamicCenterPane(wx.Frame):
             | aui.AUI_MGR_LIVE_RESIZE
         )
 
-        if not operating_system.isWindows():
+        if not operating_system.is_windows():
             # With this style on Windows, you can't dock back floating
             # frames
             agw_style |= aui.AUI_MGR_USE_NATIVE_MINIFRAMES

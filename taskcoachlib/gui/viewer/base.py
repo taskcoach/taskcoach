@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -29,6 +27,7 @@ from taskcoachlib.gui import uicommand, toolbar
 from taskcoachlib.gui.icons import image_list_cache
 from wx.lib.agw import hypertreelist
 from taskcoachlib.meta.debug import log_step
+from taskcoachlib.widgets import balloontip
 from . import mixin
 
 
@@ -37,40 +36,42 @@ class ViewerMeta(type(wx.Panel), patterns.NumberedInstances):
 
 
 class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
-    """A Viewer shows domain objects (e.g. tasks or efforts) by means of a
-    widget (e.g. a ListCtrl or a TreeListCtrl)."""
+    """A Viewer shows domain objects (e.g. tasks or efforts) by means of
+    a widget (e.g. a ListCtrl or a TreeListCtrl)."""
 
-    defaultTitle = "Subclass responsibility"
-    defaultBitmap = "Subclass responsibility"
-    coreObjectType = None
+    default_title = "Subclass responsibility"
+    default_bitmap = "Subclass responsibility"
+    core_object_type = None
 
     def __init__(self, parent, task_file, *args, **kwargs):
         patterns.Observer.__init__(self)
         super().__init__(parent, -1)
         self.parent = parent
-        self.taskFile = task_file
-        self.__settingsSection = kwargs.pop("settingsSection")
-        self.__freezeCount = 0
+        self.task_file = task_file
+        self.__settings_section = kwargs.pop("settings_section")
+        self.__freeze_count = 0
         self.__in_pass = False
         # Items changed during a bulk operation or a scheduler pass
-        self.__pendingRefreshItems = set()
+        self.__pending_refresh_items = set()
         # The how maniest of this viewer type are we? Used for settings
-        self.__instanceNumber = kwargs.pop("instanceNumber")
+        self.__instance_number = kwargs.pop("instance_number")
         self.__use_separate_settings_section = kwargs.pop(
             "use_separate_settings_section", True
         )
-        # Flag so that we don't notify observers while we're selecting all items
-        self.__selectingAllItems = False
-        # Flag set once the viewer is detached, so that selection events fired
-        # by the widget while it is being destroyed (e.g. hidden viewers in the
-        # export dialog) are ignored before touching any dead wx object.
+        # Flag so that we don't notify observers while we're selecting
+        # all items
+        self.__selecting_all_items = False
+        # Flag set once the viewer is detached, so that selection events
+        # fired by the widget while it is being destroyed (e.g. hidden
+        # viewers in the export dialog) are ignored before touching any
+        # dead wx object.
         self.__detached = False
-        # Popup menus we have to destroy before closing the viewer to prevent
-        # memory leakage:
-        self._popupMenus = []
+        # Popup menus we have to destroy before closing the viewer to
+        # prevent memory leakage:
+        self._popup_menus = []
         # What are we presenting:
         self.__presentation = self.create_sorter(
-            self.createFilter(self.domainObjectsToView())
+            self.create_filter(self.domain_objects_to_view())
         )
         # The widget used to present the presentation:
         self.widget = self.create_widget()
@@ -81,13 +82,13 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
         self.init_layout()
         self.register_presentation_observers()
         # Re-center when auto-scroll is turned back on
-        self.registerObserver(
+        self.register_observer(
             self.on_auto_scroll_changed,
-            eventType="view.autoscrollselection",
+            event_type="view.autoscrollselection",
         )
         # Times are drawn as decimal hours or not: redraw on a change
-        self.registerObserver(
-            self.__on_decimal_time_changed, eventType="feature.decimal_time"
+        self.register_observer(
+            self.__on_decimal_time_changed, event_type="feature.decimal_time"
         )
         self.refresh()
 
@@ -97,80 +98,94 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             ("taskfile.justRead", self.on_end_io),
             ("taskfile.justCleared", self.on_end_io),
         ):
-            self.registerObserver(
-                handler, eventType=event_type, eventSource=self.taskFile
+            self.register_observer(
+                handler, event_type=event_type, event_source=self.task_file
             )
         # Frozen during a command's bulk changes, refreshed once after
-        self.registerObserver(
-            self.on_begin_bulk_operation, eventType="command.aboutToBulkModify"
+        self.register_observer(
+            self.on_begin_bulk_operation,
+            event_type="command.aboutToBulkModify",
         )
-        self.registerObserver(
-            self.on_end_bulk_operation, eventType="command.justBulkModified"
+        self.register_observer(
+            self.on_end_bulk_operation, event_type="command.justBulkModified"
         )
         # Also refreshed once after a scheduler pass, which can change
         # every row (a file merged, the theme changed)
-        self.registerObserver(
-            self.on_begin_pass, eventType="scheduler.aboutToPass"
+        self.register_observer(
+            self.on_begin_pass, event_type="scheduler.aboutToPass"
         )
-        self.registerObserver(self.on_end_pass, eventType="scheduler.pass")
+        self.register_observer(self.on_end_pass, event_type="scheduler.pass")
 
-        patterns.later.soon(self, self.__DisplayBalloon)
+        patterns.later.soon(self, self.__display_balloon)
 
-    def __DisplayBalloon(self):
+    def is_closing(self):
+        """Whether the viewer is detached or its window is going."""
+        return self.__detached or not self or self.IsBeingDeleted()
+
+    def __display_balloon(self):
         # Run later: the viewer may be closing by then
-        if not self or self.IsBeingDeleted():
+        if self.is_closing():
             return
-        # AuiFloatingFrame is instantiated from framemanager, we can't derive it from BalloonTipManager
+        # AuiFloatingFrame is instantiated from framemanager, we can't
+        # derive it from BalloonTipManager
         if self.toolbar.IsShownOnScreen() and hasattr(
-            wx.GetTopLevelParent(self), "AddBalloonTip"
+            wx.GetTopLevelParent(self), "add_balloon_tip"
         ):
-            wx.GetTopLevelParent(self).AddBalloonTip(
+            wx.GetTopLevelParent(self).add_balloon_tip(
                 "customizabletoolbars",
                 self.toolbar,
                 title=_("Toolbars are customizable"),
                 get_rect=lambda: self.toolbar.GetToolRect(
-                    self.toolbar.getToolIdByCommand("EditToolBarPerspective")
+                    self.toolbar.get_tool_id_by_command(
+                        "EditToolBarPerspective"
+                    )
                 ),
                 message=_(
-                    """Click on the gear icon on the right to add buttons and rearrange them."""
+                    "Click on the gear icon on the right to add buttons and "
+                    "rearrange them."
                 ),
             )
 
-    def on_begin_io(self, event):  # pylint: disable=W0613
-        self.__freezeCount += 1
+    def on_begin_io(self, event):
+        self.__freeze_count += 1
         self.__presentation.freeze()
 
-    def on_end_io(self, event):  # pylint: disable=W0613
-        self.__freezeCount -= 1
+    def on_end_io(self, event):
+        self.__freeze_count -= 1
         self.__presentation.thaw()
-        if self.__freezeCount == 0:
+        if self.__freeze_count == 0:
             # Every row redrawn, those changed meanwhile too (the first
             # pass runs as the file is read)
-            self.__pendingRefreshItems = set()
+            self.__pending_refresh_items = set()
             self.refresh()
 
-    def on_begin_bulk_operation(self, event=None):  # pylint: disable=W0613
-        """Freeze viewer and presentation to batch updates during bulk operations."""
-        self.__freezeCount += 1
+    def on_begin_bulk_operation(self, event=None):
+        """Freeze viewer and presentation to batch updates during bulk
+        operations."""
+        self.__freeze_count += 1
         self.__presentation.freeze()
 
-    def on_end_bulk_operation(self, event=None):  # pylint: disable=W0613
-        """Thaw viewer and presentation after bulk operation, refresh only changed items."""
-        self.__freezeCount -= 1
+    def on_end_bulk_operation(self, event=None):
+        """Thaw viewer and presentation after bulk operation, refresh
+        only changed items."""
+        self.__freeze_count -= 1
         self.__presentation.thaw()
         self.__refresh_pending_items()
 
-    def on_begin_pass(self, event):  # pylint: disable=W0613
+    def on_begin_pass(self, event):
         self.__in_pass = True
 
-    def on_end_pass(self, event):  # pylint: disable=W0613
+    def on_end_pass(self, event):
         self.__in_pass = False
         self.__refresh_pending_items()
 
     def __refresh_pending_items(self):
-        if self.__freezeCount or self.__in_pass:
+        if self.__freeze_count or self.__in_pass:
             return
-        items, self.__pendingRefreshItems = self.__pendingRefreshItems, set()
+        items, self.__pending_refresh_items = (
+            self.__pending_refresh_items,
+            set(),
+        )
         if items:
             self.refresh_changed_items(items)
 
@@ -186,7 +201,7 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             self.__bind_widget_clicks(window)
             return
         for event_type in (wx.EVT_LEFT_DOWN, wx.EVT_RIGHT_DOWN):
-            window.Bind(event_type, self._onViewerClick)
+            window.Bind(event_type, self._on_viewer_click)
         for child in window.GetChildren():
             self._bind_activation_events(child)
 
@@ -199,7 +214,7 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             if not child.IsTopLevel():
                 self.__bind_widget_clicks(child)
 
-    def _onViewerClick(self, event):
+    def _on_viewer_click(self, event):
         """Handle clicks on the viewer to activate its pane."""
         wx.PostEvent(self, wx.ChildFocusEvent(self))
         self.SetFocus()  # Clear focus from other controls (e.g., search box)
@@ -214,30 +229,32 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             # Activating the pane gives the viewer the focus
             wx.PostEvent(self, wx.ChildFocusEvent(self))
 
-    def domainObjectsToView(self):
-        """Return the domain objects that this viewer should display. For
-        global viewers this will be part of the task file,
-        e.g. self.taskFile.tasks(), for local viewers this will be a list
-        of objects passed to the viewer constructor."""
+    def domain_objects_to_view(self):
+        """Return the domain objects that this viewer should display.
+        For global viewers this will be part of the task file,
+        e.g. self.task_file.tasks(), for local viewers this will be a
+        list of objects passed to the viewer constructor."""
         raise NotImplementedError
 
     def register_presentation_observers(self):
-        self.removeObserver(self.on_presentation_changed)
-        self.registerObserver(
+        self.remove_observer(self.on_presentation_changed)
+        self.register_observer(
             self.on_presentation_changed,
-            eventType=self.presentation().addItemEventType(),
-            eventSource=self.presentation(),
+            event_type=self.presentation().add_item_event_type(),
+            event_source=self.presentation(),
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_presentation_changed,
-            eventType=self.presentation().removeItemEventType(),
-            eventSource=self.presentation(),
+            event_type=self.presentation().remove_item_event_type(),
+            event_source=self.presentation(),
         )
-        self.registerObserver(self.on_new_item, eventType="newitem")
+        self.register_observer(self.on_new_item, event_type="newitem")
 
     def detach(self):
-        """Should be called by viewer.container before closing the viewer"""
+        """Should be called by viewer.container before closing the
+        viewer"""
         self.__detached = True
+        balloontip.close_tips_of(self)
         observers = [self, self.presentation()]
         observable = self.presentation()
         while True:
@@ -248,12 +265,12 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             else:
                 observers.append(observable)
         for observer in observers:
-            if hasattr(observer, "removeInstance"):
-                observer.removeInstance()
+            if hasattr(observer, "remove_instance"):
+                observer.remove_instance()
 
-        for popup_menu in self._popupMenus:
+        for popup_menu in self._popup_menus:
             try:
-                popup_menu.clearMenu()
+                popup_menu.clear_menu()
                 popup_menu.Destroy()
             except RuntimeError:
                 log_step(
@@ -270,7 +287,7 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             self.on_begin_pass,
             self.on_end_pass,
         ):
-            self.removeObserver(handler)
+            self.remove_observer(handler)
 
         self.presentation().detach()
         self.toolbar.detach()
@@ -300,23 +317,23 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
 
     @property
     def is_task(self):
-        return self.coreObjectType == "tasks"
+        return self.core_object_type == "tasks"
 
     @property
     def is_note(self):
-        return self.coreObjectType == "notes"
+        return self.core_object_type == "notes"
 
     @property
     def is_category(self):
-        return self.coreObjectType == "categories"
+        return self.core_object_type == "categories"
 
     @property
     def is_effort(self):
-        return self.coreObjectType == "efforts"
+        return self.core_object_type == "efforts"
 
     @property
     def is_attachment(self):
-        return self.coreObjectType == "attachments"
+        return self.core_object_type == "attachments"
 
     @property
     def has_filter(self):
@@ -327,20 +344,22 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
     def send_viewer_status_event(self):
         patterns.Event(self.viewer_status_event_type(), self).send()
 
-    def statusMessages(self):
+    def status_messages(self):
         return "", ""
 
     def title(self):
-        return self.options.title or self.defaultTitle
+        return self.options.title or self.default_title
 
     def set_title(self, title):
-        title_to_save_in_settings = "" if title == self.defaultTitle else title
+        title_to_save_in_settings = (
+            "" if title == self.default_title else title
+        )
         self.options.title = title_to_save_in_settings
         self.parent.set_pane_title(self, title)
         self.parent.manager.Update()
 
     def init_layout(self):
-        self._sizer = wx.BoxSizer(wx.VERTICAL)  # pylint: disable=W0201
+        self._sizer = wx.BoxSizer(wx.VERTICAL)
         self._sizer.Add(self.toolbar, flag=wx.EXPAND)
         self._sizer.Add(self.widget, proportion=1, flag=wx.EXPAND)
         self.SetSizer(
@@ -353,10 +372,10 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
     def create_widget(self, *args):
         raise NotImplementedError
 
-    def createImageList(self):
+    def create_image_list(self):
         return image_list_cache.image_list
 
-    def getWidget(self):
+    def get_widget(self):
         return self.widget
 
     def SetFocus(self, *args, **kwargs):
@@ -371,44 +390,41 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             )
 
     def create_sorter(self, collection):
-        """This method can be overridden to decorate the presentation with a
-        sorter."""
+        """This method can be overridden to decorate the presentation
+        with a sorter."""
         return collection
 
-    def createFilter(self, collection):
-        """This method can be overridden to decorate the presentation with a
-        filter."""
+    def create_filter(self, collection):
+        """This method can be overridden to decorate the presentation
+        with a filter."""
         return collection
 
     def on_attribute_changed(self, event):
-        if self.__freezeCount or self.__in_pass:
+        if self.__freeze_count or self.__in_pass:
             # Refreshed once, after the bulk operation or the pass
-            self.__pendingRefreshItems.update(event.sources())
+            self.__pending_refresh_items.update(event.sources())
         else:
             self.refresh_changed_items(event.sources())
 
     def refresh_changed_items(self, items):
         """Refresh the rows of the changed items. A viewer whose rows
         show other items' values refreshes those rows instead."""
-        self.refreshItems(*items)
+        self.refresh_items(*items)
 
     def on_new_item(self, event):
         self.select(
-            [
-                item
-                for item in list(event.values())
-                if item in self.presentation()
-            ]
+            [item for item in event.values() if item in self.presentation()]
         )
 
-    def on_presentation_changed(self, event):  # pylint: disable=W0613
-        """Whenever our presentation is changed (items added, items removed)
-        the viewer refreshes itself."""
+    def on_presentation_changed(self, event):
+        """Whenever our presentation is changed (items added, items
+        removed) the viewer refreshes itself."""
 
         def items_removed():
-            return event.type() == self.presentation().removeItemEventType()
+            return event.type() == self.presentation().remove_item_event_type()
 
-        # BEFORE refresh - capture selection info while widget has old state
+        # BEFORE refresh - capture selection info while widget has old
+        # state
         selection_info = None
         if items_removed():
             selection_info = self._capture_selection_info()
@@ -428,15 +444,16 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             )
             with keep_viewport():
                 self.select_next_items_after_removal(selection_info)
-        # Center on selected item — tree views use scroll_to_selection_centered,
-        # list views use ensureSelectionVisible (native wx scrollbar management)
+        # Center on selected item - tree views use
+        # scroll_to_selection_centered, list views use
+        # ensure_selection_visible (native wx scrollbar management)
         if hasattr(self.widget, "scroll_to_selection_centered"):
             self.widget.scroll_to_selection_centered()
-        elif hasattr(self.widget, "ensureSelectionVisible"):
-            self.widget.ensureSelectionVisible()
+        elif hasattr(self.widget, "ensure_selection_visible"):
+            self.widget.ensure_selection_visible()
         self.send_viewer_status_event()
 
-    def __on_decimal_time_changed(self, event):  # pylint: disable=W0613
+    def __on_decimal_time_changed(self, event):
         self.refresh()
 
     def on_auto_scroll_changed(self, event=None):
@@ -446,8 +463,8 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             return
         if hasattr(self.widget, "scroll_to_selection_centered"):
             self.widget.scroll_to_selection_centered()
-        elif hasattr(self.widget, "ensureSelectionVisible"):
-            self.widget.ensureSelectionVisible()
+        elif hasattr(self.widget, "ensure_selection_visible"):
+            self.widget.ensure_selection_visible()
 
     def _capture_selection_info(self):
         """Capture the rows around the selection before refresh.
@@ -482,17 +499,18 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
                 return item
         return None
 
-    def onSelect(self, event=None):  # pylint: disable=W0613
+    def on_select(self, event=None):
         """The selection of items in the widget has been changed. Notify
         our observers."""
 
         if self.__detached or not self:
-            # The widget fired a selection event while the viewer is being
-            # torn down (e.g. hidden viewers in the export dialog); "not
-            # self" is false once the C++ object is deleted
+            # The widget fired a selection event while the viewer is
+            # being torn down (e.g. hidden viewers in the export
+            # dialog); "not self" is false once the C++ object is
+            # deleted
             return
 
-        if self.IsBeingDeleted() or self.__selectingAllItems:
+        if self.IsBeingDeleted() or self.__selecting_all_items:
             # Some widgets send selection events while deleting all
             # items as they are destroyed
             return
@@ -502,15 +520,6 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
 
         # The status bar reads the selection itself, 500 ms later
         patterns.later.soon(self, self.send_viewer_status_event)
-
-    def updateSelection(self, send_status_event=True):
-        """Legacy method - kept for subclass compatibility.
-
-        With SSOT selection (curselection() queries widget fresh),
-        there's no cache to update. Just fires status event if requested.
-        """
-        if send_status_event:
-            self.send_viewer_status_event()
 
     def freeze(self):
         self.widget.Freeze()
@@ -525,28 +534,29 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
         return True
 
     def refresh(self):
-        if self and not self.__freezeCount:
-            self.widget.RefreshAllItems(len(self.presentation()))
+        if self and not self.__freeze_count:
+            self.widget.refresh_all_items(len(self.presentation()))
 
     def refresh_order(self):
         """The rows' order changed, not what they show: a widget that
         can moves its rows (a tree), else the whole refresh."""
         reorder = getattr(self.widget, "reorder_items", None)
-        if self and not self.__freezeCount and reorder and reorder():
+        if self and not self.__freeze_count and reorder and reorder():
             return
         self.refresh()
 
-    def refreshItems(self, *items):
-        if not self.__freezeCount:
+    def refresh_items(self, *items):
+        if not self.__freeze_count:
             shown = set(self.presentation())
             items = [item for item in items if item in shown]
-            self.widget.RefreshItems(*items)  # pylint: disable=W0142
+            self.widget.RefreshItems(*items)
 
     def select(self, items):
         self.widget.select(items)
 
     def curselection(self):
-        """Return currently selected domain objects. Always fresh from widget.
+        """Return currently selected domain objects. Always fresh from
+        widget.
 
         SSOT principle: Always query widget live, no cache for reads.
         Commands get fresh selection when user triggers action.
@@ -561,10 +571,10 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
         return item in self.curselection()
 
     def select_all(self):
-        """Select all items in the presentation. Since some of the widgets we
-        use may send events for each individual item (!) we stop processing
-        selection events while we select all items."""
-        self.__selectingAllItems = True
+        """Select all items in the presentation. Since some of the
+        widgets we use may send events for each individual item (!) we
+        stop processing selection events while we select all items."""
+        self.__selecting_all_items = True
         self.widget.select_all()
         # Later, to make sure we start processing selection events
         # after all selection events have been fired (and ignored):
@@ -572,11 +582,12 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
 
     def end_of_select_all(self):
         # Run later: the viewer may be closing by then
-        if not self or self.IsBeingDeleted():
+        if self.is_closing():
             return
-        self.__selectingAllItems = False
-        # Pretend we received one selection event for the select_all() call:
-        self.onSelect()
+        self.__selecting_all_items = False
+        # Pretend we received one selection event for the select_all()
+        # call:
+        self.on_select()
 
     def clear_selection(self):
         self.widget.clear_selection()
@@ -593,7 +604,7 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
         """Change the presentation of the viewer."""
         self.__presentation = presentation
 
-    def widgetCreationKeywordArguments(self):
+    def widget_creation_keyword_arguments(self):
         return {}
 
     def is_showing_tasks(self):
@@ -611,85 +622,86 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
     def is_showing_attachments(self):
         return False
 
-    def visibleColumns(self):
+    def visible_columns(self):
         return [widgets.Column("subject", _("Subject"))]
 
     def bitmap(self):
         """Return the bitmap that represents this viewer. Used for the
         'Viewer->New viewer' menu item, for example."""
-        return self.defaultBitmap  # Class attribute of concrete viewers
+        return self.default_bitmap  # Class attribute of concrete viewers
 
     @property
     def options(self):
         """This viewer's own section of the settings, its options as
         attributes."""
-        return settings.section(self.settingsSection())
+        return settings.section(self.settings_section())
 
-    def settingsSection(self):
+    def settings_section(self):
         """Return the settings section of this viewer."""
-        section = self.__settingsSection
-        if self.__use_separate_settings_section and self.__instanceNumber > 0:
-            # We're not the first viewer of our class, so we need a different
-            # settings section than the default one.
-            section += str(self.__instanceNumber)
+        section = self.__settings_section
+        if self.__use_separate_settings_section and self.__instance_number > 0:
+            # We're not the first viewer of our class, so we need a
+            # different settings section than the default one.
+            section += str(self.__instance_number)
             if not settings.has_section(section):
                 # Our section does not exist yet. Create it and copy the
-                # settings from the previous section as starting point. We're
-                # copying from the previous section instead of the default
-                # section so that when the user closes a viewer and then opens
-                # a new one, the settings of that closed viewer are reused.
+                # settings from the previous section as starting point.
+                # We're copying from the previous section instead of the
+                # default section so that when the user closes a viewer
+                # and then opens a new one, the settings of that closed
+                # viewer are reused.
                 settings.add_section(
-                    section, copy_from=self.previousSettingsSection()
+                    section, copy_from=self.previous_settings_section()
                 )
         return section
 
-    def previousSettingsSection(self):
+    def previous_settings_section(self):
         """Return the settings section of the previous viewer of this
         class."""
-        previous_section_number = self.__instanceNumber - 1
+        previous_section_number = self.__instance_number - 1
         while previous_section_number > 0:
-            previous_section = self.__settingsSection + str(
+            previous_section = self.__settings_section + str(
                 previous_section_number
             )
             if settings.has_section(previous_section):
                 return previous_section
             previous_section_number -= 1
-        return self.__settingsSection
+        return self.__settings_section
 
-    def hasModes(self):
+    def has_modes(self):
         return False
 
-    def getModeUICommands(self):
+    def get_mode_ui_commands(self):
         return []
 
-    def isSortable(self):
+    def is_sortable(self):
         return False
 
-    def getSortUICommands(self):
+    def get_sort_ui_commands(self):
         return []
 
-    def isSearchable(self):
+    def is_searchable(self):
         return False
 
-    def hasHideableColumns(self):
+    def has_hideable_columns(self):
         return False
 
-    def getColumnUICommands(self):
+    def get_column_ui_commands(self):
         return []
 
     def is_filterable(self):
         return False
 
-    def getFilterUICommands(self):
+    def get_filter_ui_commands(self):
         return []
 
-    def supportsRounding(self):
+    def supports_rounding(self):
         return False
 
-    def getRoundingUICommands(self):
+    def get_rounding_ui_commands(self):
         return []
 
-    def createToolBarUICommands(self):
+    def create_toolbar_ui_commands(self):
         """UI commands to put on the toolbar of this viewer."""
         # On the list, not the viewer: an accelerator table takes its
         # keys from every child first, so the toolbar's search box
@@ -706,13 +718,15 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
         )
         self.widget.SetAcceleratorTable(table)
 
-        clipboard_tool_bar_ui_commands = (
-            self.createClipboardToolBarUICommands()
+        clipboard_toolbar_ui_commands = (
+            self.create_clipboard_toolbar_ui_commands()
         )
-        creation_tool_bar_ui_commands = self.createCreationToolBarUICommands()
-        edit_tool_bar_ui_commands = self.createEditToolBarUICommands()
-        action_tool_bar_ui_commands = self.createActionToolBarUICommands()
-        mode_tool_bar_ui_commands = self.createModeToolBarUICommands()
+        creation_toolbar_ui_commands = (
+            self.create_creation_toolbar_ui_commands()
+        )
+        edit_toolbar_ui_commands = self.create_edit_toolbar_ui_commands()
+        action_toolbar_ui_commands = self.create_action_toolbar_ui_commands()
+        mode_toolbar_ui_commands = self.create_mode_toolbar_ui_commands()
 
         def separator(ui_commands, *other_ui_commands):
             return (
@@ -722,47 +736,48 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
             )
 
         clipboard_separator = separator(
-            clipboard_tool_bar_ui_commands,
-            creation_tool_bar_ui_commands,
-            edit_tool_bar_ui_commands,
-            action_tool_bar_ui_commands,
-            mode_tool_bar_ui_commands,
+            clipboard_toolbar_ui_commands,
+            creation_toolbar_ui_commands,
+            edit_toolbar_ui_commands,
+            action_toolbar_ui_commands,
+            mode_toolbar_ui_commands,
         )
         creation_separator = separator(
-            creation_tool_bar_ui_commands,
-            edit_tool_bar_ui_commands,
-            action_tool_bar_ui_commands,
-            mode_tool_bar_ui_commands,
+            creation_toolbar_ui_commands,
+            edit_toolbar_ui_commands,
+            action_toolbar_ui_commands,
+            mode_toolbar_ui_commands,
         )
         edit_separator = separator(
-            edit_tool_bar_ui_commands,
-            action_tool_bar_ui_commands,
-            mode_tool_bar_ui_commands,
+            edit_toolbar_ui_commands,
+            action_toolbar_ui_commands,
+            mode_toolbar_ui_commands,
         )
         action_separator = separator(
-            action_tool_bar_ui_commands, mode_tool_bar_ui_commands
+            action_toolbar_ui_commands, mode_toolbar_ui_commands
         )
 
         return (
-            clipboard_tool_bar_ui_commands
+            clipboard_toolbar_ui_commands
             + clipboard_separator
-            + creation_tool_bar_ui_commands
+            + creation_toolbar_ui_commands
             + creation_separator
-            + edit_tool_bar_ui_commands
+            + edit_toolbar_ui_commands
             + edit_separator
-            + action_tool_bar_ui_commands
+            + action_toolbar_ui_commands
             + action_separator
-            + mode_tool_bar_ui_commands
+            + mode_toolbar_ui_commands
         )
 
-    def getToolBarPerspective(self):
+    def get_toolbar_perspective(self):
         return self.options.toolbarperspective
 
-    def saveToolBarPerspective(self, perspective):
+    def save_toolbar_perspective(self, perspective):
         self.options.toolbarperspective = perspective
 
-    def createClipboardToolBarUICommands(self):
-        """UI commands for manipulating the clipboard (cut, copy, paste)."""
+    def create_clipboard_toolbar_ui_commands(self):
+        """UI commands for manipulating the clipboard (cut, copy,
+        paste)."""
         cut_command = uicommand.EditCut(viewer=self)
         copy_command = uicommand.EditCopy(viewer=self)
         paste_command = uicommand.EditPaste(viewer=self)
@@ -771,66 +786,66 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
         paste_command.bind(self, wx.ID_PASTE)
         return cut_command, copy_command, paste_command
 
-    def createCreationToolBarUICommands(self):
+    def create_creation_toolbar_ui_commands(self):
         """UI commands for creating new items."""
         return ()
 
-    def createEditToolBarUICommands(self):
+    def create_edit_toolbar_ui_commands(self):
         """UI commands for editing items."""
         edit_command = uicommand.Edit(viewer=self)
-        self.deleteUICommand = uicommand.Delete(
-            viewer=self
-        )  # For unittests pylint: disable=W0201
+        self.delete_ui_command = uicommand.Delete(viewer=self)  # For unittests
         edit_command.bind(self, wx.ID_EDIT)
-        self.deleteUICommand.bind(self, wx.ID_DELETE)
-        return edit_command, self.deleteUICommand
+        self.delete_ui_command.bind(self, wx.ID_DELETE)
+        return edit_command, self.delete_ui_command
 
-    def createActionToolBarUICommands(self):
+    def create_action_toolbar_ui_commands(self):
         """UI commands for actions."""
         return ()
 
-    def createModeToolBarUICommands(self):
-        """UI commands for mode switches (e.g. list versus tree mode)."""
+    def create_mode_toolbar_ui_commands(self):
+        """UI commands for mode switches (e.g. list versus tree
+        mode)."""
         return ()
 
-    def newItemDialog(self, *args, **kwargs):
+    def new_item_dialog(self, *args, **kwargs):
         icon_id = kwargs.pop("icon_id")
-        new_item_command = self.newItemCommand(*args, **kwargs)
+        new_item_command = self.new_item_command(*args, **kwargs)
         new_item_command.do()
-        return self.editItemDialog(
+        return self.edit_item_dialog(
             new_item_command.items, icon_id, items_are_new=True
         )
 
-    def newSubItemDialog(self, icon_id):
+    def new_sub_item_dialog(self, icon_id):
         parents = self.curselection()
-        new_sub_item_command = self.newSubItemCommand()
+        new_sub_item_command = self.new_sub_item_command()
         new_sub_item_command.do()
         # Expand parent notes so the newly created subnotes are visible
         for parent in parents:
-            parent.expand(True, context=self.settingsSection())
-        return self.editItemDialog(
+            parent.expand(True, context=self.settings_section())
+        return self.edit_item_dialog(
             new_sub_item_command.items, icon_id, items_are_new=True
         )
 
-    def editItemDialog(
-        self, items, icon_id, columnName="", items_are_new=False
+    def edit_item_dialog(
+        self, items, icon_id, column_name="", items_are_new=False
     ):
         self.cancel_tip()
         parent = wx.GetTopLevelParent(self)
-        # If the viewer is inside an Editor dialog (e.g. EffortViewer inside
-        # TaskEditor), parent to main window instead. Otherwise Destroy() on
-        # the parent editor cascades to this editor without EVT_CLOSE, leaving
-        # dangling observers/subscriptions and causing C++ segfaults.
+        # If the viewer is inside an Editor dialog (e.g. EffortViewer
+        # inside TaskEditor), parent to main window instead. Otherwise
+        # Destroy() on the parent editor cascades to this editor without
+        # EVT_CLOSE, leaving dangling observers/subscriptions and
+        # causing C++ segfaults.
         if isinstance(parent, wx.Dialog):
             parent = wx.GetApp().TopWindow
-        editor_class = self.itemEditorClass()
+        editor_class = self.item_editor_class()
         return editor_class(
             parent,
             items,
             self.presentation(),
-            self.taskFile,
+            self.task_file,
             icon_id=icon_id,
-            columnName=columnName,
+            column_name=column_name,
             items_are_new=items_are_new,
         )
 
@@ -840,66 +855,69 @@ class Viewer(wx.Panel, patterns.Observer, metaclass=ViewerMeta):
         if cancel_tip:
             cancel_tip()
 
-    def itemEditorClass(self):
+    def item_editor_class(self):
         raise NotImplementedError
 
-    def newItemCommand(self, *args, **kwargs):
-        return self.newItemCommandClass()(self.presentation(), *args, **kwargs)
+    def new_item_command(self, *args, **kwargs):
+        return self.new_item_command_class()(
+            self.presentation(), *args, **kwargs
+        )
 
-    def newItemCommandClass(self):
+    def new_item_command_class(self):
         raise NotImplementedError
 
-    def newSubItemCommand(self):
-        return self.newSubItemCommandClass()(
+    def new_sub_item_command(self):
+        return self.new_sub_item_command_class()(
             self.presentation(), self.curselection()
         )
 
-    def newSubItemCommandClass(self):
+    def new_sub_item_command_class(self):
         raise NotImplementedError
 
-    def deleteItemCommand(self):
-        return self.deleteItemCommandClass()(
+    def delete_item_command(self):
+        return self.delete_item_command_class()(
             self.presentation(), self.curselection()
         )
 
-    def deleteItemCommandClass(self):
+    def delete_item_command_class(self):
         return command.DeleteCommand
 
-    def cutItemCommand(self):
-        return self.cutItemCommandClass()(
+    def cut_item_command(self):
+        return self.cut_item_command_class()(
             self.presentation(), self.curselection()
         )
 
-    def cutItemCommandClass(self):
+    def cut_item_command_class(self):
         return command.CutCommand
 
-    def pasteItemCommand(self):
-        return self.pasteItemCommandClass()(self.presentation())
+    def paste_item_command(self):
+        return self.paste_item_command_class()(self.presentation())
 
-    def pasteItemCommandClass(self):
+    def paste_item_command_class(self):
         return command.PasteCommand
 
-    def getSupportedPasteTypes(self):
-        """Return tuple of domain object types that can be pasted into this viewer.
+    def get_supported_paste_types(self):
+        """Return tuple of domain object types that can be pasted into
+        this viewer.
 
         Override in subclasses to restrict paste to specific types.
         Return None to accept any type (default behavior).
         """
         return None
 
-    def onEditSubject(self, item, newValue):
-        command.EditSubjectCommand(items=[item], newValue=newValue).do()
+    def on_edit_subject(self, item, new_value):
+        command.EditSubjectCommand(items=[item], new_value=new_value).do()
 
-    def onEditDescription(self, item, newValue):
-        command.EditDescriptionCommand(items=[item], newValue=newValue).do()
+    def on_edit_description(self, item, new_value):
+        command.EditDescriptionCommand(items=[item], new_value=new_value).do()
 
-    def getItemTooltipData(self, item):
+    def get_item_tooltip_data(self, item):
         lines = [line.rstrip("\r") for line in item.description().split("\n")]
         return [(None, lines)] if lines and lines != [""] else []
 
 
-class CategorizableViewerMixin(object):
-    def getItemTooltipData(self, item):
+class CategorizableViewerMixin:
+    def get_item_tooltip_data(self, item):
         return [
             (
                 "nuvola_places_folder-downloads",
@@ -915,20 +933,20 @@ class CategorizableViewerMixin(object):
                     else []
                 ),
             )
-        ] + super().getItemTooltipData(item)
+        ] + super().get_item_tooltip_data(item)
 
 
-class WithAttachmentsViewerMixin(object):
-    def getItemTooltipData(self, item):
+class WithAttachmentsViewerMixin:
+    def get_item_tooltip_data(self, item):
         return [
             (
                 "nuvola_status_mail-attachment",
                 sorted([str(attachment) for attachment in item.attachments()]),
             )
-        ] + super().getItemTooltipData(item)
+        ] + super().get_item_tooltip_data(item)
 
 
-class ListViewer(Viewer):  # pylint: disable=W0223
+class ListViewer(Viewer):
     def is_tree_viewer(self):
         return False
 
@@ -944,7 +962,7 @@ class ListViewer(Viewer):  # pylint: disable=W0223
             return None
 
 
-class TreeViewer(Viewer):  # pylint: disable=W0223
+class TreeViewer(Viewer):
     def __init__(self, *args, **kwargs):
         self.__selection_before = None
         super().__init__(*args, **kwargs)
@@ -964,48 +982,49 @@ class TreeViewer(Viewer):  # pylint: disable=W0223
         # expanding brings them back, without a selection event: the
         # status bar and the toolbar would keep the old selection
         if self.widget.GetSelections() != self.__selection_before:
-            self.onSelect()
+            self.on_select()
         self.__selection_before = None
 
     def on_item_expanded(self, event):
-        self.__handleExpandedOrCollapsedItem(event, expanded=True)
+        self.__handle_expanded_or_collapsed_item(event, expanded=True)
         self.__announce_selection_change()
         self.widget._schedule_scrollbar_adjustment()
 
     def on_item_collapsed(self, event):
-        self.__handleExpandedOrCollapsedItem(event, expanded=False)
+        self.__handle_expanded_or_collapsed_item(event, expanded=False)
         self.__announce_selection_change()
         self.widget._schedule_scrollbar_adjustment()
 
-    def __handleExpandedOrCollapsedItem(self, event, expanded):
+    def __handle_expanded_or_collapsed_item(self, event, expanded):
         event.Skip()
         tree_item = event.GetItem()
-        # If we get an expanded or collapsed event for the root item, ignore it
+        # If we get an expanded or collapsed event for the root item,
+        # ignore it
         if tree_item == self.widget.GetRootItem():
             return
         item = self.widget.GetItemPyData(tree_item)
-        item.expand(expanded, context=self.settingsSection())
+        item.expand(expanded, context=self.settings_section())
 
     def expand_all(self):
         """Expand all items, recursively."""
-        # Since the widget does not send EVT_TREE_ITEM_EXPANDED when expanding
-        # all items, we have to do the bookkeeping ourselves:
+        # Since the widget does not send EVT_TREE_ITEM_EXPANDED when
+        # expanding all items, we have to do the bookkeeping ourselves:
         for item in self.visible_items():
-            item.expand(True, context=self.settingsSection(), notify=False)
+            item.expand(True, context=self.settings_section(), notify=False)
         self.refresh()
         self.widget._schedule_scrollbar_adjustment()
 
     def collapse_all(self):
         """Collapse all items, recursively."""
-        # Since the widget does not send EVT_TREE_ITEM_COLLAPSED when collapsing
-        # all items, we have to do the bookkeeping ourselves:
+        # Since the widget does not send EVT_TREE_ITEM_COLLAPSED when
+        # collapsing all items, we have to do the bookkeeping ourselves:
         for item in self.visible_items():
-            item.expand(False, context=self.settingsSection(), notify=False)
+            item.expand(False, context=self.settings_section(), notify=False)
         self.refresh()
         self.widget._schedule_scrollbar_adjustment()
 
-    def createModeToolBarUICommands(self):
-        return super().createModeToolBarUICommands() + (
+    def create_mode_toolbar_ui_commands(self):
+        return super().create_mode_toolbar_ui_commands() + (
             uicommand.ViewExpandAll(viewer=self),
             uicommand.ViewCollapseAll(viewer=self),
         )
@@ -1022,7 +1041,7 @@ class TreeViewer(Viewer):  # pylint: disable=W0223
     def __expand_item_recursively(self, item):
         parent = self.get_item_parent(item)
         if parent:
-            parent.expand(True, context=self.settingsSection(), notify=False)
+            parent.expand(True, context=self.settings_section(), notify=False)
             self.__expand_item_recursively(parent)
 
     def _capture_selection_info(self):
@@ -1051,7 +1070,8 @@ class TreeViewer(Viewer):  # pylint: disable=W0223
             return
         parent = selection_info["parent"]
         index = selection_info["index"]
-        # Parent might have been deleted too - check if still in presentation
+        # Parent might have been deleted too - check if still in
+        # presentation
         if parent is not None and parent not in self.presentation():
             parent = None
         siblings = self.children(parent)
@@ -1079,15 +1099,15 @@ class TreeViewer(Viewer):  # pylint: disable=W0223
             yield item
 
     def get_root_items(self):
-        """Allow for overriding what the rootItems are."""
-        return self.presentation().rootItems()
+        """Allow for overriding what the root_items are."""
+        return self.presentation().root_items()
 
     def get_item_parent(self, item):
         """Allow for overriding what the parent of an item is."""
         return item.parent() if item is not None else None
 
     def get_item_expanded(self, item):
-        return item.isExpanded(context=self.settingsSection())
+        return item.is_expanded(context=self.settings_section())
 
     def children(self, parent=None):
         if parent:
@@ -1105,47 +1125,47 @@ class TreeViewer(Viewer):  # pylint: disable=W0223
         else:
             return self.get_root_items()
 
-    def getItemText(self, item):
+    def get_item_text(self, item):
         return item.subject()
 
 
-class ViewerWithColumns(Viewer):  # pylint: disable=W0223
+class ViewerWithColumns(Viewer):
     def __init__(self, *args, **kwargs):
-        self.__initDone = False
+        self.__init_done = False
         self._columns = []
-        self.__visibleColumns = []
-        self.__columnUICommands = []
+        self.__visible_columns = []
+        self.__column_ui_commands = []
         super().__init__(*args, **kwargs)
         self.init_columns()
-        self.__initDone = True
+        self.__init_done = True
         self.refresh()
         # Relative dates ("Today", "Yesterday") change at midnight;
         # removed by detach()
-        self.registerObserver(
-            self.__on_date_changed, eventType="scheduler.date"
+        self.register_observer(
+            self.__on_date_changed, event_type="scheduler.date"
         )
 
-    def __on_date_changed(self, event):  # pylint: disable=W0613
+    def __on_date_changed(self, event):
         self.refresh()
 
-    def hasHideableColumns(self):
+    def has_hideable_columns(self):
         return True
 
-    def getColumnUICommands(self):
-        if not self.__columnUICommands:
-            self.__columnUICommands = self.createColumnUICommands()
-        return self.__columnUICommands
+    def get_column_ui_commands(self):
+        if not self.__column_ui_commands:
+            self.__column_ui_commands = self.create_column_ui_commands()
+        return self.__column_ui_commands
 
-    def createColumnUICommands(self):
+    def create_column_ui_commands(self):
         raise NotImplementedError
 
     def refresh(self, *args, **kwargs):
-        if self and self.__initDone:
+        if self and self.__init_done:
             super().refresh(*args, **kwargs)
 
     def init_columns(self):
         for column in self.columns():
-            self.initColumn(column)
+            self.init_column(column)
         self.__place_anchor_columns()
 
     def ordered_columns(self, columns):
@@ -1173,13 +1193,13 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
         if not self.widget.move_column(column, slot):
             return
         self._columns[:] = self.widget.all_columns()
-        self.__visibleColumns = [
-            each for each in self.columns() if each in self.__visibleColumns
+        self.__visible_columns = [
+            each for each in self.columns() if each in self.__visible_columns
         ]
         self.__place_anchor_columns()
         self.options.columnorder = [each.name() for each in self.columns()]
-        self.options.columns = [each.name() for each in self.__visibleColumns]
-        self.widget.RefreshAllItems(len(self.presentation()))
+        self.options.columns = [each.name() for each in self.__visible_columns]
+        self.widget.refresh_all_items(len(self.presentation()))
 
     def fill_column_name(self):
         """The column that takes the width left when the columns fit the
@@ -1189,54 +1209,54 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
     def __place_anchor_columns(self):
         """The tree's hierarchy is drawn in the subject column and the
         width left goes to the fill column, wherever they are."""
-        names = [column.name() for column in self.__visibleColumns]
+        names = [column.name() for column in self.__visible_columns]
         if self.fill_column_name() in names:
-            self.widget.SetResizeColumn(names.index(self.fill_column_name()))
+            self.widget.set_resize_column(names.index(self.fill_column_name()))
         if "subject" in names and hasattr(self.widget, "SetMainColumn"):
             self.widget.SetMainColumn(names.index("subject"))
 
-    def initColumn(self, column):
+    def init_column(self, column):
         if column.name() in self.options.columnsalwaysvisible:
             show = True
         else:
             show = column.name() in self.options.columns
-            self.widget.showColumn(column, show=show)
+            self.widget.show_column(column, show=show)
         if show:
-            self.__visibleColumns.append(column)
-            self.__start_observing(column.eventTypes())
+            self.__visible_columns.append(column)
+            self.__start_observing(column.event_types())
 
-    def showColumnByName(self, columnName, show=True):
+    def show_column_by_name(self, column_name, show=True):
         for column in self.hideable_columns():
-            if columnName == column.name():
-                is_visible_column = self.isVisibleColumn(column)
+            if column_name == column.name():
+                is_visible_column = self.is_visible_column(column)
                 if (show and not is_visible_column) or (
                     not show and is_visible_column
                 ):
-                    self.showColumn(column, show)
+                    self.show_column(column, show)
                 break
 
-    def showColumn(self, column, show=True, refresh=True):
+    def show_column(self, column, show=True, refresh=True):
         if show:
-            self.__visibleColumns.append(column)
+            self.__visible_columns.append(column)
             # Make sure we keep the columns in the right order:
-            self.__visibleColumns = [
-                c for c in self.columns() if c in self.__visibleColumns
+            self.__visible_columns = [
+                c for c in self.columns() if c in self.__visible_columns
             ]
-            self.__start_observing(column.eventTypes())
+            self.__start_observing(column.event_types())
         else:
-            self.__visibleColumns.remove(column)
-            self.__stop_observing(column.eventTypes())
-        self.widget.showColumn(column, show)
+            self.__visible_columns.remove(column)
+            self.__stop_observing(column.event_types())
+        self.widget.show_column(column, show)
         self.__place_anchor_columns()
         self.options.columns = [
-            column.name() for column in self.__visibleColumns
+            column.name() for column in self.__visible_columns
         ]
         if refresh:
-            self.widget.RefreshAllItems(len(self.presentation()))
+            self.widget.refresh_all_items(len(self.presentation()))
 
     def hide_column(self, visible_column_index):
-        column = self.visibleColumns()[visible_column_index]
-        self.showColumn(column, show=False)
+        column = self.visible_columns()[visible_column_index]
+        self.show_column(column, show=False)
 
     def columns(self):
         return self._columns
@@ -1244,16 +1264,16 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
     def selectable_columns(self):
         return self._columns
 
-    def isVisibleColumnByName(self, columnName):
-        return columnName in [
-            column.name() for column in self.__visibleColumns
+    def is_visible_column_by_name(self, column_name):
+        return column_name in [
+            column.name() for column in self.__visible_columns
         ]
 
-    def isVisibleColumn(self, column):
-        return column in self.__visibleColumns
+    def is_visible_column(self, column):
+        return column in self.__visible_columns
 
-    def visibleColumns(self):
-        return self.__visibleColumns
+    def visible_columns(self):
+        return self.__visible_columns
 
     def hideable_columns(self):
         return [
@@ -1263,20 +1283,20 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
         ]
 
     def is_hideable_column(self, visible_column_index):
-        column = self.visibleColumns()[visible_column_index]
+        column = self.visible_columns()[visible_column_index]
         unhideable_columns = self.options.columnsalwaysvisible
         return column.name() not in unhideable_columns
 
-    def getColumnWidth(self, column_name):
+    def get_column_width(self, column_name):
         column_widths = self.options.columnwidths
         default_width = (
             28
             if column_name == "ordering"
             else hypertreelist._DEFAULT_COL_WIDTH
-        )  # pylint: disable=W0212
+        )
         return int(column_widths.get(column_name, default_width))
 
-    def onResizeColumn(self, column, width):
+    def on_resize_column(self, column, width):
         column_widths = self.options.columnwidths
         column_widths[column.name()] = int(width)
         self.options.columnwidths = column_widths
@@ -1284,7 +1304,7 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
     def validate_drag(self, drop_item, drag_items, column_index):
         if (
             column_index == -1
-            or self.visibleColumns()[column_index].name() != "ordering"
+            or self.visible_columns()[column_index].name() != "ordering"
         ):
             return None  # Normal behavior
 
@@ -1295,13 +1315,14 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
 
         # Tree mode. Only allow drag if all selected items are siblings.
         if len(set([item.parent() for item in drag_items])) >= 2:
-            wx.GetTopLevelParent(self).AddBalloonTip(
+            wx.GetTopLevelParent(self).add_balloon_tip(
                 "treemanualordering",
                 self,
                 title=_("Reordering in tree mode"),
                 get_rect=lambda: wx.Rect(0, 0, 28, 16),
                 message=_(
-                    """When in tree mode, manual ordering is only possible when all selected items are siblings."""
+                    "When in tree mode, manual ordering is only possible when "
+                    "all selected items are siblings."
                 ),
             )
             return False
@@ -1310,41 +1331,42 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
         if drag_items[0].parent() != (
             None if drop_item is None else drop_item.parent()
         ):
-            wx.GetTopLevelParent(self).AddBalloonTip(
+            wx.GetTopLevelParent(self).add_balloon_tip(
                 "treechildrenmanualordering",
                 self,
                 title=_("Reordering in tree mode"),
                 get_rect=lambda: wx.Rect(0, 0, 28, 16),
                 message=_(
-                    """When in tree mode, you can only put objects at the same level (parent)."""
+                    "When in tree mode, you can only put objects at the same "
+                    "level (parent)."
                 ),
             )
             return False
 
         return True
 
-    def getItemText(self, item, column=None):
+    def get_item_text(self, item, column=None):
         if column is None:  # The subject, wherever it is
-            names = [each.name() for each in self.visibleColumns()]
+            names = [each.name() for each in self.visible_columns()]
             column = names.index("subject") if "subject" in names else 0
-        column = self.visibleColumns()[column]
+        column = self.visible_columns()[column]
         return column.render(item)
 
-    def getItemImages(self, item, column=0):
-        column = self.visibleColumns()[column]
-        return column.imageIndices(item)
+    def get_item_images(self, item, column=0):
+        column = self.visible_columns()[column]
+        return column.image_indices(item)
 
-    def hasColumnImages(self, column):
-        return self.visibleColumns()[column].hasImages()
+    def has_column_images(self, column):
+        return self.visible_columns()[column].has_images()
 
-    def getItemMultiImages(self, item, column=0):
-        column = self.visibleColumns()[column]
-        return column.multiImageIndices(item)
+    def get_item_multi_images(self, item, column=0):
+        column = self.visible_columns()[column]
+        return column.multi_image_indices(item)
 
-    def hasColumnMultiImages(self, column):
-        return self.visibleColumns()[column].hasMultiImages()
+    def has_column_multi_images(self, column):
+        return self.visible_columns()[column].has_multi_images()
 
-    def subjectImageIndices(self, item):
+    def subject_image_indices(self, item):
         # One icon, expanded or not
         icon_id = item.shown_icon_id()
         index = image_list_cache.get_index(icon_id) if icon_id else -1
@@ -1357,34 +1379,34 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
         # Columns observe with their own callback, so hiding one never
         # drops an event type the viewer observes for every row
         for event_type in event_types:
-            self.registerObserver(
-                self.__on_column_changed, eventType=event_type
+            self.register_observer(
+                self.__on_column_changed, event_type=event_type
             )
 
     def __stop_observing(self, event_types):
         # Keep observing the event types the visible columns still need
         visible_event_types = []
-        for column in self.visibleColumns():
-            visible_event_types.extend(column.eventTypes())
+        for column in self.visible_columns():
+            visible_event_types.extend(column.event_types())
         for event_type in event_types:
             if event_type not in visible_event_types:
-                self.removeObserver(
-                    self.__on_column_changed, eventType=event_type
+                self.remove_observer(
+                    self.__on_column_changed, event_type=event_type
                 )
 
     def __on_column_changed(self, event):
         self.on_attribute_changed(event)
 
-    def renderCategories(self, item):
-        return self.renderSubjectsOfRelatedItems(item, item.categories)
+    def render_categories(self, item):
+        return self.render_subjects_of_related_items(item, item.categories)
 
-    def renderSubjectsOfRelatedItems(self, item, get_items):
+    def render_subjects_of_related_items(self, item, get_items):
         subjects = []
         own_items = get_items(recursive=False)
         if own_items:
-            subjects.append(self.renderSubjects(own_items))
-        is_list_viewer = not self.is_tree_viewer()  # pylint: disable=E1101
-        if is_list_viewer or self.isItemCollapsed(item):
+            subjects.append(self.render_subjects(own_items))
+        is_list_viewer = not self.is_tree_viewer()
+        if is_list_viewer or self.is_item_collapsed(item):
             child_items = [
                 the_item
                 for the_item in get_items(
@@ -1393,29 +1415,27 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
                 if the_item not in own_items
             ]
             if child_items:
-                subjects.append("(%s)" % self.renderSubjects(child_items))
+                subjects.append("(%s)" % self.render_subjects(child_items))
         return " ".join(subjects)
 
     @staticmethod
-    def renderSubjects(items):
+    def render_subjects(items):
         subjects = [item.subject(recursive=True) for item in items]
         return ", ".join(sorted(subjects))
 
     @staticmethod
-    def renderCreationDateTime(item, human_readable=True):
-        return render.dateTime(
-            item.creationDateTime(), human_readable=human_readable
+    def render_creation_date_time(item, human_readable=True):
+        return render.date_time(
+            item.creation_date_time(), human_readable=human_readable
         )
 
     @staticmethod
-    def renderModificationDateTime(item, human_readable=True):
-        return render.dateTime(
-            item.modificationDateTime(), human_readable=human_readable
+    def render_modification_date_time(item, human_readable=True):
+        return render.date_time(
+            item.modification_date_time(), human_readable=human_readable
         )
 
-    def isItemCollapsed(self, item):
-        # pylint: disable=E1101
-        # pylint: disable=E1101
+    def is_item_collapsed(self, item):
         return (
             not self.get_item_expanded(item)
             if self.is_tree_viewer() and item.children()
@@ -1423,27 +1443,25 @@ class ViewerWithColumns(Viewer):  # pylint: disable=W0223
         )
 
 
-class SortableViewerWithColumns(
-    mixin.SortableViewerMixin, ViewerWithColumns
-):  # pylint: disable=W0223
-    def initColumn(self, column):
-        super().initColumn(column)
-        if self.isSortedBy(column.name()):
+class SortableViewerWithColumns(mixin.SortableViewerMixin, ViewerWithColumns):
+    def init_column(self, column):
+        super().init_column(column)
+        if self.is_sorted_by(column.name()):
             self.widget.show_sort_column(column)
             self.show_sort_order()
 
-    def setSortOrderAscending(self, *args, **kwargs):  # pylint: disable=W0221
-        super().setSortOrderAscending(*args, **kwargs)
+    def set_sort_order_ascending(self, *args, **kwargs):
+        super().set_sort_order_ascending(*args, **kwargs)
         self.show_sort_order()
 
-    def sortBy(self, *args, **kwargs):  # pylint: disable=W0221
-        super().sortBy(*args, **kwargs)
+    def sort_by(self, *args, **kwargs):
+        super().sort_by(*args, **kwargs)
         self.show_sort_column()
         self.show_sort_order()
 
     def show_sort_column(self):
         for column in self.columns():
-            if self.isSortedBy(column.name()):
+            if self.is_sorted_by(column.name()):
                 self.widget.show_sort_column(column)
                 break
 
@@ -1453,9 +1471,10 @@ class SortableViewerWithColumns(
         )
 
     def get_sort_order_image(self):
-        # Arrow points in direction of sort: down for A→Z/old→new, up for Z→A/new→old
+        # Arrow points in direction of sort: down for A->Z/old->new, up
+        # for Z->A/new->old
         return (
             "nuvola_actions_go-down"
-            if self.isSortOrderAscending()
+            if self.is_sort_order_ascending()
             else "nuvola_actions_go-up"
         )

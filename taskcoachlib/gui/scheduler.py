@@ -89,15 +89,15 @@ _DOMAIN_CLASSES = (
 _KINDS = (category.Category, Task, note.Note, attachment.Attachment)
 
 _EFFECTIVE = frozenset(
-    getattr(base.Object, "effective%sChangedEventType" % field)()
-    for field in ("FgColor", "BgColor", "Icon", "Font")
+    getattr(base.Object, "effective_%s_changed_event_type" % field)()
+    for field in ("fg_color", "bg_color", "icon", "font")
 )
 
 # The outputs of the passes, which the check mode compares
 _OUTPUTS = ("derived.", "effective.")
 _OUTPUT_TYPES = (
-    Task.statusChangedEventType(),
-    Task.reminderChangedEventType(),
+    Task.status_changed_event_type(),
+    Task.reminder_changed_event_type(),
 )
 
 
@@ -115,23 +115,23 @@ def _data_event_types():
             "subject",
             "description",
             "expansion",
-            "hourlyFee",
-            "fixedFee",
+            "hourly_fee",
+            "fixed_fee",
             "priority",
         ):
-            getter = getattr(klass, "%sChangedEventType" % field, None)
+            getter = getattr(klass, "%s_changed_event_type" % field, None)
             if getter:
                 unread.add(getter())
         event_types.update(
             event_type
-            for event_type in klass.modificationEventTypes()
+            for event_type in klass.modification_event_types()
             if event_type not in unread
         )
-    event_types.add(Task.trackingChangedEventType())
-    event_types.add(Task.statusChangedEventType())
+    event_types.add(Task.tracking_changed_event_type())
+    event_types.add(Task.status_changed_event_type())
     for kind in ("derived", "effective"):
-        for field in ("FgColor", "BgColor", "Icon", "Font"):
-            name = "%s%sChangedEventType" % (kind, field)
+        for field in ("fg_color", "bg_color", "icon", "font"):
+            name = "%s_%s_changed_event_type" % (kind, field)
             event_types.add(getattr(base.Object, name)())
     return event_types
 
@@ -140,7 +140,7 @@ def _added_event_types(task_file):
     """The events whose values are objects added: each is computed with
     everything under it, which reads what is above it."""
     event_types = {
-        collection.addItemEventType()
+        collection.add_item_event_type()
         for collection in (
             task_file.tasks(),
             task_file.categories(),
@@ -148,10 +148,10 @@ def _added_event_types(task_file):
         )
     }
     for klass in (Task, category.Category, note.Note):
-        event_types.add(klass.addChildEventType())
+        event_types.add(klass.add_child_event_type())
     for klass in _DOMAIN_CLASSES:
         for owned in ("notes", "attachments"):
-            getter = getattr(klass, "%sChangedEventType" % owned, None)
+            getter = getattr(klass, "%s_changed_event_type" % owned, None)
             if getter:
                 event_types.add(getter())
     return event_types
@@ -209,8 +209,9 @@ class GlobalTimer:
     every second. Its source is the GlobalTimer and its value the tick
     timestamp, read once for all subscribers.
 
-    Subscribe with registerObserver(handler, eventType='timer.second');
-    the handler reads the timestamp with event.value(). Date and
+    Subscribe with register_observer(handler,
+    event_type='timer.second'); the handler reads the timestamp with
+    event.value(). Date and
     minute changes come from MasterScheduler, after the tick's
     processing ('scheduler.date', 'scheduler.minute').
     """
@@ -299,33 +300,33 @@ class MasterScheduler:
         if task_file:
             self._rebuild()
             self._start_observing()
-        patterns.Publisher().registerObserver(
-            self._on_second, eventType="timer.second"
+        patterns.Publisher().register_observer(
+            self._on_second, event_type="timer.second"
         )
 
-    # ═══════════════════════════════════════════════════════════════════
+    # ==================================================================
     # THE MASTER TIMER LIST AND THE MARKS
-    # ═══════════════════════════════════════════════════════════════════
+    # ==================================================================
 
     def _start_observing(self):
-        register = patterns.Publisher().registerObserver
+        register = patterns.Publisher().register_observer
         for event_type in (
-            Task.plannedStartDateTimeChangedEventType(),
-            Task.actualStartDateTimeChangedEventType(),
-            Task.dueDateTimeChangedEventType(),
-            Task.reminderChangedEventType(),
+            Task.planned_start_date_time_changed_event_type(),
+            Task.actual_start_date_time_changed_event_type(),
+            Task.due_date_time_changed_event_type(),
+            Task.reminder_changed_event_type(),
         ):
-            register(self._on_task_times_changed, eventType=event_type)
+            register(self._on_task_times_changed, event_type=event_type)
         tasks = self._task_file.tasks()
         register(
             self._on_tasks_added,
-            eventType=tasks.addItemEventType(),
-            eventSource=tasks,
+            event_type=tasks.add_item_event_type(),
+            event_source=tasks,
         )
         register(
             self._on_tasks_removed,
-            eventType=tasks.removeItemEventType(),
-            eventSource=tasks,
+            event_type=tasks.remove_item_event_type(),
+            event_source=tasks,
         )
         self._added_types = _added_event_types(self._task_file)
         for collection in (
@@ -334,35 +335,35 @@ class MasterScheduler:
             self._task_file.notes(),
         ):
             for event_type in (
-                collection.addItemEventType(),
-                collection.removeItemEventType(),
+                collection.add_item_event_type(),
+                collection.remove_item_event_type(),
             ):
                 register(
                     self._on_change,
-                    eventType=event_type,
-                    eventSource=collection,
+                    event_type=event_type,
+                    event_source=collection,
                 )
         for event_type in _data_event_types():
-            register(self._on_change, eventType=event_type)
+            register(self._on_change, event_type=event_type)
         for klass in (Task, category.Category, note.Note):
             register(
                 self._on_subject_changed,
-                eventType=klass.subjectChangedEventType(),
+                event_type=klass.subject_changed_event_type(),
             )
         for event_type in _GLOBAL_EVENT_TYPES:
-            register(self._on_everything_changed, eventType=event_type)
+            register(self._on_everything_changed, event_type=event_type)
         register(
             self._on_file_settle,
-            eventType="taskfile.settle",
-            eventSource=self._task_file,
+            event_type="taskfile.settle",
+            event_source=self._task_file,
         )
         register(
             self._on_file_merged,
-            eventType="taskfile.merged",
-            eventSource=self._task_file,
+            event_type="taskfile.merged",
+            event_source=self._task_file,
         )
         register(
-            self._on_due_soon_hours_changed, eventType="behavior.duesoonhours"
+            self._on_due_soon_hours_changed, event_type="behavior.duesoonhours"
         )
 
     @staticmethod
@@ -477,7 +478,7 @@ class MasterScheduler:
             follow = (
                 event_type in _EFFECTIVE
                 or event_type
-                == category.Category.stylePriorityChangedEventType()
+                == category.Category.style_priority_changed_event_type()
             )
             for source in sources:
                 self._mark(source)
@@ -493,10 +494,10 @@ class MasterScheduler:
             for each in _followers(source):
                 self._mark(each)
 
-    def _on_everything_changed(self, event):  # pylint: disable=W0613
+    def _on_everything_changed(self, event):
         self._full = True
 
-    def _on_file_settle(self, event):  # pylint: disable=W0613
+    def _on_file_settle(self, event):
         # Every object is new: the full loop now, before anyone shows
         # the file, quietly, as everyone takes every value once it is
         # read (docs/WINDOW_GEOMETRY.md, Opening the File)
@@ -504,19 +505,19 @@ class MasterScheduler:
         with patterns.computed_values_quietly():
             self._run_due(datemodule.DateTime.now())
 
-    def _on_file_merged(self, event):  # pylint: disable=W0613
+    def _on_file_merged(self, event):
         # A merge replaced objects by their copies, the views live: the
         # full loop now, its changes sent
         self._rebuild()
         self._run_due(datemodule.DateTime.now())
 
-    def _on_due_soon_hours_changed(self, event):  # pylint: disable=W0613
+    def _on_due_soon_hours_changed(self, event):
         # Every task's due soon second moves
         self._rebuild()
 
-    # ═══════════════════════════════════════════════════════════════════
+    # ==================================================================
     # THE TICK AND THE PASSES
-    # ═══════════════════════════════════════════════════════════════════
+    # ==================================================================
 
     def _on_second(self, event):
         """Called every second: runs a pass if an entry is due or an
@@ -710,7 +711,7 @@ class MasterScheduler:
     def _compute_task(task, timestamp):
         # The status at the tick's second, as the timer seconds assume
         task.compute_stored_status(timestamp)
-        task.processReminder(timestamp)
+        task.process_reminder(timestamp)
         compute_styles(task)
 
     @classmethod
@@ -739,9 +740,9 @@ class MasterScheduler:
                     exc=count == 1,
                 )
 
-    # ═══════════════════════════════════════════════════════════════════
+    # ==================================================================
     # HELPERS
-    # ═══════════════════════════════════════════════════════════════════
+    # ==================================================================
 
     def _check_minute_changed(self, timestamp):
         """Check if minute changed since last tick."""
@@ -767,4 +768,4 @@ class MasterScheduler:
             self._on_file_merged,
             self._on_due_soon_hours_changed,
         ):
-            publisher.removeObserver(handler)
+            publisher.remove_observer(handler)

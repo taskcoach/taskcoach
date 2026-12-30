@@ -26,9 +26,10 @@ from taskcoachlib.i18n import _
 from taskcoachlib.meta.debug import log_step
 
 
-class AutoSaver(object):
-    """AutoSaver observes task files. If a task file is changed by the user
-    (gets 'dirty') and auto save is on, AutoSaver saves the task file."""
+class AutoSaver:
+    """AutoSaver observes task files. If a task file is changed by the
+    user (gets 'dirty') and auto save is on, AutoSaver saves the task
+    file."""
 
     # A failed autosave is tried again after this many seconds: the
     # file stays dirty, so no new "taskfile.dirty" message comes
@@ -40,8 +41,8 @@ class AutoSaver(object):
         self.__bound = False
         self.__failures = {}  # task file: failed autosaves in a row
         self.__retries = {}  # task file: time.monotonic() of next try
-        patterns.Publisher().registerObserver(
-            self.on_task_file_dirty, eventType="taskfile.dirty"
+        patterns.Publisher().register_observer(
+            self.on_task_file_dirty, event_type="taskfile.dirty"
         )
 
     def on_task_file_dirty(self, event):
@@ -84,7 +85,7 @@ class AutoSaver(object):
                 continue
             try:
                 task_file.save()
-            except Exception as reason:  # pylint: disable=W0703
+            except Exception as reason:
                 self.__on_failed(task_file, reason)
             else:
                 if self.__failures.pop(task_file, None):
@@ -112,20 +113,21 @@ class AutoSaver(object):
                 % dict(filename=task_file.filename(), reason=reason)
             )
         self.__retries[task_file] = time.monotonic() + self.RETRY_SECONDS
-        patterns.Publisher().registerObserver(
-            self.on_second, eventType="timer.second"
+        patterns.Publisher().register_observer(
+            self.on_second, event_type="timer.second"
         )
 
-    def on_second(self, event):  # pylint: disable=W0613
+    def on_second(self, event):
         now = time.monotonic()
+        # list(): the loop deletes from the dict
         for task_file, due in list(self.__retries.items()):
             if now >= due:
                 del self.__retries[task_file]
                 self.__task_files.add(task_file)
                 self.__save_when_idle()
         if not self.__retries:
-            patterns.Publisher().removeObserver(
-                self.on_second, eventType="timer.second"
+            patterns.Publisher().remove_observer(
+                self.on_second, event_type="timer.second"
             )
 
     @staticmethod
@@ -137,7 +139,7 @@ class AutoSaver(object):
         )
         from taskcoachlib.notify import AbstractNotifier
 
-        notifier = AbstractNotifier.getSimple()
+        notifier = AbstractNotifier.get_simple()
         if notifier is not None:
             notifier.notify(
                 _("Task Coach"),

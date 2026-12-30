@@ -171,18 +171,18 @@ it. All of it is removed.
 
 ## Testing
 
-- `tests/unittests/domainTests/UndoTest.py`: for each kind of change,
+- `tests/unittests/domaintests/test_undo.py`: for each kind of change,
   the file written after undo is the file written before, dates
   included; redo gives the file after; no field differs in memory.
-- `tests/unittests/guiTests/UndoWithEditorsTest.py`: the same cases
+- `tests/unittests/guitests/test_undo_with_editors.py`: the same cases
   with an editor open on each item; what an editor shows of a change,
   its undo or its redo, it writes nothing back.
-- `WhatUndoTellsTest` (in `UndoTest.py`): undo and redo tell what the
+- `WhatUndoTellsTest` (in `test_undo.py`): undo and redo tell what the
   change told (tracking, a moved subtask's parents, linked subjects,
   styles).
-- `tests/unittests/guiTests/WindowSelfHealTest.py`: editors and
+- `tests/unittests/guitests/test_window_self_heal.py`: editors and
   reminder windows closing, changing nothing.
-- `tests/unittests/patternsTests/CommandTest.py`: the log (steps,
+- `tests/unittests/patternstests/test_command.py`: the log (steps,
   joining, rollback, grouping by event).
 - The command tests check each command's undo and redo.
 

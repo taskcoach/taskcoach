@@ -219,7 +219,7 @@ _installed = False
 def install(app):
     """Give the text fields that need it their own undo; once, at
     start."""
-    global _installed  # pylint: disable=W0603
+    global _installed
     if _installed or wx.Platform not in ("__WXGTK__", "__WXMAC__"):
         return
     _installed = True

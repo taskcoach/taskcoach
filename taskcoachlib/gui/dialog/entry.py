@@ -39,29 +39,31 @@ def get_suggested_hour_choices(override=None):
 
     Args:
         override: Optional override value:
-            - None (default): Use preferences (efforthourstart to efforthourend)
+            - None (default): Use preferences (efforthourstart to
+              efforthourend)
             - list: Use that specific list of hours
             - False: Return None (no dropdown)
 
     Returns:
         List of hour choices, or None if disabled
 
-    Note: In 12-hour time format mode, returns 1-12 instead of working hours,
-    since the AM/PM is controlled separately by the period field.
+    Note: In 12-hour time format mode, returns 1-12 instead of working
+    hours, since the AM/PM is controlled separately by the period field.
     """
     if override is False:
         return None
     if override is not None:
         return override
     # Check time format - in 12-hour mode, return 1-12
-    from taskcoachlib.widgets.maskedtimectrl import getEffectiveTimeFormat
+    from taskcoachlib.widgets.maskedtimectrl import get_effective_time_format
 
-    if getEffectiveTimeFormat() == "12":
+    if get_effective_time_format() == "12":
         return list(range(1, 13))
     # 24-hour mode: use working hours from preferences
     start = settings.view.efforthourstart
     end = settings.view.efforthourend
-    # Cap at 23 to handle legacy settings that may have sentinel value 24
+    # Cap at 23 to handle legacy settings that may have sentinel value
+    # 24
     return list(range(start, min(end + 1, 24)))
 
 
@@ -70,7 +72,8 @@ def get_suggested_minute_choices(override=None):
 
     Args:
         override: Optional override value:
-            - None (default): Use preferences (based on effortminuteinterval)
+            - None (default): Use preferences (based on
+              effortminuteinterval)
             - list: Use that specific list of minutes
             - False: Return None (no dropdown)
 
@@ -90,7 +93,8 @@ def get_suggested_second_choices(override=None):
 
     Args:
         override: Optional override value:
-            - None (default): Use preferences (based on effortsecondinterval)
+            - None (default): Use preferences (based on
+              effortsecondinterval)
             - list: Use that specific list of seconds
             - False: Return None (no dropdown)
 
@@ -108,7 +112,7 @@ def get_suggested_second_choices(override=None):
 class AmountEntry(widgets.PanelWithBoxSizer):
     def __init__(self, parent, amount=0.0, readonly=False, *args, **kwargs):
         super().__init__(parent, *args, **kwargs)
-        self._entry = self.createEntry(amount)
+        self._entry = self.create_entry(amount)
         if readonly:
             self._entry.Disable()
             # Set grey background to clearly indicate non-editable
@@ -118,7 +122,7 @@ class AmountEntry(widgets.PanelWithBoxSizer):
         self.add(self._entry)
         self.fit()
 
-    def createEntry(self, amount):
+    def create_entry(self, amount):
         return widgets.CurrencyCtrl(self, amount)
 
     def navigate_book(self, event):
@@ -131,7 +135,7 @@ class AmountEntry(widgets.PanelWithBoxSizer):
     def SetValue(self, value):
         self._entry.SetValue(value)
 
-    def Bind(self, *args, **kwargs):  # pylint: disable=W0221
+    def Bind(self, *args, **kwargs):
         self._entry.Bind(*args, **kwargs)
 
 
@@ -142,14 +146,14 @@ class PercentageEntry(widgets.PanelWithBoxSizer):
     def __init__(self, parent, percentage=0, *args, **kwargs):
         kwargs["orientation"] = wx.HORIZONTAL
         super().__init__(parent, *args, **kwargs)
-        self._entry = self._createSpinCtrl(percentage)
-        self._slider = self._createSlider(percentage)
+        self._entry = self._create_spin_ctrl(percentage)
+        self._slider = self._create_slider(percentage)
         self.add(self._entry, flag=wx.ALIGN_LEFT, proportion=0)
         self.add((5, -1), flag=wx.ALIGN_LEFT, proportion=0)
         self.add(self._slider, flag=wx.ALL | wx.EXPAND, proportion=1)
         self.fit()
 
-    def _createSlider(self, percentage):
+    def _create_slider(self, percentage):
         slider = wx.Slider(
             self,
             value=int(percentage),
@@ -159,19 +163,19 @@ class PercentageEntry(widgets.PanelWithBoxSizer):
             size=(150, -1),
         )
         slider.SetTickFreq(25)
-        slider.Bind(wx.EVT_SCROLL, self.onSliderScroll)
+        slider.Bind(wx.EVT_SCROLL, self.on_slider_scroll)
         return slider
 
-    def _createSpinCtrl(self, percentage):
+    def _create_spin_ctrl(self, percentage):
         entry = widgets.SpinCtrl(
             self,
             value=percentage,
             min=0,
             max=100,
-            size=(60 if operating_system.isMac() else 50, -1),
+            size=(60 if operating_system.is_mac() else 50, -1),
         )
         for event_type in wx.EVT_SPINCTRL, wx.EVT_KILL_FOCUS:
-            entry.Bind(event_type, self.onSpin)
+            entry.Bind(event_type, self.on_spin)
         return entry
 
     def GetValue(self):
@@ -181,16 +185,16 @@ class PercentageEntry(widgets.PanelWithBoxSizer):
         self._entry.SetValue(value)
         self._slider.SetValue(value)
 
-    def onSliderScroll(self, event):  # pylint: disable=W0613
-        self.syncControl(self._entry, self._slider)
+    def on_slider_scroll(self, event):
+        self.sync_control(self._entry, self._slider)
 
-    def onSpin(self, event):  # pylint: disable=W0613
-        self.syncControl(self._slider, self._entry)
+    def on_spin(self, event):
+        self.sync_control(self._slider, self._entry)
 
-    def syncControl(self, control_to_write, control_to_read):
+    def sync_control(self, control_to_write, control_to_read):
         value = control_to_read.GetValue()
-        # Prevent potential endless loop by checking that we really need to set
-        # the value:
+        # Prevent potential endless loop by checking that we really need
+        # to set the value:
         if control_to_write.GetValue() != value:
             control_to_write.SetValue(value)
         wx.PostEvent(self, PercentageEntryEvent())
@@ -227,7 +231,7 @@ class FontEntry(widgets.PanelWithBoxSizer):
             border=0,
             proportion=1,
         )
-        self.fitNoMinSize()
+        self.fit_no_min_size()
 
     def _create_check_box(self, current_font):
         check_box = wx.CheckBox(self, label="")
@@ -285,14 +289,14 @@ class FontEntry(widgets.PanelWithBoxSizer):
         if checked:
             self._font_picker.SetSelectedFont(new_font)
 
-    def GetColor(self):
+    def get_color(self):
         return self._font_picker.GetSelectedColour()
 
-    def SetColor(self, new_color):
+    def set_color(self, new_color):
         self._font_picker.SetSelectedColour(new_color)
 
-    def SetBgColor(self, new_color):
-        self._font_picker.SetSelectedBgColour(new_color)
+    def set_bg_color(self, new_color):
+        self._font_picker.set_selected_bg_colour(new_color)
 
 
 ColorEntryEvent, EVT_COLORENTRY = newevent.NewEvent()
@@ -303,8 +307,8 @@ class ColorEntry(widgets.PanelWithBoxSizer):
 
     When unchecked: shows effective color (set via set_effective_color).
     When checked: user can pick a custom color.
-    Editor provides derived color (inherited value or system theme fallback).
-    """
+    Editor provides derived color (inherited value or system theme
+    fallback)."""
 
     def __init__(self, parent, current_color, default_color, *args, **kwargs):
         kwargs["orientation"] = wx.HORIZONTAL
@@ -337,12 +341,13 @@ class ColorEntry(widgets.PanelWithBoxSizer):
         return check_box
 
     def _create_color_picker(self, current_color, default_color):
-        # ColourPickerCtrl on Mac OS X expects a wx.Colour and fails on tuples
-        # so convert the tuples to a wx.Colour:
+        # ColourPickerCtrl on Mac OS X expects a wx.Colour and fails on
+        # tuples so convert the tuples to a wx.Colour:
         if current_color:
             display_color = wx.Colour(*current_color)
         else:
-            # No override - show system theme initially (derived color set later)
+            # No override - show system theme initially (derived color
+            # set later)
             if default_color == wx.BLACK:
                 display_color = wx.SystemSettings.GetColour(
                     wx.SYS_COLOUR_WINDOWTEXT
@@ -425,7 +430,7 @@ class IconEntry(widgets.PanelWithBoxSizer):
             border=0,
             proportion=1,
         )
-        self.fitNoMinSize()
+        self.fit_no_min_size()
 
     def _create_check_box(self, current_icon_id):
         check_box = wx.CheckBox(self, label="")
@@ -480,9 +485,9 @@ class ChoiceEntry(wx.Choice):
         if self.GetSelection() == wx.NOT_FOUND:
             # Force a selection if necessary:
             self.SetSelection(0)
-        self.Bind(wx.EVT_CHOICE, self.onChoice)
+        self.Bind(wx.EVT_CHOICE, self.on_choice)
 
-    def onChoice(self, event):
+    def on_choice(self, event):
         event.Skip()
         wx.PostEvent(self, ChoiceEntryEvent())
 
@@ -505,30 +510,29 @@ class TaskEntry(wx.Panel):
     factory function."""
 
     def __init__(self, parent, root_tasks, selected_task):
-        """Initialize the ComboTreeBox, add the root tasks recursively and
-        set the selection."""
+        """Initialize the ComboTreeBox, add the root tasks recursively
+        and set the selection."""
         super().__init__(parent)
-        self._createInterior()
+        self._create_interior()
         self._add_tasks_recursively(root_tasks)
         self.SetValue(selected_task)
         # Bind to window close to properly clean up the popup
-        self.Bind(wx.EVT_WINDOW_DESTROY, self._onDestroy)
+        self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
 
     def __getattr__(self, attr):
-        """Delegate unknown attributes to the ComboTreeBox. This is needed
-        since we cannot inherit from ComboTreeBox, but have to use
-        delegation."""
-        return getattr(self._comboTreeBox, attr)
+        """Delegate unknown attributes to the ComboTreeBox. This is
+        needed since we cannot inherit from ComboTreeBox, but have to
+        use delegation."""
+        return getattr(self._combo_tree_box, attr)
 
-    def _createInterior(self):
+    def _create_interior(self):
         """Create the ComboTreebox widget."""
-        # pylint: disable=W0201
-        self._comboTreeBox = combotreebox.ComboTreeBox(
+        self._combo_tree_box = combotreebox.ComboTreeBox(
             self, style=wx.CB_READONLY | wx.CB_SORT | wx.TAB_TRAVERSAL
         )
-        self._comboTreeBox.Bind(wx.EVT_COMBOBOX, self.onTaskSelected)
+        self._combo_tree_box.Bind(wx.EVT_COMBOBOX, self.on_task_selected)
         box_sizer = wx.BoxSizer()
-        box_sizer.Add(self._comboTreeBox, flag=wx.EXPAND, proportion=1)
+        box_sizer.Add(self._combo_tree_box, flag=wx.EXPAND, proportion=1)
         self.SetSizerAndFit(box_sizer)
 
     def _add_tasks_recursively(self, tasks, parent_item=None):
@@ -540,35 +544,36 @@ class TaskEntry(wx.Panel):
     def _add_task_recursively(self, task, parent_item=None):
         """Add a task to the ComboTreeBox and then recursively add its
         subtasks."""
-        item = self._comboTreeBox.Append(task.subject(), parent=parent_item)
-        self._comboTreeBox.SetClientData(item, task)
+        item = self._combo_tree_box.Append(task.subject(), parent=parent_item)
+        self._combo_tree_box.SetClientData(item, task)
         self._add_tasks_recursively(task.children(), item)
 
-    def onTaskSelected(self, event):  # pylint: disable=W0613
+    def on_task_selected(self, event):
         wx.PostEvent(self, TaskEntryEvent())
 
     def SetValue(self, task):
         """Select the given task."""
-        self._comboTreeBox.SetClientDataSelection(task)
+        self._combo_tree_box.SetClientDataSelection(task)
 
     def GetValue(self):
         """Return the selected task."""
-        selection = self._comboTreeBox.GetSelection()
-        return self._comboTreeBox.GetClientData(selection)
+        selection = self._combo_tree_box.GetSelection()
+        return self._combo_tree_box.GetClientData(selection)
 
-    def _onDestroy(self, event):
-        """Clean up the popup frame before destruction to avoid RuntimeErrors.
+    def _on_destroy(self, event):
+        """Clean up the popup frame before destruction to avoid
+        RuntimeErrors.
 
-        The wx.lib.combotreebox has issues where focus events fire during
-        destruction, causing RuntimeErrors when C++ objects are already deleted.
-        """
+        The wx.lib.combotreebox has issues where focus events fire
+        during destruction, causing RuntimeErrors when C++ objects are
+        already deleted."""
         event.Skip()
         # Only handle destruction of this specific window
         if event.GetEventObject() is not self:
             return
         try:
             # Try to unbind the kill focus handler before destruction
-            popup_frame = self._comboTreeBox._popupFrame
+            popup_frame = self._combo_tree_box._popupFrame
             if popup_frame:
                 try:
                     popup_frame._unbindKillFocus()
@@ -588,12 +593,12 @@ RecurrenceEntryEvent, EVT_RECURRENCEENTRY = newevent.NewEvent()
 
 
 class RecurrenceEntry(wx.Panel):
-    horizontalSpace = (3, -1)
+    horizontal_space = (3, -1)
 
     def __init__(self, parent, recurrence, *args, **kwargs):
         super().__init__(parent, *args, **kwargs)
         recurrence_frequency_panel = wx.Panel(self)
-        self._recurrencePeriodEntry = wx.Choice(
+        self._recurrence_period_entry = wx.Choice(
             recurrence_frequency_panel,
             choices=[
                 _("None"),
@@ -603,50 +608,50 @@ class RecurrenceEntry(wx.Panel):
                 _("Yearly"),
             ],
         )
-        self._recurrencePeriodEntry.Bind(
-            wx.EVT_CHOICE, self.onRecurrencePeriodEdited
+        self._recurrence_period_entry.Bind(
+            wx.EVT_CHOICE, self.on_recurrence_period_edited
         )
-        self._recurrenceFrequencyEntry = widgets.SpinCtrl(
+        self._recurrence_frequency_entry = widgets.SpinCtrl(
             recurrence_frequency_panel, size=(120, -1), value=1, min=1
         )
-        self._recurrenceFrequencyEntry.Bind(
-            wx.EVT_SPINCTRL, self.onRecurrenceEdited
+        self._recurrence_frequency_entry.Bind(
+            wx.EVT_SPINCTRL, self.on_recurrence_edited
         )
-        self._recurrenceStaticText = wx.StaticText(
+        self._recurrence_static_text = wx.StaticText(
             recurrence_frequency_panel, label="reserve some space"
         )
-        self._recurrenceSameWeekdayCheckBox = wx.CheckBox(
+        self._recurrence_same_weekday_check_box = wx.CheckBox(
             recurrence_frequency_panel,
             label=_("keeping dates on the same weekday"),
         )
-        self._recurrenceSameWeekdayCheckBox.Bind(
-            wx.EVT_CHECKBOX, self.onRecurrenceEdited
+        self._recurrence_same_weekday_check_box.Bind(
+            wx.EVT_CHECKBOX, self.on_recurrence_edited
         )
         panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
         panel_sizer.Add(
-            self._recurrencePeriodEntry, flag=wx.ALIGN_CENTER_VERTICAL
+            self._recurrence_period_entry, flag=wx.ALIGN_CENTER_VERTICAL
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
             wx.StaticText(recurrence_frequency_panel, label=_(", every")),
             flag=wx.ALIGN_CENTER_VERTICAL,
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
-            self._recurrenceFrequencyEntry, flag=wx.ALIGN_CENTER_VERTICAL
+            self._recurrence_frequency_entry, flag=wx.ALIGN_CENTER_VERTICAL
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
-            self._recurrenceStaticText, flag=wx.ALIGN_CENTER_VERTICAL
+            self._recurrence_static_text, flag=wx.ALIGN_CENTER_VERTICAL
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
-            self._recurrenceSameWeekdayCheckBox,
+            self._recurrence_same_weekday_check_box,
             proportion=1,
             flag=wx.EXPAND,
         )
         recurrence_frequency_panel.SetSizerAndFit(panel_sizer)
-        self._recurrenceSizer = panel_sizer
+        self._recurrence_sizer = panel_sizer
 
         # Weekday selector panel for weekly recurrence
         weekday_panel = wx.Panel(self)
@@ -666,18 +671,19 @@ class RecurrenceEntry(wx.Panel):
             _("Sat"),
             _("Sun"),
         ]
-        self._weekdayCheckBoxes = []
+        self._weekday_check_boxes = []
         for i, day_name in enumerate(weekday_names):
             cb = wx.CheckBox(weekday_panel, label=day_name)
-            cb.Bind(wx.EVT_CHECKBOX, self.onRecurrenceEdited)
-            self._weekdayCheckBoxes.append(cb)
+            cb.Bind(wx.EVT_CHECKBOX, self.on_recurrence_edited)
+            self._weekday_check_boxes.append(cb)
             weekday_panel_sizer.Add(cb, flag=wx.ALIGN_CENTER_VERTICAL)
             if i < len(weekday_names) - 1:
                 weekday_panel_sizer.Add((6, -1))
         weekday_panel.SetSizerAndFit(weekday_panel_sizer)
-        self._weekdayPanel = weekday_panel
+        self._weekday_panel = weekday_panel
 
-        # schedulePanel created before maxPanel for correct tab order (top-to-bottom)
+        # schedulePanel created before maxPanel for correct tab order
+        # (top-to-bottom)
         schedule_panel = wx.Panel(self)
         panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
         label = wx.StaticText(
@@ -685,48 +691,48 @@ class RecurrenceEntry(wx.Panel):
         )
         panel_sizer.Add(label, flag=wx.ALIGN_CENTER_VERTICAL)
         panel_sizer.Add((3, -1))
-        self._scheduleChoice = wx.Choice(
+        self._schedule_choice = wx.Choice(
             schedule_panel,
             choices=[
                 _("previous planned start and/or due date"),
                 _("last completion date"),
             ],
         )
-        self._scheduleChoice.Bind(wx.EVT_CHOICE, self.onRecurrenceEdited)
-        if operating_system.isMac():
-            # On Mac OS X, the wx.Choice gets too little vertical space by
-            # default
-            size = self._scheduleChoice.GetSize()
-            self._scheduleChoice.SetMinSize((size[0], size[1] + 1))
-        panel_sizer.Add(self._scheduleChoice, flag=wx.ALIGN_CENTER_VERTICAL)
+        self._schedule_choice.Bind(wx.EVT_CHOICE, self.on_recurrence_edited)
+        if operating_system.is_mac():
+            # On Mac OS X, the wx.Choice gets too little vertical space
+            # by default
+            size = self._schedule_choice.GetSize()
+            self._schedule_choice.SetMinSize((size[0], size[1] + 1))
+        panel_sizer.Add(self._schedule_choice, flag=wx.ALIGN_CENTER_VERTICAL)
         schedule_panel.SetSizerAndFit(panel_sizer)
 
         max_panel = wx.Panel(self)
         panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
-        self._maxRecurrenceCheckBox = wx.CheckBox(max_panel)
-        self._maxRecurrenceCheckBox.Bind(
-            wx.EVT_CHECKBOX, self.onMaxRecurrenceChecked
+        self._max_recurrence_check_box = wx.CheckBox(max_panel)
+        self._max_recurrence_check_box.Bind(
+            wx.EVT_CHECKBOX, self.on_max_recurrence_checked
         )
-        self._maxRecurrenceCountEntry = widgets.SpinCtrl(
+        self._max_recurrence_count_entry = widgets.SpinCtrl(
             max_panel, size=(120, -1), value=1, min=1
         )
-        self._maxRecurrenceCountEntry.Bind(
-            wx.EVT_SPINCTRL, self.onRecurrenceEdited
+        self._max_recurrence_count_entry.Bind(
+            wx.EVT_SPINCTRL, self.on_recurrence_edited
         )
         panel_sizer.Add(
-            self._maxRecurrenceCheckBox, flag=wx.ALIGN_CENTER_VERTICAL
+            self._max_recurrence_check_box, flag=wx.ALIGN_CENTER_VERTICAL
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
             wx.StaticText(max_panel, label=_("Stop after")),
             flag=wx.ALIGN_CENTER_VERTICAL,
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
-            self._maxRecurrenceCountEntry, flag=wx.ALIGN_CENTER_VERTICAL
+            self._max_recurrence_count_entry, flag=wx.ALIGN_CENTER_VERTICAL
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
             wx.StaticText(max_panel, label=_("recurrences")),
             flag=wx.ALIGN_CENTER_VERTICAL,
@@ -737,55 +743,59 @@ class RecurrenceEntry(wx.Panel):
         stop_panel = wx.Panel(self)
         panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
-        # value=None means unchecked (no stop date); when user checks it, defaults to "now"
-        self._recurrenceStopDateTimeCombo = widgets.DateTimeComboCtrl(
+        # value=None means unchecked (no stop date); when user checks
+        # it, defaults to "now"
+        self._recurrence_stop_date_time_combo = widgets.DateTimeComboCtrl(
             stop_panel,
             value=None,  # unchecked by default
             hour_choices=get_suggested_hour_choices,
             minute_choices=get_suggested_minute_choices,
         )
-        # Bind value change — fires on checkbox toggle AND date/time edits
-        self._recurrenceStopDateTimeCombo.Bind(
-            widgets.EVT_VALUE_CHANGED, self.onRecurrenceEdited
+        # Bind value change - fires on checkbox toggle AND date/time
+        # edits
+        self._recurrence_stop_date_time_combo.Bind(
+            widgets.EVT_VALUE_CHANGED, self.on_recurrence_edited
         )
         panel_sizer.Add(
-            self._recurrenceStopDateTimeCombo.GetCheckBox(),
+            self._recurrence_stop_date_time_combo.get_check_box(),
             flag=wx.ALIGN_CENTER_VERTICAL,
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
             wx.StaticText(stop_panel, label=_("Stop after")),
             flag=wx.ALIGN_CENTER_VERTICAL,
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
-            self._recurrenceStopDateTimeCombo.GetDateCtrl(),
+            self._recurrence_stop_date_time_combo.get_date_ctrl(),
             flag=wx.ALIGN_CENTER_VERTICAL,
         )
-        panel_sizer.Add(self.horizontalSpace)
+        panel_sizer.Add(self.horizontal_space)
         panel_sizer.Add(
-            self._recurrenceStopDateTimeCombo.GetTimeCtrl(),
+            self._recurrence_stop_date_time_combo.get_time_ctrl(),
             flag=wx.ALIGN_CENTER_VERTICAL,
         )
         stop_panel.SetSizerAndFit(panel_sizer)
 
         # Store sub-panels for external layout (DatesPage places them as
-        # separate grid rows so they get the same spacing as other entries).
-        self._subPanels = [
+        # separate grid rows so they get the same spacing as other
+        # entries).
+        self._sub_panels = [
             recurrence_frequency_panel,
-            self._weekdayPanel,
+            self._weekday_panel,
             schedule_panel,
             max_panel,
             stop_panel,
         ]
-        self.Hide()  # RecurrenceEntry itself is invisible; sub-panels are reparented
+        # RecurrenceEntry itself is invisible; sub-panels are reparented
+        self.Hide()
         self.SetValue(recurrence)
 
-    def getSubPanels(self):
+    def get_sub_panels(self):
         """Return the list of sub-panels for external layout."""
-        return list(self._subPanels)
+        return list(self._sub_panels)
 
-    def updateRecurrenceLabel(self):
+    def update_recurrence_label(self):
         recurrence_dict = {
             0: _("period,"),
             1: _("day(s),"),
@@ -794,40 +804,41 @@ class RecurrenceEntry(wx.Panel):
             4: _("year(s),"),
         }
         recurrence_label = recurrence_dict[
-            self._recurrencePeriodEntry.Selection
+            self._recurrence_period_entry.Selection
         ]
-        self._recurrenceStaticText.SetLabel(recurrence_label)
-        self._recurrenceSameWeekdayCheckBox.Enable(
-            self._recurrencePeriodEntry.Selection in (3, 4)
+        self._recurrence_static_text.SetLabel(recurrence_label)
+        self._recurrence_same_weekday_check_box.Enable(
+            self._recurrence_period_entry.Selection in (3, 4)
         )
-        # Enable weekday checkboxes only when weekly is selected (index 2)
-        weekly_selected = self._recurrencePeriodEntry.Selection == 2
-        for cb in self._weekdayCheckBoxes:
+        # Enable weekday checkboxes only when weekly is selected (index
+        # 2)
+        weekly_selected = self._recurrence_period_entry.Selection == 2
+        for cb in self._weekday_check_boxes:
             cb.Enable(weekly_selected)
-        self._recurrenceSizer.Layout()
+        self._recurrence_sizer.Layout()
 
-    def onRecurrencePeriodEdited(self, event):
+    def on_recurrence_period_edited(self, event):
         recurrence_on = event.String != _("None")
-        self._maxRecurrenceCheckBox.Enable(recurrence_on)
+        self._max_recurrence_check_box.Enable(recurrence_on)
         if recurrence_on:
-            self._recurrenceStopDateTimeCombo.SetEditable()
+            self._recurrence_stop_date_time_combo.SetEditable()
         else:
-            self._recurrenceStopDateTimeCombo.DeactivateValue()
-            self._recurrenceStopDateTimeCombo.SetReadOnly()
-        self._recurrenceFrequencyEntry.Enable(recurrence_on)
-        self._scheduleChoice.Enable(recurrence_on)
-        self._maxRecurrenceCountEntry.Enable(
-            recurrence_on and self._maxRecurrenceCheckBox.IsChecked()
+            self._recurrence_stop_date_time_combo.deactivate_value()
+            self._recurrence_stop_date_time_combo.SetReadOnly()
+        self._recurrence_frequency_entry.Enable(recurrence_on)
+        self._schedule_choice.Enable(recurrence_on)
+        self._max_recurrence_count_entry.Enable(
+            recurrence_on and self._max_recurrence_check_box.IsChecked()
         )
-        self.updateRecurrenceLabel()
-        self.onRecurrenceEdited()
+        self.update_recurrence_label()
+        self.on_recurrence_edited()
 
-    def onMaxRecurrenceChecked(self, event):
+    def on_max_recurrence_checked(self, event):
         max_recurrence_on = event.IsChecked()
-        self._maxRecurrenceCountEntry.Enable(max_recurrence_on)
-        self.onRecurrenceEdited()
+        self._max_recurrence_count_entry.Enable(max_recurrence_on)
+        self.on_recurrence_edited()
 
-    def onRecurrenceEdited(self, event=None):  # pylint: disable=W0613
+    def on_recurrence_edited(self, event=None):
         wx.PostEvent(self, RecurrenceEntryEvent())
 
     def SetValue(self, recurrence):
@@ -837,39 +848,39 @@ class RecurrenceEntry(wx.Panel):
         index = {"": 0, "daily": 1, "weekly": 2, "monthly": 3, "yearly": 4}[
             recurrence.unit
         ]
-        self._recurrencePeriodEntry.Selection = index
-        self._maxRecurrenceCheckBox.Enable(bool(recurrence))
-        self._maxRecurrenceCheckBox.SetValue(recurrence.max > 0)
-        self._maxRecurrenceCountEntry.Enable(recurrence.max > 0)
+        self._recurrence_period_entry.Selection = index
+        self._max_recurrence_check_box.Enable(bool(recurrence))
+        self._max_recurrence_check_box.SetValue(recurrence.max > 0)
+        self._max_recurrence_count_entry.Enable(recurrence.max > 0)
         if recurrence.max > 0:
-            self._maxRecurrenceCountEntry.Value = recurrence.max
-        self._recurrenceFrequencyEntry.Enable(bool(recurrence))
-        self._recurrenceFrequencyEntry.Value = recurrence.amount
-        self._recurrenceSameWeekdayCheckBox.Value = (
-            recurrence.sameWeekday
+            self._max_recurrence_count_entry.Value = recurrence.max
+        self._recurrence_frequency_entry.Enable(bool(recurrence))
+        self._recurrence_frequency_entry.Value = recurrence.amount
+        self._recurrence_same_weekday_check_box.Value = (
+            recurrence.same_weekday
             if recurrence.unit in ("monthly", "yearly")
             else False
         )
         # Set weekday checkboxes
-        for i, cb in enumerate(self._weekdayCheckBoxes):
+        for i, cb in enumerate(self._weekday_check_boxes):
             cb.SetValue(i in recurrence.weekdays)
-        self._scheduleChoice.Selection = (
-            1 if recurrence.recurBasedOnCompletion else 0
+        self._schedule_choice.Selection = (
+            1 if recurrence.recur_based_on_completion else 0
         )
-        self._scheduleChoice.Enable(bool(recurrence))
+        self._schedule_choice.Enable(bool(recurrence))
         if bool(recurrence):
-            self._recurrenceStopDateTimeCombo.SetEditable()
+            self._recurrence_stop_date_time_combo.SetEditable()
             has_stop_datetime = recurrence.stop_datetime != date.DateTime()
             if has_stop_datetime:
-                self._recurrenceStopDateTimeCombo.SetValue(
+                self._recurrence_stop_date_time_combo.SetValue(
                     recurrence.stop_datetime
                 )
             else:
-                self._recurrenceStopDateTimeCombo.DeactivateValue()
+                self._recurrence_stop_date_time_combo.deactivate_value()
         else:
-            self._recurrenceStopDateTimeCombo.DeactivateValue()
-            self._recurrenceStopDateTimeCombo.SetReadOnly()
-        self.updateRecurrenceLabel()
+            self._recurrence_stop_date_time_combo.deactivate_value()
+            self._recurrence_stop_date_time_combo.SetReadOnly()
+        self.update_recurrence_label()
 
     def GetValue(self):
         recurrence_dict = {
@@ -880,20 +891,26 @@ class RecurrenceEntry(wx.Panel):
             4: "yearly",
         }
         kwargs = dict(
-            unit=recurrence_dict[self._recurrencePeriodEntry.Selection],
+            unit=recurrence_dict[self._recurrence_period_entry.Selection],
             count=self._count,
         )
-        if self._maxRecurrenceCheckBox.IsChecked():
-            kwargs["maximum"] = self._maxRecurrenceCountEntry.Value
-        kwargs["amount"] = self._recurrenceFrequencyEntry.Value
-        kwargs["sameWeekday"] = self._recurrenceSameWeekdayCheckBox.IsChecked()
-        kwargs["recurBasedOnCompletion"] = bool(self._scheduleChoice.Selection)
-        if self._recurrenceStopDateTimeCombo.IsActive():
+        if self._max_recurrence_check_box.IsChecked():
+            kwargs["maximum"] = self._max_recurrence_count_entry.Value
+        kwargs["amount"] = self._recurrence_frequency_entry.Value
+        kwargs["same_weekday"] = (
+            self._recurrence_same_weekday_check_box.IsChecked()
+        )
+        kwargs["recur_based_on_completion"] = bool(
+            self._schedule_choice.Selection
+        )
+        if self._recurrence_stop_date_time_combo.IsActive():
             kwargs["stop_datetime"] = (
-                self._recurrenceStopDateTimeCombo.GetValue()
+                self._recurrence_stop_date_time_combo.GetValue()
             )
         # Get selected weekdays (0-6 for Mon-Sun)
         kwargs["weekdays"] = [
-            i for i, cb in enumerate(self._weekdayCheckBoxes) if cb.IsChecked()
+            i
+            for i, cb in enumerate(self._weekday_check_boxes)
+            if cb.IsChecked()
         ]
-        return date.Recurrence(**kwargs)  # pylint: disable=W0142
+        return date.Recurrence(**kwargs)

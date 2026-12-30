@@ -22,14 +22,13 @@ import weakref
 
 
 class NumberedInstances(type):
-    """A metaclass that numbers class instances. Use by defining the metaclass
-    of a class NumberedInstances, e.g.:
-    class Numbered:
-        __metaclass__ = NumberedInstances
-    Each instance of class Numbered will have an attribute instanceNumber
-    that is unique.
+    """A metaclass that numbers class instances. Use by defining the
+    metaclass of a class NumberedInstances, e.g.:
+    class Numbered(metaclass=NumberedInstances): ...
+    Each instance of class Numbered will have an attribute
+    instance_number that is unique.
 
-    Callers may pass an explicit instanceNumber to reuse a specific
+    Callers may pass an explicit instance_number to reuse a specific
     number instead of the lowest unused one. Restoring a saved layout
     needs that: the numbers it has to reproduce may contain a gap, which
     lowest_unused_number would fill in and thereby rename the pane."""
@@ -39,11 +38,11 @@ class NumberedInstances(type):
     def __call__(cls, *args, **kwargs):
         if cls not in NumberedInstances.count:
             NumberedInstances.count[cls] = weakref.WeakKeyDictionary()
-        instance_number = kwargs.get("instanceNumber")
+        instance_number = kwargs.get("instance_number")
         if instance_number is None:
             instance_number = NumberedInstances.lowest_unused_number(cls)
-        kwargs["instanceNumber"] = instance_number
-        instance = super(NumberedInstances, cls).__call__(*args, **kwargs)
+        kwargs["instance_number"] = instance_number
+        instance = super().__call__(*args, **kwargs)
         NumberedInstances.count[cls][instance] = instance_number
         return instance
 

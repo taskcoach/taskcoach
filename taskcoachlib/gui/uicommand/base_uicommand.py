@@ -31,7 +31,7 @@ from taskcoachlib.meta.debug import log_step
     etc.).
     See the Taskmaster pattern described here:
     http://www.objectmentor.com/resources/articles/taskmast.pdf
-"""  # pylint: disable=W0105
+"""
 
 
 # A window a command opened opens again at most once a second
@@ -55,7 +55,7 @@ def platform_menu_text(menu_text):
     (src/osx/cocoa/window.mm), so Return ran Edit... The lists take
     Return and F2 themselves (docs/MENUS.md)."""
     label, tab, shortcut = menu_text.partition("\t")
-    if tab and operating_system.isMac() and not _MODIFIER.search(shortcut):
+    if tab and operating_system.is_mac() and not _MODIFIER.search(shortcut):
         return label
     return menu_text
 
@@ -127,7 +127,7 @@ class UICommand(patterns.Observer):
         icon_id2=None,
         *args,
         **kwargs
-    ):  # pylint: disable=W0622
+    ):
         super().__init__()
         menu_text = platform_menu_text(menu_text or "<%s>" % _("None"))
         self.menu_text = menu_text if "&" in menu_text else "&" + menu_text
@@ -135,12 +135,12 @@ class UICommand(patterns.Observer):
         self.icon_id = icon_id
         self.icon_id2 = icon_id2
         self.kind = kind
-        if id in _APPLICATION_MENU_IDS and operating_system.isMac():
+        if id in _APPLICATION_MENU_IDS and operating_system.is_mac():
             self.id = id
         else:
             self.id = IdProvider.get()
         self.toolbar = None
-        self.menu_items = []  # uiCommands can be used in multiple menu's
+        self.menu_items = []  # ui_commands can be used in multiple menu's
 
     def __del__(self):
         IdProvider.put(self.id)
@@ -171,7 +171,7 @@ class UICommand(patterns.Observer):
                 if key == "Ctrl":
                     flags |= (
                         wx.ACCEL_CMD
-                        if operating_system.isMac()
+                        if operating_system.is_mac()
                         else wx.ACCEL_CTRL
                     )
                 elif key in ["Shift", "Alt"]:
@@ -225,7 +225,7 @@ class UICommand(patterns.Observer):
         if (
             self.icon_id2
             and self.kind == wx.ITEM_CHECK
-            and not operating_system.isGTK()
+            and not operating_system.is_gtk()
         ):
             bitmap1 = icon_catalog.get_bitmap(self.icon_id, LIST_ICON_SIZE)
             bitmap2 = icon_catalog.get_bitmap(self.icon_id2, LIST_ICON_SIZE)
@@ -310,9 +310,9 @@ class UICommand(patterns.Observer):
         return self.on_command_activate(*args, **kwargs)
 
     def do_command(self, event):
-        raise NotImplementedError  # pragma: no cover
+        raise NotImplementedError
 
-    def enabled(self, event):  # pylint: disable=W0613
+    def enabled(self, event):
         """Can be overridden in a subclass."""
         return True
 

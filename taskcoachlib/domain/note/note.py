@@ -23,11 +23,12 @@ from taskcoachlib.domain import attachment
 class Note(
     attachment.AttachmentOwner, categorizable.CategorizableCompositeObject
 ):
-    """This class represents notes. Notes consist of a subject, description,
-    and attachments. In addition, a note may be assigned to categories.
+    """This class represents notes. Notes consist of a subject,
+    description, and attachments. In addition, a note may be assigned to
+    categories.
 
-    Appearance (derived and effective values) is handled by the base class
-    and the master loop. No explicit calls needed.
+    Appearance (derived and effective values) is handled by the base
+    class and the master loop. No explicit calls needed.
     """
 
     def __init__(self, *args, **kwargs):

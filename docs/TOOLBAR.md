@@ -39,9 +39,11 @@ on top:
 
 Separators, spacers, labels and submenus are `UICommand` subclasses
 (`Separator`, `Spacer`, `DisabledLabel`, `SubMenu`), each adding itself
-through `append_to_toolbar()` and `add_to_menu()`. The old sentinel
-values (`None`, a number, a string, a tuple) are still turned into
-them by `_coerce_ui_command()` (`gui/uicommand/uicommandcontainer.py`).
+through `append_to_toolbar()` and `add_to_menu()`. A list of commands
+holds nothing else: a `None` for a separator fails at once. A list a
+viewer keeps (the Sort menu's) keeps its separators with it, as the
+View menu refills a submenu only when its commands changed, compared
+by identity.
 
 ---
 
@@ -122,7 +124,7 @@ in this dialog.
 
 - Toolbar classes: `taskcoachlib/gui/toolbar.py`
 - Customization dialog: `taskcoachlib/gui/dialog/toolbar.py`
-- Sentinel subclasses (`Separator`, `Spacer`, `DisabledLabel`, `SubMenu`): `taskcoachlib/gui/uicommand/uicommand.py`
+- Commands that are no action (`Separator`, `Spacer`, `DisabledLabel`, `SubMenu`): `taskcoachlib/gui/uicommand/uicommand.py`
 - UICommand container mixin: `taskcoachlib/gui/uicommand/uicommandcontainer.py`
 - Toolbar size menu: `taskcoachlib/gui/menu.py` (`ToolBarMenu`)
 - Toolbar size constants: `taskcoachlib/config/defaults.py`

@@ -126,7 +126,7 @@ there only `public.url` and files can match.
 ### By Program and System
 
 Researched 2026-09-30 from the programs' sources; each row is a test
-in `MailDropTest`.
+in `test_mail_drop.py`.
 
 | Program | System | What arrives | Result |
 |---|---|---|---|
@@ -168,9 +168,9 @@ github.com/yasoonOfficial/outlook-dndprotocol.
 
 ### Testing
 
-- `tests/unittests/widgetTests/MailDropTest.py`: each program and
+- `tests/unittests/widgettests/test_mail_drop.py`: each program and
   system of the table, the data wx hands over.
-- `tests/unittests/MailerTest.py`: reading mails (encoded headers,
+- `tests/unittests/test_mailer.py`: reading mails (encoded headers,
   UTF-8 or Latin-1 in headers, mbox files).
 - `tools/fake_mail_drag.py`: a window that drags as each program does,
   with the files where the program writes them, into the running

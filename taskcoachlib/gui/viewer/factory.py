@@ -48,8 +48,8 @@ def viewer_types():
     return tuple(types)
 
 
-class addViewers(object):  # pylint: disable=C0103, R0903
-    """addViewers is a class masquerading as a method. It's a class because
+class AddViewers:
+    """AddViewers is a class used as a function. It's a class because
     that makes it easier to split the work over different methods that
     use the same instance variables."""
 
@@ -57,7 +57,10 @@ class addViewers(object):  # pylint: disable=C0103, R0903
 
     def __init__(self, viewer_container, task_file):
         self.__viewer_container = viewer_container
-        self.__viewer_init_args = (viewer_container.containerWidget, task_file)
+        self.__viewer_init_args = (
+            viewer_container.container_widget,
+            task_file,
+        )
         self.__add_all_viewers()
 
     def __add_all_viewers(self):
@@ -79,19 +82,20 @@ class addViewers(object):  # pylint: disable=C0103, R0903
         self.__add_viewers(note.NoteViewer)
 
     def __add_viewers(self, viewer_class):
-        """Open viewers of the specified viewer class as saved previously in
-        the settings."""
+        """Open viewers of the specified viewer class as saved
+        previously in the settings."""
         for instance_number in self._instance_numbers_to_add(viewer_class):
             kwargs = self._viewer_kwargs(viewer_class)
             if instance_number is not None:
-                kwargs["instanceNumber"] = instance_number
+                kwargs["instance_number"] = instance_number
             viewer_instance = viewer_class(*self.__viewer_init_args, **kwargs)
             self.__viewer_container.add_viewer(
                 viewer_instance, floating=self.floating
             )
 
     def _instance_numbers_to_add(self, viewer_class):
-        """Return the instance numbers to recreate for this viewer class.
+        """Return the instance numbers to recreate for this viewer
+        class.
 
         The pane names in the saved perspective embed these numbers, and
         closing any viewer other than the highest-numbered one leaves a
@@ -125,23 +129,23 @@ class addViewers(object):  # pylint: disable=C0103, R0903
         return list(range(self._number_of_viewers_to_add(viewer_class)))
 
     def _number_of_viewers_to_add(self, viewer_class):
-        """Return the number of viewers of the specified viewer class the
-        user has opened previously."""
+        """Return the number of viewers of the specified viewer class
+        the user has opened previously."""
         return settings.get("view", viewer_class.__name__.lower() + "count")
 
-    def _viewer_kwargs(self, viewer_class):  # pylint: disable=R0201
+    def _viewer_kwargs(self, viewer_class):
         """Return the keyword arguments to be passed to the viewer
         initializer."""
         return (
-            dict(viewerContainer=self.__viewer_container)
+            dict(viewer_container=self.__viewer_container)
             if issubclass(viewer_class, effort.EffortViewerForSelectedTasks)
             else dict()
         )
 
 
-class addOneViewer(addViewers):  # pylint: disable=C0103, R0903
-    """addOneViewer is a class masquerading as a method to add one viewer
-    of a specified viewer class."""
+class AddOneViewer(AddViewers):
+    """AddOneViewer is a class used as a function to add one viewer of
+    a specified viewer class."""
 
     floating = True  # Start viewer floating? Yes when opening a new viewer
 
@@ -151,8 +155,9 @@ class addOneViewer(addViewers):  # pylint: disable=C0103, R0903
         super().__init__(viewer_container, task_file)
 
     def _instance_numbers_to_add(self, viewer_class):
-        # A brand new viewer, not a restored one: None lets the metaclass
-        # pick the lowest free number rather than reusing a saved one.
+        # A brand new viewer, not a restored one: None lets the
+        # metaclass pick the lowest free number rather than reusing a
+        # saved one.
         return [None] if viewer_class == self.__viewer_class else []
 
     def _viewer_kwargs(self, viewer_class):

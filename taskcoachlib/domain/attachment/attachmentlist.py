@@ -21,7 +21,7 @@ from taskcoachlib.i18n import _
 
 
 class AttachmentList(ObservableList):
-    newItemMenuText = _("New attachment...")
-    newItemHelpText = _("Insert a new attachment")
-    openItemMenuText = _("Open attachment")
-    openItemHelpText = _("Open the selected attachments")
+    new_item_menu_text = _("New attachment...")
+    new_item_help_text = _("Insert a new attachment")
+    open_item_menu_text = _("Open attachment")
+    open_item_help_text = _("Open the selected attachments")

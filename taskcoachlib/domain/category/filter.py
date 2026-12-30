@@ -26,37 +26,38 @@ class CategoryFilter(base.Filter):
     def __init__(self, *args, **kwargs):
         self.__categories = kwargs.pop("categories")
         for event_type in (
-            self.__categories.addItemEventType(),
-            self.__categories.removeItemEventType(),
+            self.__categories.add_item_event_type(),
+            self.__categories.remove_item_event_type(),
         ):
-            patterns.Publisher().registerObserver(
-                self.onCategoryChanged,
-                eventType=event_type,
-                eventSource=self.__categories,
+            patterns.Publisher().register_observer(
+                self.on_category_changed,
+                event_type=event_type,
+                event_source=self.__categories,
             )
         for event_type in (
             Category.member_added_event_type(),
             Category.member_removed_event_type(),
         ):
-            patterns.Publisher().registerObserver(
-                self.on_membership_changed, eventType=event_type
+            patterns.Publisher().register_observer(
+                self.on_membership_changed, event_type=event_type
             )
-        patterns.Publisher().registerObserver(
-            self.onCategoryChanged, eventType=Category.filterChangedEventType()
+        patterns.Publisher().register_observer(
+            self.on_category_changed,
+            event_type=Category.filter_changed_event_type(),
         )
-        patterns.Publisher().registerObserver(
-            self.onFilterMatchingChanged,
-            eventType="view.categoryfiltermatchall",
+        patterns.Publisher().register_observer(
+            self.on_filter_matching_changed,
+            event_type="view.categoryfiltermatchall",
         )
         super().__init__(*args, **kwargs)
 
     def detach(self):
         super().detach()
-        self.removeObserver(self.onCategoryChanged)
-        self.removeObserver(self.on_membership_changed)
+        self.remove_observer(self.on_category_changed)
+        self.remove_observer(self.on_membership_changed)
 
     def filter_items(self, categorizables):
-        filtered_categories = self.__categories.filteredCategories()
+        filtered_categories = self.__categories.filtered_categories()
         if not filtered_categories:
             return categorizables
 
@@ -64,29 +65,29 @@ class CategoryFilter(base.Filter):
             filtered_categorizables = set(categorizables)
             for category in filtered_categories:
                 filtered_categorizables &= (
-                    self.__categorizablesBelongingToCategory(category)
+                    self.__categorizables_belonging_to_category(category)
                 )
         else:
             filtered_categorizables = set()
             for category in filtered_categories:
                 filtered_categorizables |= (
-                    self.__categorizablesBelongingToCategory(category)
+                    self.__categorizables_belonging_to_category(category)
                 )
 
         filtered_categorizables &= self.observable()
         return filtered_categorizables
 
     @staticmethod
-    def __categorizablesBelongingToCategory(category):
+    def __categorizables_belonging_to_category(category):
         categorizables = category.members(recursive=True)
         for categorizable in categorizables.copy():
             categorizables |= set(categorizable.children(recursive=True))
         return categorizables
 
-    def onFilterMatchingChanged(self, event):  # pylint: disable=W0613
+    def on_filter_matching_changed(self, event):
         self.reset()
 
-    def onCategoryChanged(self, event):  # pylint: disable=W0613
+    def on_category_changed(self, event):
         self.reset()
 
     def on_membership_changed(self, event):
@@ -94,7 +95,8 @@ class CategoryFilter(base.Filter):
         # it is under, is filtered
         for category in event.sources():
             if any(
-                each.isFiltered() for each in [category] + category.ancestors()
+                each.is_filtered()
+                for each in [category] + category.ancestors()
             ):
                 self.reset()
                 return

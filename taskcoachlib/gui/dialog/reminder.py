@@ -69,34 +69,35 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
         # Self-heal: whatever changes the task, the file or its
         # reminder, the window checks it is still due
         # (docs/UNDO_REDO.md, Windows)
-        self.registerObserver(
+        self.register_observer(
             self.on_reminder_may_be_gone,
-            eventType=self.task_list.removeItemEventType(),
-            eventSource=self.task_list,
+            event_type=self.task_list.remove_item_event_type(),
+            event_source=self.task_list,
         )
         for event_type in (
-            task.completionDateTimeChangedEventType(),
-            task.reminderChangedEventType(),
+            task.completion_date_time_changed_event_type(),
+            task.reminder_changed_event_type(),
         ):
-            self.registerObserver(
+            self.register_observer(
                 self.on_reminder_may_be_gone,
-                eventType=event_type,
-                eventSource=task,
+                event_type=event_type,
+                event_source=task,
             )
-        self.registerObserver(
-            self.on_reminder_may_be_gone, eventType="commandhistory.changed"
+        self.register_observer(
+            self.on_reminder_may_be_gone, event_type="commandhistory.changed"
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_tracking_changed,
-            eventType=task.trackingChangedEventType(),
-            eventSource=task,
+            event_type=task.tracking_changed_event_type(),
+            event_source=task,
         )
         self.open_task_after_close = self.ignore_snooze_option = False
 
         # Main sizer
         main_sizer = wx.BoxSizer(wx.VERTICAL)
 
-        # Grid for form layout - all controls directly on dialog for proper tabbing
+        # Grid for form layout - all controls directly on dialog for
+        # proper tabbing
         grid = wx.FlexGridSizer(cols=2, vgap=8, hgap=8)
         grid.AddGrowableCol(1, 1)
 
@@ -129,7 +130,7 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
             flag=wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_RIGHT,
         )
         grid.Add(
-            wx.StaticText(self, label=render.dateTime(self.task.reminder())),
+            wx.StaticText(self, label=render.date_time(self.task.reminder())),
             flag=wx.ALIGN_CENTER_VERTICAL,
         )
 
@@ -142,7 +143,7 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
         snooze_times = [0] + settings.view.snoozetimes
         default_snooze_time = settings.view.defaultsnoozetime
         selection_index = 1
-        for minutes, label in date.snoozeChoices:
+        for minutes, label in date.snooze_choices:
             if minutes in snooze_times:
                 self.snooze_options.Append(
                     label, date.TimeDelta(minutes=minutes)
@@ -231,7 +232,8 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
             return
         self._is_frozen = False
         self.Enable()
-        # Do NOT set focus on any control - let focus remain on background
+        # Do NOT set focus on any control - let focus remain on
+        # background
         # This prevents accidental actions from keyboard input
 
     def on_open_task(self, event):
@@ -239,7 +241,7 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
         self.Close()
 
     def on_start_or_stop_tracking(self, event):
-        if self.task.isBeingTracked():
+        if self.task.is_being_tracked():
             # This task's only: others may be tracked too
             command.StopEffortCommand(
                 self.effort_list, self.task.active_efforts()
@@ -248,13 +250,13 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
             command.StartEffortCommand(self.task_list, [self.task]).do()
         self.set_tracking_icon()
 
-    def on_tracking_changed(self, event):  # pylint: disable=W0613
+    def on_tracking_changed(self, event):
         self.set_tracking_icon()
 
     def set_tracking_icon(self):
         icon_id = (
             "taskcoach_actions_clock_stop_icon"
-            if self.task.isBeingTracked()
+            if self.task.is_being_tracked()
             else "nuvola_apps_clock"
         )
         self.tracking_button.SetBitmapLabel(
@@ -266,7 +268,7 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
         self.Close()
         command.MarkCompletedCommand(self.task_list, [self.task]).do()
 
-    def on_reminder_may_be_gone(self, event):  # pylint: disable=W0613
+    def on_reminder_may_be_gone(self, event):
         patterns.later.soon(self, self.__close_unless_due)
 
     def is_due(self):
@@ -288,14 +290,15 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
         self.Close()
 
     def on_close(self, event):
-        # Block closing during freeze period to prevent accidental dismissal
+        # Block closing during freeze period to prevent accidental
+        # dismissal
         if self._is_frozen:
             event.Veto()
             return
 
         # Stop listening, to prevent callbacks on the destroyed dialog
-        self.removeObserver(self.on_reminder_may_be_gone)
-        self.removeObserver(self.on_tracking_changed)
+        self.remove_observer(self.on_reminder_may_be_gone)
+        self.remove_observer(self.on_tracking_changed)
 
         event.Skip()
         # Safety check - verify controls exist before accessing
@@ -303,7 +306,7 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
             not hasattr(self, "replace_default_snooze_time")
             or self.replace_default_snooze_time is None
         ):
-            self.removeInstance()
+            self.remove_instance()
             return
         replace_default_snooze_time = (
             self.replace_default_snooze_time.GetValue()
@@ -313,7 +316,7 @@ class ReminderDialog(patterns.Observer, wx.Dialog):
             minutes = self.snooze_options.GetClientData(selection).minutes()
             settings.view.defaultsnoozetime = int(minutes)
         settings.view.replacedefaultsnoozetime = replace_default_snooze_time
-        self.removeInstance()
+        self.remove_instance()
 
     def on_ok(self, event):
         event.Skip()

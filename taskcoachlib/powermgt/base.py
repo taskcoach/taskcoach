@@ -17,10 +17,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 
-class PowerStateMixinBase(object):
+class PowerStateMixinBase:
     """
     This is  a mixin intended to  be used on  a wx.Frame/wx.Window. It
-    calls  the OnPowerState  method  when the  computer's power  state
+    calls  the on_power_state  method  when the  computer's power  state
     changes.
 
     @cvar POWEROFF: The system is going off
@@ -30,8 +30,5 @@ class PowerStateMixinBase(object):
     POWEROFF = 1
     POWERON = 2
 
-    def OnPowerState(self, type_):
-        pass
-
-    def OnQuit(self):
+    def on_power_state(self, type_):
         pass

@@ -54,7 +54,7 @@ class BalloonTip(wx.Frame):
         self._target = target
         self._get_rect = get_rect
         self._interior = wx.Panel(self)
-        self._interior.Bind(wx.EVT_LEFT_DOWN, self.DoClose)
+        self._interior.Bind(wx.EVT_LEFT_DOWN, self.do_close)
         self._interior.SetBackgroundColour(wheat)
         vsizer = wx.BoxSizer(wx.VERTICAL)
         hsizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -68,13 +68,13 @@ class BalloonTip(wx.Frame):
         if title is not None:
             title_ctrl = wx.StaticText(self._interior, wx.ID_ANY, title)
             hsizer.Add(title_ctrl, 1, wx.ALL | wx.ALIGN_CENTRE, 3)
-            title_ctrl.Bind(wx.EVT_LEFT_DOWN, self.DoClose)
+            title_ctrl.Bind(wx.EVT_LEFT_DOWN, self.do_close)
         vsizer.Add(hsizer, 0, wx.EXPAND)
         if message is not None:
             msg = wx.StaticText(self._interior, wx.ID_ANY, message)
             msg.Wrap(self.MAXWIDTH)
             vsizer.Add(msg, 1, wx.EXPAND | wx.ALL, 3)
-            msg.Bind(wx.EVT_LEFT_DOWN, self.DoClose)
+            msg.Bind(wx.EVT_LEFT_DOWN, self.do_close)
 
         self._interior.SetSizer(vsizer)
         self._interior.Fit()
@@ -104,29 +104,33 @@ class BalloonTip(wx.Frame):
         self.Position()
         self.Show()
 
-        wx.GetTopLevelParent(target).Bind(wx.EVT_SIZE, self._OnDim)
-        wx.GetTopLevelParent(target).Bind(wx.EVT_MOVE, self._OnDim)
+        wx.GetTopLevelParent(target).Bind(wx.EVT_SIZE, self._on_dim)
+        wx.GetTopLevelParent(target).Bind(wx.EVT_MOVE, self._on_dim)
 
-    def _Unbind(self):
+    def _unbind(self):
         wx.GetTopLevelParent(self._target).Unbind(wx.EVT_SIZE)
         wx.GetTopLevelParent(self._target).Unbind(wx.EVT_MOVE)
 
-    def _OnDim(self, event):
-        patterns.later.soon(self, self.__safePosition)
+    def _on_dim(self, event):
+        patterns.later.soon(self, self.__safe_position)
         event.Skip()
 
-    def __safePosition(self):
-        """Safely call Position, guarding against deleted C++ objects."""
+    def __safe_position(self):
+        """Safely call Position, guarding against deleted C++
+        objects."""
         try:
-            if self:
+            if self and not self.IsBeingDeleted():
                 self.Position()
         except RuntimeError:
             # wrapped C/C++ object has been deleted
             pass
 
-    def DoClose(self, event, unbind=True):
+    def target(self):
+        return self._target
+
+    def do_close(self, event, unbind=True):
         if unbind:
-            self._Unbind()
+            self._unbind()
         self.Close()
 
     def Position(self):
@@ -205,22 +209,37 @@ class BalloonTip(wx.Frame):
         self.Layout()
 
 
-class BalloonTipManager(object):
+def close_tips_of(window):
+    """Close the tip pointing into a window that is closing, and drop
+    those waiting to."""
+    for each in wx.GetTopLevelWindows():
+        if isinstance(each, BalloonTipManager):
+            each.close_tips_of(window)
+
+
+def _is_in(target, window):
+    while target:
+        if target is window:
+            return True
+        target = target.GetParent()
+    return False
+
+
+class BalloonTipManager:
     """
-    Use this as a mixin in the top-level window that hosts balloon tip targets, to
-    avoid them appearing all at once.
+    Use this as a mixin in the top-level window that hosts balloon tip
+    targets, to avoid them appearing all at once.
     """
 
     def __init__(self, *args, **kwargs):
         self.__tips = list()
         self.__displaying = None
-        self.__kwargs = dict()
         self.__shutdown = False
         super().__init__(*args, **kwargs)
 
-        self.Bind(wx.EVT_CLOSE, self.__OnClose)
+        self.Bind(wx.EVT_CLOSE, self.__on_close)
 
-    def AddBalloonTip(
+    def add_balloon_tip(
         self,
         target,
         message=None,
@@ -230,7 +249,7 @@ class BalloonTipManager(object):
         **kwargs
     ):
         """Schedules a tip. Extra keyword arguments will be passed to
-        L{on_balloon_tip_show} and L{on_balloon_tip_closed}."""
+        L{on_balloon_tip_show}."""
         for (
             e_target,
             e_message,
@@ -242,9 +261,9 @@ class BalloonTipManager(object):
             if (e_title, e_message) == (title, message):
                 return
         self.__tips.append((target, message, title, bitmap, get_rect, kwargs))
-        self.__Try()
+        self.__try()
 
-    def __Try(self):
+    def __try(self):
         if self.__tips and not self.__shutdown and self.__displaying is None:
             target, message, title, bitmap, get_rect, kwargs = self.__tips.pop(
                 0
@@ -259,21 +278,24 @@ class BalloonTipManager(object):
             )
             self.__displaying = tip
             self.on_balloon_tip_show(**kwargs)
-            self.__kwargs = kwargs
-            tip.Bind(wx.EVT_CLOSE, self.__OnCloseTip)
+            tip.Bind(wx.EVT_CLOSE, self.__on_close_tip)
 
-    def __OnClose(self, event):
+    def close_tips_of(self, window):
+        self.__tips = [
+            each for each in self.__tips if not _is_in(each[0], window)
+        ]
+        tip = self.__displaying
+        if tip and _is_in(tip.target(), window):
+            tip.do_close(None)
+
+    def __on_close(self, event):
         self.__shutdown = True
         event.Skip()
 
-    def __OnCloseTip(self, event):
+    def __on_close_tip(self, event):
         event.Skip()
         self.__displaying = None
-        self.on_balloon_tip_closed(**self.__kwargs)
-        self.__Try()
+        self.__try()
 
     def on_balloon_tip_show(self, **kwargs):
-        pass
-
-    def on_balloon_tip_closed(self, **kwargs):
         pass

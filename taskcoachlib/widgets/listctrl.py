@@ -35,11 +35,11 @@ class VirtualListCtrl(
         self,
         parent,
         columns,
-        selectCommand=None,
+        select_command=None,
         edit_command=None,
-        itemPopupMenu=None,
-        columnPopupMenu=None,
-        resizeableColumn=0,
+        item_popup_menu=None,
+        column_popup_menu=None,
+        resizeable_column=0,
         *args,
         **kwargs,
     ):
@@ -47,9 +47,9 @@ class VirtualListCtrl(
             parent,
             style=wx.LC_REPORT | wx.LC_VIRTUAL | wx.BORDER_NONE,
             columns=columns,
-            resizeableColumn=resizeableColumn,
-            itemPopupMenu=itemPopupMenu,
-            columnPopupMenu=columnPopupMenu,
+            resizeable_column=resizeable_column,
+            item_popup_menu=item_popup_menu,
+            column_popup_menu=column_popup_menu,
             *args,
             **kwargs,
         )
@@ -64,31 +64,31 @@ class VirtualListCtrl(
         self.__row_of = {}
         self.__keep_viewport = False  # stable_viewport()
         self._hover_row = -1
-        self.bind_event_handlers(selectCommand, edit_command)
+        self.bind_event_handlers(select_command, edit_command)
 
-    def bind_event_handlers(self, selectCommand, edit_command):
-        # pylint: disable=W0201
-        if selectCommand:
-            self.selectCommand = selectCommand
+    def bind_event_handlers(self, select_command, edit_command):
+        if select_command:
+            self.select_command = select_command
             self.Bind(wx.EVT_LIST_ITEM_FOCUSED, self.on_select)
             self.Bind(wx.EVT_LIST_ITEM_SELECTED, self.on_select)
             self.Bind(wx.EVT_LIST_ITEM_DESELECTED, self.on_select)
         if edit_command:
-            self.editCommand = edit_command
+            self.edit_command = edit_command
             self.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.on_item_activated)
         self.Bind(wx.EVT_SET_FOCUS, self.on_set_focus)
         self.Bind(wx.EVT_MOTION, self._on_hover_motion)
         self.Bind(wx.EVT_LEAVE_WINDOW, self._on_hover_leave)
         self.Bind(wx.EVT_PAINT, self._on_paint_hover)
 
-    def on_set_focus(self, event):  # pylint: disable=W0613
-        # Send a child focus event to let the AuiManager know we received focus
-        # so it will activate our pane
+    def on_set_focus(self, event):
+        # Send a child focus event to let the AuiManager know we
+        # received focus so it will activate our pane
         wx.PostEvent(self, wx.ChildFocusEvent(self))
         event.Skip()
 
     def _refresh_hover_row(self, row):
-        """Refresh a row with padding to cover pen bleed from hover outline."""
+        """Refresh a row with padding to cover pen bleed from hover
+        outline."""
         try:
             rect = self.GetItemRect(row)
         except Exception:
@@ -185,14 +185,14 @@ class VirtualListCtrl(
     def get_item_with_index(self, row_index):
         return self.__parent.get_item_with_index(row_index)
 
-    def getItemText(self, domain_object, column_index):
-        return self.__parent.getItemText(domain_object, column_index)
+    def get_item_text(self, domain_object, column_index):
+        return self.__parent.get_item_text(domain_object, column_index)
 
-    def getItemTooltipData(self, domain_object):
-        return self.__parent.getItemTooltipData(domain_object)
+    def get_item_tooltip_data(self, domain_object):
+        return self.__parent.get_item_tooltip_data(domain_object)
 
-    def getItemImage(self, domain_object, column_index=0):
-        return self.__parent.getItemImages(domain_object, column_index)[
+    def get_item_image(self, domain_object, column_index=0):
+        return self.__parent.get_item_images(domain_object, column_index)[
             wx.TreeItemIcon_Normal
         ]
 
@@ -201,21 +201,21 @@ class VirtualListCtrl(
             item = self.get_item_with_index(row_index)
         except IndexError:
             return ""
-        return self.getItemText(item, column_index)
+        return self.get_item_text(item, column_index)
 
     def OnGetItemImage(self, row_index):
         try:
             item = self.get_item_with_index(row_index)
         except IndexError:
             return -1
-        return self.getItemImage(item)
+        return self.get_item_image(item)
 
     def OnGetItemColumnImage(self, row_index, column_index):
         try:
             item = self.get_item_with_index(row_index)
         except IndexError:
             return -1
-        return self.getItemImage(item, column_index)
+        return self.get_item_image(item, column_index)
 
     def OnGetItemAttr(self, row_index):
         try:
@@ -224,10 +224,10 @@ class VirtualListCtrl(
             return None
         foreground_color = item.shown_fg_color()
         background_color = item.shown_bg_color()
-        # wx.NullColour doesn't work correctly on Windows - it renders as
-        # black instead of transparent. Use system colors to match
+        # wx.NullColour doesn't work correctly on Windows - it renders
+        # as black instead of transparent. Use system colors to match
         # HyperTreeList's GetClassDefaultAttributes.
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             if foreground_color is None:
                 foreground_color = wx.SystemSettings.GetColour(
                     wx.SYS_COLOUR_WINDOWTEXT
@@ -240,42 +240,37 @@ class VirtualListCtrl(
         item_attribute_arguments = [foreground_color, background_color]
         font = item.shown_font()
         if font is None:
-            # FIXME: Is the right way to get the font here?
-            # wxItemAttr required a font for initialization, so we give one
+            # wx.ItemAttr takes no None for its font
             font = self.GetFont()
 
         item_attribute_arguments.append(font)
 
-        # We need to keep a reference to the item attribute to prevent it
-        # from being garbage collected too soon:
-        self.__item_attribute = wx.ItemAttr(
-            *item_attribute_arguments
-        )  # pylint: disable=W0142,W0201
+        # We need to keep a reference to the item attribute to prevent
+        # it from being garbage collected too soon:
+        self.__item_attribute = wx.ItemAttr(*item_attribute_arguments)
         return self.__item_attribute
 
     def on_select(self, event):
         event.Skip()
-        self.selectCommand(event)
+        self.select_command(event)
 
     def on_item_activated(self, event):
         """Override default behavior to attach the column clicked on
         to the event so we can use it elsewhere."""
         window = self.GetMainWindow()
-        if operating_system.isMac():
+        if operating_system.is_mac():
             window = window.GetChildren()[0]
         mouse_position = window.ScreenToClient(wx.GetMousePosition())
         index, dummy_flags, column = self.HitTest(mouse_position)
         if index >= 0:
             # Only get the column name if the hittest returned an item,
-            # otherwise the item was activated from the menu or by double
-            # clicking on a portion of the tree view not containing an item.
-            column = max(0, column)  # FIXME: Why can the column be -1?
-            event.columnName = self._getColumn(
-                column
-            ).name()  # pylint: disable=E1101
-        self.editCommand(event)
+            # otherwise the item was activated from the menu or by
+            # double clicking on a portion of the tree view not
+            # containing an item.
+            event.column_name = self._get_column(column).name()
+        self.edit_command(event)
 
-    def RefreshAllItems(self, count):
+    def refresh_all_items(self, count):
         selected = self.curselection()
         self.__rows = [
             self.__parent.get_item_with_index(row) for row in range(count)
@@ -285,7 +280,8 @@ class VirtualListCtrl(
         if count == 0:
             self.DeleteAllItems()
         else:
-            # The VirtualListCtrl makes sure only visible items are updated
+            # The VirtualListCtrl makes sure only visible items are
+            # updated
             super().RefreshItems(0, count - 1)
         rows = self.__select_rows(selected)
         if rows:
@@ -294,7 +290,7 @@ class VirtualListCtrl(
             self.SetItemState(
                 rows[0], wx.LIST_STATE_FOCUSED, wx.LIST_STATE_FOCUSED
             )
-        self.selectCommand()
+        self.select_command()
         if self._hover_row >= 0:
             # Another item may be under the pointer now
             patterns.later.soon(self, self.follow_pointer)
@@ -307,11 +303,11 @@ class VirtualListCtrl(
                 if row is not None:  # Else shown at the next refill
                     self.RefreshItem(row)
         else:
-            self.RefreshAllItems(self.GetItemCount())
+            self.refresh_all_items(self.GetItemCount())
 
-    def HitTest(self, xxx_todo_changeme, *args, **kwargs):
+    def HitTest(self, point, *args, **kwargs):
         """Always return a three-tuple (item, flag, column)."""
-        x, y = xxx_todo_changeme
+        x, y = point
         index, flags = super().HitTest((x, y), *args, **kwargs)
         column = 0
         if self.InReportView():
@@ -399,7 +395,7 @@ class VirtualListCtrl(
         selection."""
         return settings.view.autoscrollselection
 
-    def ensureSelectionVisible(self):
+    def ensure_selection_visible(self):
         if not self._auto_scroll_enabled():
             return
         first = self.GetFirstSelected()

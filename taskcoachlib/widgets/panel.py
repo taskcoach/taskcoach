@@ -23,18 +23,19 @@ class PanelWithBoxSizer(wx.Panel):
     def __init__(self, *args, **kwargs):
         orientation = kwargs.pop("orientation", wx.VERTICAL)
         super().__init__(*args, **kwargs)
-        self.__panelSizer = wx.BoxSizer(orientation)
+        self.__panel_sizer = wx.BoxSizer(orientation)
         # Pass focus to first child when panel receives focus via Tab
-        # Use wx.Panel.Bind directly to avoid subclass overrides that may
-        # reference uninitialized attributes
-        wx.Panel.Bind(self, wx.EVT_SET_FOCUS, self.__onSetFocus)
+        # Use wx.Panel.Bind directly to avoid subclass overrides that
+        # may reference uninitialized attributes
+        wx.Panel.Bind(self, wx.EVT_SET_FOCUS, self.__on_set_focus)
 
-    def __onSetFocus(self, event):
-        """Pass focus to first focusable child when panel receives focus."""
+    def __on_set_focus(self, event):
+        """Pass focus to first focusable child when panel receives
+        focus."""
         event.Skip()
         # Only pass focus if coming from outside this panel
         old_focus = event.GetWindow()
-        if old_focus is not None and self.__isDescendant(old_focus):
+        if old_focus is not None and self.__is_descendant(old_focus):
             return
         # Find first focusable child and set focus to it
         for child in self.GetChildren():
@@ -42,7 +43,7 @@ class PanelWithBoxSizer(wx.Panel):
                 child.SetFocus()
                 return
 
-    def __isDescendant(self, window):
+    def __is_descendant(self, window):
         """Check if window is this panel or a descendant of it."""
         while window is not None:
             if window is self:
@@ -51,16 +52,17 @@ class PanelWithBoxSizer(wx.Panel):
         return False
 
     def fit(self):
-        """Call this method after all controls have been added (via add())."""
-        self.SetSizerAndFit(self.__panelSizer)
+        """Call this method after all controls have been added (via
+        add())."""
+        self.SetSizerAndFit(self.__panel_sizer)
 
-    def fitNoMinSize(self):
+    def fit_no_min_size(self):
         """Like fit(), but does not lock the panel's min size.
         Use when child controls may resize dynamically."""
-        self.SetSizer(self.__panelSizer)
+        self.SetSizer(self.__panel_sizer)
         self.Layout()
 
     def add(self, *args, **kwargs):
         default_kw_args = dict(flag=wx.EXPAND | wx.ALL, proportion=1)
         default_kw_args.update(kwargs)
-        self.__panelSizer.Add(*args, **default_kw_args)
+        self.__panel_sizer.Add(*args, **default_kw_args)

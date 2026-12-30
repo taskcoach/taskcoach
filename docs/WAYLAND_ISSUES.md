@@ -71,7 +71,7 @@ Related commits:
 ### Task Coach Implementation
 
 **Implemented**:
-- `operating_system.isWayland()` detection in `taskcoachlib/operating_system.py`
+- `operating_system.is_wayland()` detection in `taskcoachlib/operating_system.py`
 - "Reset window layout" menu option in View menu:
   - Closes ALL viewers
   - Resets viewer counts to fresh install defaults (1 TaskViewer, 1 CategoryViewer)
@@ -83,13 +83,13 @@ Related commits:
 The reset must handle tabbed/notebook configurations where multiple viewers are stacked. Simply closing viewers leaves orphaned AUI notebook controls that break the center pane detection.
 
 **Solution:**
-1. Close all viewers via `closeViewer()`
+1. Close all viewers via `close_viewer()`
 2. Call `manager.Update()` to process closures
 3. Use `DetachPane()` then `ClosePane()` on any remaining non-toolbar panes (cleans up notebook controls)
 4. Call `manager.Update()` again
 5. Reset viewer counts and perspective in settings
-6. Recreate viewers with `addViewers()`
-7. **Explicitly set first TaskViewer to `AUI_DOCK_CENTER`** - don't rely on auto-positioning since leftover AUI state can cause `dockedPanes()` to return non-empty, skipping center placement
+6. Recreate viewers with `AddViewers()`
+7. **Explicitly set first TaskViewer to `AUI_DOCK_CENTER`** - don't rely on auto-positioning since leftover AUI state can cause `docked_panes()` to return non-empty, skipping center placement
 
 The explicit CENTER positioning is critical: without a center pane, AUI docking hints disappear entirely and users cannot re-dock floating panes.
 

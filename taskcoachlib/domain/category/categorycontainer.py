@@ -21,19 +21,19 @@ from taskcoachlib import patterns
 
 
 class CategoryList(base.Collection):
-    @patterns.eventSource
+    @patterns.event_source
     def extend(self, categories, event=None):
         super().extend(categories, event=event)
-        for category in self._compositesAndAllChildren(categories):
+        for category in self._composites_and_all_children(categories):
             category.enter_file(event=event)
 
-    @patterns.eventSource
-    def removeItems(self, categories, event=None):
-        super().removeItems(categories, event=event)
-        for category in self._compositesAndAllChildren(categories):
+    @patterns.event_source
+    def remove_items(self, categories, event=None):
+        super().remove_items(categories, event=event)
+        for category in self._composites_and_all_children(categories):
             category.leave_file(event=event)
 
-    def findCategoryByName(self, name):
+    def find_category_by_name(self, name):
         for category in self:
             recursive = " -> " in name
             if category.subject(recursive=recursive) == name:
@@ -42,12 +42,12 @@ class CategoryList(base.Collection):
 
     @property
     def has_category_filters(self):
-        return bool(self.filteredCategories())
+        return bool(self.filtered_categories())
 
-    def filteredCategories(self):
-        return [category for category in self if category.isFiltered()]
+    def filtered_categories(self):
+        return [category for category in self if category.is_filtered()]
 
-    @patterns.eventSource
-    def resetAllFilteredCategories(self, event=None):
+    @patterns.event_source
+    def reset_all_filtered_categories(self, event=None):
         for category in self:
-            category.setFiltered(False, event=event)
+            category.set_filtered(False, event=event)

@@ -118,40 +118,40 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
         self.date.Append(_("MM/DD (month first)"))
         self.date.SetSelection(0)
 
-        self.quoteChar = wx.Choice(self, wx.ID_ANY)
-        self.quoteChar.Append(_("Simple quote"))
-        self.quoteChar.Append(_("Double quote"))
-        self.quoteChar.SetSelection(1)
+        self.quote_char = wx.Choice(self, wx.ID_ANY)
+        self.quote_char.Append(_("Simple quote"))
+        self.quote_char.Append(_("Double quote"))
+        self.quote_char.SetSelection(1)
 
-        self.quotePanel = wx.Panel(self, wx.ID_ANY)
-        self.doubleQuote = wx.RadioButton(
-            self.quotePanel, wx.ID_ANY, _("Double it")
+        self.quote_panel = wx.Panel(self, wx.ID_ANY)
+        self.double_quote = wx.RadioButton(
+            self.quote_panel, wx.ID_ANY, _("Double it")
         )
-        self.doubleQuote.SetValue(True)
-        self.escapeQuote = wx.RadioButton(
-            self.quotePanel, wx.ID_ANY, _("Escape with")
+        self.double_quote.SetValue(True)
+        self.escape_quote = wx.RadioButton(
+            self.quote_panel, wx.ID_ANY, _("Escape with")
         )
-        self.escapeChar = wx.TextCtrl(
-            self.quotePanel, wx.ID_ANY, "\\", size=(50, -1)
+        self.escape_char = wx.TextCtrl(
+            self.quote_panel, wx.ID_ANY, "\\", size=(50, -1)
         )
-        self.escapeChar.Enable(False)
-        self.escapeChar.SetMaxLength(1)
+        self.escape_char.Enable(False)
+        self.escape_char.SetMaxLength(1)
 
         hsizer = wx.BoxSizer(wx.HORIZONTAL)
-        hsizer.Add(self.doubleQuote, 1, wx.ALL, 3)
-        hsizer.Add(self.escapeQuote, 1, wx.ALL, 3)
-        hsizer.Add(self.escapeChar, 1, wx.ALL, 3)
-        self.quotePanel.SetSizer(hsizer)
+        hsizer.Add(self.double_quote, 1, wx.ALL, 3)
+        hsizer.Add(self.escape_quote, 1, wx.ALL, 3)
+        hsizer.Add(self.escape_char, 1, wx.ALL, 3)
+        self.quote_panel.SetSizer(hsizer)
 
-        self.importSelectedRowsOnly = wx.CheckBox(
+        self.import_selected_rows_only = wx.CheckBox(
             self, wx.ID_ANY, _("Import only the selected rows")
         )
-        self.importSelectedRowsOnly.SetValue(False)
+        self.import_selected_rows_only.SetValue(False)
 
-        self.hasHeaders = wx.CheckBox(
+        self.has_headers = wx.CheckBox(
             self, wx.ID_ANY, _("First line describes fields")
         )
-        self.hasHeaders.SetValue(True)
+        self.has_headers.SetValue(True)
 
         self.grid = gridlib.Grid(self)
         self.grid.SetRowLabelSize(0)
@@ -194,7 +194,7 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
             wx.ALIGN_CENTRE_VERTICAL | wx.ALL,
             3,
         )
-        grid_sizer.Add(self.quoteChar, 0, wx.ALL, 3)
+        grid_sizer.Add(self.quote_char, 0, wx.ALL, 3)
 
         grid_sizer.Add(
             wx.StaticText(self, wx.ID_ANY, _("Escape quote")),
@@ -202,12 +202,12 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
             wx.ALIGN_CENTRE_VERTICAL | wx.ALL,
             3,
         )
-        grid_sizer.Add(self.quotePanel, 0, wx.ALL, 3)
+        grid_sizer.Add(self.quote_panel, 0, wx.ALL, 3)
 
-        grid_sizer.Add(self.importSelectedRowsOnly, 0, wx.ALL, 3)
+        grid_sizer.Add(self.import_selected_rows_only, 0, wx.ALL, 3)
         grid_sizer.Add((0, 0))
 
-        grid_sizer.Add(self.hasHeaders, 0, wx.ALL, 3)
+        grid_sizer.Add(self.has_headers, 0, wx.ALL, 3)
         grid_sizer.Add((0, 0))
 
         grid_sizer.AddGrowableCol(1)
@@ -227,23 +227,23 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
             self.encoding_choice.Append(label)
         self.encoding_choice.SetSelection(index)
         self.encoding = self.encodings[index][0]
-        self.OnOptionChanged(None)
+        self.on_option_changed(None)
 
         self.encoding_choice.Bind(wx.EVT_CHOICE, self.on_encoding_chosen)
 
-        self.delimiter.Bind(wx.EVT_CHOICE, self.OnOptionChanged)
-        self.quoteChar.Bind(wx.EVT_CHOICE, self.OnOptionChanged)
-        self.hasHeaders.Bind(wx.EVT_CHECKBOX, self.OnOptionChanged)
-        self.doubleQuote.Bind(wx.EVT_RADIOBUTTON, self.OnOptionChanged)
-        self.escapeQuote.Bind(wx.EVT_RADIOBUTTON, self.OnOptionChanged)
-        self.escapeChar.Bind(wx.EVT_TEXT, self.OnOptionChanged)
+        self.delimiter.Bind(wx.EVT_CHOICE, self.on_option_changed)
+        self.quote_char.Bind(wx.EVT_CHOICE, self.on_option_changed)
+        self.has_headers.Bind(wx.EVT_CHECKBOX, self.on_option_changed)
+        self.double_quote.Bind(wx.EVT_RADIOBUTTON, self.on_option_changed)
+        self.escape_quote.Bind(wx.EVT_RADIOBUTTON, self.on_option_changed)
+        self.escape_char.Bind(wx.EVT_TEXT, self.on_option_changed)
 
     def on_encoding_chosen(self, event):
         self.encoding = self.encodings[self.encoding_choice.GetSelection()][0]
-        self.OnOptionChanged(event)
+        self.on_option_changed(event)
 
-    def OnOptionChanged(self, event):  # pylint: disable=W0613
-        self.escapeChar.Enable(self.escapeQuote.GetValue())
+    def on_option_changed(self, event):
+        self.escape_char.Enable(self.escape_quote.GetValue())
 
         if self.filename is None:
             self.grid.SetRowLabelSize(0)
@@ -252,17 +252,17 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
                 self.grid.DeleteRows(0, self.grid.GetNumberRows())
                 self.grid.DeleteCols(0, self.grid.GetNumberCols())
         else:
-            if self.doubleQuote.GetValue():
+            if self.double_quote.GetValue():
                 doublequote = True
                 escapechar = None
             else:
                 doublequote = False
-                escapechar = self.escapeChar.GetValue()[:1] or None
+                escapechar = self.escape_char.GetValue()[:1] or None
             self.dialect = CSVDialect(
                 delimiter={0: ",", 1: "\t", 2: " ", 3: ":", 4: ";", 5: "|"}[
                     self.delimiter.GetSelection()
                 ],
-                quotechar={0: "'", 1: '"'}[self.quoteChar.GetSelection()],
+                quotechar={0: "'", 1: '"'}[self.quote_char.GetSelection()],
                 doublequote=doublequote,
                 escapechar=escapechar,
             )
@@ -278,7 +278,7 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
                 text = fp.read()
             reader = csv.reader(io.StringIO(text), dialect=self.dialect)
 
-            if self.hasHeaders.GetValue():
+            if self.has_headers.GetValue():
                 self.headers = next(reader, [])
             else:
                 # Empty fields at the end of a line may be omitted
@@ -305,19 +305,21 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
                         self.grid.SetCellValue(lineno, idx, value)
                 lineno += 1
 
-    def GetOptions(self):
+    def get_options(self):
         return dict(
             dialect=self.dialect,
             dayfirst=self.date.GetSelection() == 0,
-            importSelectedRowsOnly=self.importSelectedRowsOnly.GetValue(),
-            selectedRows=self.GetSelectedRows(),
-            hasHeaders=self.hasHeaders.GetValue(),
+            import_selected_rows_only=(
+                self.import_selected_rows_only.GetValue()
+            ),
+            selected_rows=self.get_selected_rows(),
+            has_headers=self.has_headers.GetValue(),
             filename=self.filename,
             encoding=self.encoding,
             fields=self.headers,
         )
 
-    def GetSelectedRows(self):
+    def get_selected_rows(self):
         selected_rows = []
         for block in self.grid.GetSelectedRowBlocks():
             selected_rows.extend(
@@ -325,9 +327,9 @@ class CSVImportOptionsPage(wiz.WizardPageSimple):
             )
         return selected_rows
 
-    def CanGoNext(self):
+    def can_go_next(self):
         if self.filename is not None:
-            self.GetNext().SetOptions(self.GetOptions())
+            self.GetNext().set_options(self.get_options())
             return True, None
         return False, _("Please select a file.")
 
@@ -364,7 +366,7 @@ class CSVImportMappingPage(wiz.WizardPageSimple):
         sizer.Add(self.interior, 1, wx.EXPAND)
         self.SetSizer(sizer)
 
-    def SetOptions(self, options):
+    def set_options(self, options):
         self.options = options
 
         if self.interior.GetSizer():
@@ -398,7 +400,9 @@ class CSVImportMappingPage(wiz.WizardPageSimple):
             choice = wx.Choice(self.interior, wx.ID_ANY)
             for tc_field_name in tc_field_names:
                 choice.Append(tc_field_name)
-            choice.SetSelection(self.findFieldName(field_name, tc_field_names))
+            choice.SetSelection(
+                self.find_field_name(field_name, tc_field_names)
+            )
             self.choices.append(choice)
 
             gsz.Add(choice, flag=wx.ALIGN_CENTER_VERTICAL)
@@ -407,24 +411,24 @@ class CSVImportMappingPage(wiz.WizardPageSimple):
         self.interior.SetSizer(gsz)
         gsz.Layout()
 
-    def findFieldName(self, field_name, field_names):
-        def fieldNameIndex(field_name, field_names):
+    def find_field_name(self, field_name, field_names):
+        def field_name_index(field_name, field_names):
             return (
                 field_names.index(field_name)
                 if field_name in field_names
                 else 0
             )
 
-        index = fieldNameIndex(field_name, field_names)
+        index = field_name_index(field_name, field_names)
         return (
             index
             if index
-            else fieldNameIndex(
+            else field_name_index(
                 field_name[:6], [field_name[:6] for field_name in field_names]
             )
         )
 
-    def CanGoNext(self):
+    def can_go_next(self):
         wrong_fields = []
         count_not_none = 0
 
@@ -455,7 +459,7 @@ class CSVImportMappingPage(wiz.WizardPageSimple):
 
         return True, None
 
-    def GetOptions(self):
+    def get_options(self):
         options = dict(self.options)
         options["mappings"] = [
             self.fields[choice.GetSelection()][0] for choice in self.choices
@@ -468,31 +472,26 @@ class CSVImportWizard(wiz.Wizard):
         kwargs["style"] = wx.RESIZE_BORDER | wx.DEFAULT_DIALOG_STYLE
         super().__init__(*args, **kwargs)
 
-        self.optionsPage = CSVImportOptionsPage(filename, self)
-        self.mappingPage = CSVImportMappingPage(self)
-        self.optionsPage.SetNext(self.mappingPage)
-        self.mappingPage.SetPrev(self.optionsPage)
+        self.options_page = CSVImportOptionsPage(filename, self)
+        self.mapping_page = CSVImportMappingPage(self)
+        self.options_page.SetNext(self.mapping_page)
+        self.mapping_page.SetPrev(self.options_page)
 
         self.SetPageSize((600, -1))
         # The wizard's size fits the pages, the preview grid included
-        self.GetPageAreaSizer().Add(self.optionsPage)
+        self.GetPageAreaSizer().Add(self.options_page)
 
-        self.Bind(wiz.EVT_WIZARD_PAGE_CHANGING, self.OnPageChanging)
-        self.Bind(wiz.EVT_WIZARD_PAGE_CHANGED, self.OnPageChanged)
+        self.Bind(wiz.EVT_WIZARD_PAGE_CHANGING, self.on_page_changing)
 
-    def OnPageChanging(self, event):
+    def on_page_changing(self, event):
         if event.GetDirection():
-            can, msg = event.GetPage().CanGoNext()
+            can, msg = event.GetPage().can_go_next()
             if not can:
                 wx.MessageBox(msg, _("Information"), wx.OK)
                 event.Veto()
 
-    def OnPageChanged(self, event):
-        if event.GetPage() == self.optionsPage:
-            pass  # XXXTODO
-
     def RunWizard(self):
-        return super().RunWizard(self.optionsPage)
+        return super().RunWizard(self.options_page)
 
-    def GetOptions(self):
-        return self.mappingPage.GetOptions()
+    def get_options(self):
+        return self.mapping_page.get_options()

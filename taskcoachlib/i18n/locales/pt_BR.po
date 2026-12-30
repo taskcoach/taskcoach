@@ -2638,12 +2638,6 @@ msgstr ""
 msgid "Error while reading %s:\n"
 msgstr "Erro ao abrir %s:\n"
 
-#: taskcoachlib/gui/iocontroller.py:500
-msgid ""
-"The backup manager will now open to allow you to restore\n"
-"an older version of this file."
-msgstr ""
-
 #: taskcoachlib/gui/iphone.py:31
 msgid "Synchronizing..."
 msgstr "Sincronizando..."
@@ -2831,11 +2825,6 @@ msgstr ""
 #: taskcoachlib/gui/menu.py:461
 msgid "&Hierarchical calendar"
 msgstr "Calendário &hierárquico"
-
-#: taskcoachlib/gui/menu.py:462
-msgid ""
-"Open a new tab with a viewer that displays task hierarchy in a calendar"
-msgstr ""
 
 #: taskcoachlib/gui/menu.py:464 taskcoachlib/gui/viewer/mixin.py:350
 msgid "&Category"
@@ -3911,17 +3900,6 @@ msgstr ""
 msgid "Reordering in tree mode"
 msgstr "Reordenação no modo árvore"
 
-#: taskcoachlib/gui/viewer/base.py:831
-msgid ""
-"When in tree mode, manual ordering is only possible when all selected items "
-"are siblings."
-msgstr ""
-
-#: taskcoachlib/gui/viewer/base.py:839
-msgid ""
-"When in tree mode, you can only put objects at the same level (parent)."
-msgstr ""
-
 #: taskcoachlib/gui/viewer/category.py:147
 #: taskcoachlib/gui/viewer/mixin.py:327 taskcoachlib/gui/viewer/note.py:93
 #: taskcoachlib/gui/viewer/note.py:119 taskcoachlib/gui/viewer/task.py:1184
@@ -4038,12 +4016,6 @@ msgstr "Exibir/ocultar colunas de tempo gasto por dia da semana"
 #: taskcoachlib/gui/viewer/effort.py:363
 msgid "Effort aggregation"
 msgstr "Agregar esforço"
-
-#: taskcoachlib/gui/viewer/effort.py:408
-msgid ""
-"Effort: %d selected, %d visible, %d total. Time spent: %s selected, %s "
-"visible, %s total"
-msgstr ""
 
 #: taskcoachlib/gui/viewer/effort.py:412
 msgid "Status: %d tracking"
@@ -4286,12 +4258,6 @@ msgstr "Tarefas: %d selecionadas, %d visíveis, %d total"
 msgid "Status: %d overdue, %d late, %d inactive, %d completed"
 msgstr "Status: %d vencidas, %d atrasadas, %d inativas, %d finalizadas"
 
-#: taskcoachlib/gui/viewer/task.py:87
-msgid ""
-"Shift-click on a filter tool to see only tasks belonging to the "
-"corresponding status"
-msgstr ""
-
 #: taskcoachlib/gui/viewer/task.py:132 taskcoachlib/help/__init__.py:81
 #: taskcoachlib/help/__init__.py:159 taskcoachlib/widgets/hcalendar.py:286
 msgid "Tasks"
@@ -4328,12 +4294,6 @@ msgstr "Configuração do visualizador de calendário"
 #: taskcoachlib/gui/viewer/task.py:886
 msgid "Manual ordering"
 msgstr "Ordenação manual"
-
-#: taskcoachlib/gui/viewer/task.py:888
-msgid ""
-"Show the \"Manual ordering\" column, then drag and drop items from this "
-"column to sort them arbitrarily."
-msgstr ""
 
 #: taskcoachlib/gui/viewer/task.py:1022
 msgid "Dependents"

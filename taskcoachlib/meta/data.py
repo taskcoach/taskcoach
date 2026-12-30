@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -20,39 +18,39 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
 
-# pylint: disable=C0103
-
-# =============================================================================
+# ======================================================================
 # VERSION CONFIGURATION - Edit these for every release
-# =============================================================================
+# ======================================================================
 # IMPORTANT: When releasing a new version:
 #   1. Increment patch below (and version if needed)
 #   2. Update release_day, release_month, release_year below
 #   3. Update version numbers in README.md
-#   4. Update changelogs (debian/changelog, build.in/fedora/taskcoach.spec)
+#   4. Update changelogs (debian/changelog,
+#      build.in/fedora/taskcoach.spec)
 #
 # The version is defined HERE in data.py as the single source of truth.
-# This ensures the version is always available since it's embedded in the
-# Python source code and cannot be lost during packaging or installation.
+# This ensures the version is always available since it's embedded in
+# the Python source code and cannot be lost during packaging or
+# installation.
 #
 # Version format: Major.Minor.Milestone.Patch
 #   - Major: Breaking changes or major new features
 #   - Minor: New features, backwards compatible
 #   - Milestone: Target milestone for a set of patches
 #   - Patch: Incremented for each bug fix release
-# =============================================================================
+# ======================================================================
 
-version = "2.0.3"  # Major.Minor.Milestone
-patch = "13"  # Patch number - INCREMENT THIS for each release
-version_full = f"{version}.{patch}"  # Full version: 2.0.3.13
+version = "2.0.4"  # Major.Minor.Milestone
+patch = "0"  # Patch number - INCREMENT THIS for each release
+version_full = f"{version}.{patch}"  # Full version: 2.0.4.0
 
-release_day = "19"  # Day of the release (1-31)
+release_day = "30"  # Day of the release (1-31)
 release_month = "December"  # Month of the release
 release_year = "2026"  # Year of the release
 
-# =============================================================================
+# ======================================================================
 # END VERSION CONFIGURATION
-# =============================================================================
+# ======================================================================
 
 
 # Task file format versions (docs/PERSISTENCE_XML.md, Versions and
@@ -115,13 +113,11 @@ latest_release_api_url = (
 copyright = "Copyright (C) 2004-%s %s" % (
     release_year,
     author,
-)  # pylint: disable=W0622
+)
 license_title = "GNU General Public License"
 license_version = "3"
 license_title_and_version = "%s version %s" % (license_title, license_version)
-license = (
-    "%s or any later version" % license_title_and_version
-)  # pylint: disable=W0622
+license = "%s or any later version" % license_title_and_version
 license_notice = """%(name)s is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -212,7 +208,5 @@ def __create_dict(locals_dict):
     return meta_dict
 
 
-# metaDict is used as a %-format mapping across the codebase and in
-# the website and legacy build scripts; renaming it is a separate
-# change.
-metaDict = __create_dict(locals())  # noqa: N816
+# The names above, as the mapping the %-formats across the code read
+meta_dict = __create_dict(locals())

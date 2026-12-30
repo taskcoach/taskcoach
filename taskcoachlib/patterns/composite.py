@@ -20,7 +20,7 @@ from . import observer
 from .field import LinkField, ListField
 
 
-class Composite(object):
+class Composite:
     def __init__(self, children=None, parent=None):
         super().__init__()
         # Stored fields (docs/UNDO_REDO.md, Architecture)
@@ -89,70 +89,70 @@ class Composite(object):
         kwargs["children"] = [child.copy() for child in self.children()]
         return self.__class__(*args, **kwargs)
 
-    def newChild(self, *args, **kwargs):
+    def new_child(self, *args, **kwargs):
         kwargs["parent"] = self
         return self.__class__(*args, **kwargs)
 
-    def addChild(self, child):
+    def add_child(self, child):
         self.__children.get().append(child)
         child.set_parent(self)
 
-    def removeChild(self, child):
+    def remove_child(self, child):
         self.__children.get().remove(child)
-        # We don't reset the parent of the child, because that makes restoring
-        # the parent-child relationship easier.
+        # We don't reset the parent of the child, because that makes
+        # restoring the parent-child relationship easier.
 
 
 class ObservableComposite(Composite):
 
-    @observer.eventSource
+    @observer.event_source
     def _children_restored(self, added, removed, event=None):
         if removed:
-            self.removeChildEvent(event, *removed)
+            self.remove_child_event(event, *removed)
         if added:
-            self.addChildEvent(event, *added)
+            self.add_child_event(event, *added)
 
-    @observer.eventSource
-    def addChild(self, child, event=None):  # pylint: disable=W0221
-        super().addChild(child)
-        self.addChildEvent(event, child)
+    @observer.event_source
+    def add_child(self, child, event=None):
+        super().add_child(child)
+        self.add_child_event(event, child)
 
-    def addChildEvent(self, event, *children):
-        event.addSource(self, *children, **dict(type=self.addChildEventType()))
-
-    @classmethod
-    def addChildEventType(cls):
-        return "composite(%s).child.add" % cls
-
-    @observer.eventSource
-    def removeChild(self, child, event=None):  # pylint: disable=W0221
-        super().removeChild(child)
-        self.removeChildEvent(event, child)
-
-    def removeChildEvent(self, event, *children):
-        event.addSource(
-            self, *children, **dict(type=self.removeChildEventType())
+    def add_child_event(self, event, *children):
+        event.add_source(
+            self, *children, **dict(type=self.add_child_event_type())
         )
 
     @classmethod
-    def removeChildEventType(cls):
+    def add_child_event_type(cls):
+        return "composite(%s).child.add" % cls
+
+    @observer.event_source
+    def remove_child(self, child, event=None):
+        super().remove_child(child)
+        self.remove_child_event(event, child)
+
+    def remove_child_event(self, event, *children):
+        event.add_source(
+            self, *children, **dict(type=self.remove_child_event_type())
+        )
+
+    @classmethod
+    def remove_child_event_type(cls):
         return "composite(%s).child.remove" % cls
 
     @classmethod
-    def modificationEventTypes(cls):
+    def modification_event_types(cls):
         try:
-            event_types = super(
-                ObservableComposite, cls
-            ).modificationEventTypes()
+            event_types = super().modification_event_types()
         except AttributeError:
             event_types = []
         return event_types + [
-            cls.addChildEventType(),
-            cls.removeChildEventType(),
+            cls.add_child_event_type(),
+            cls.remove_child_event_type(),
         ]
 
 
-class CompositeCollection(object):
+class CompositeCollection:
     def __init__(self, init_list=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.extend(init_list or [])
@@ -160,17 +160,17 @@ class CompositeCollection(object):
     def append(self, composite, event=None):
         return self.extend([composite], event=event)
 
-    @observer.eventSource
+    @observer.event_source
     def extend(self, composites, event=None):
         if not composites:
             return
-        composites_and_all_children = self._compositesAndAllChildren(
+        composites_and_all_children = self._composites_and_all_children(
             composites
         )
         super().extend(composites_and_all_children, event=event)
-        self._addCompositesToParent(composites, event)
+        self._add_composites_to_parent(composites, event)
 
-    def _compositesAndAllChildren(self, composites):
+    def _composites_and_all_children(self, composites):
         composites_and_all_children = set(composites)
         for composite in composites:
             composites_and_all_children |= set(
@@ -178,7 +178,7 @@ class CompositeCollection(object):
             )
         return list(composites_and_all_children)
 
-    def _addCompositesToParent(self, composites, event):
+    def _add_composites_to_parent(self, composites, event):
         for composite in composites:
             parent = composite.parent()
             if (
@@ -186,32 +186,32 @@ class CompositeCollection(object):
                 and parent in self
                 and composite not in parent.children()
             ):
-                parent.addChild(composite, event=event)
+                parent.add_child(composite, event=event)
 
     def remove(self, composite, event=None):
         return (
-            self.removeItems([composite], event=event)
+            self.remove_items([composite], event=event)
             if composite in self
             else event
         )
 
-    @observer.eventSource
-    def removeItems(self, composites, event=None):
+    @observer.event_source
+    def remove_items(self, composites, event=None):
         if not composites:
             return
-        composites_and_all_children = self._compositesAndAllChildren(
+        composites_and_all_children = self._composites_and_all_children(
             composites
         )
-        super().removeItems(composites_and_all_children, event=event)
-        self._removeCompositesFromParent(composites, event)
+        super().remove_items(composites_and_all_children, event=event)
+        self._remove_composites_from_parent(composites, event)
 
-    def _removeCompositesFromParent(self, composites, event):
+    def _remove_composites_from_parent(self, composites, event):
         for composite in composites:
             parent = composite.parent()
             if parent:
-                parent.removeChild(composite, event=event)
+                parent.remove_child(composite, event=event)
 
-    def rootItems(self):
+    def root_items(self):
         return [
             composite
             for composite in self
@@ -220,8 +220,4 @@ class CompositeCollection(object):
 
 
 class CompositeSet(CompositeCollection, observer.ObservableSet):
-    pass
-
-
-class CompositeList(CompositeCollection, observer.ObservableList):
     pass

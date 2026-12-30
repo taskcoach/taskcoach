@@ -24,9 +24,10 @@ The domain model's change-detection and event-notification pattern.
 
 ## TODO
 
-3. **Move the Publisher to a signal library**, the step of the
-   signaling cleanup left:
-   [PUBLISHER_OBSERVER.md](PUBLISHER_OBSERVER.md#todo) 2.
+Nothing to do.
+
+3. ~~Move the Publisher to a signal library~~: struck 2026-12-30
+   ([PUBLISHER_OBSERVER.md](PUBLISHER_OBSERVER.md#todo) 2).
 
 ---
 
@@ -73,7 +74,7 @@ disk is a separate concern, triggered by an explicit save command.
   - Changed → stores value, sets the owner's modification date (unless
     the field is `volatile`), calls `set_event(owner, event)`, returns
     `True`
-- `set_event` fires inside the `@patterns.eventSource` decorator, so
+- `set_event` fires inside the `@patterns.event_source` decorator, so
   the events of one call that sets several fields go out as one batch
 - Owner stored as `weakref` — no circular reference issues
 
@@ -112,7 +113,7 @@ representations (zero, sentinel, None, empty string). The Attribute equality
 check only works reliably when the same logical state always has the same value.
 
 Normalization happens in the **setter**, before calling `.set()`.
-Example: `setPlannedDurationMode()` maps old mode names and rejects
+Example: `set_planned_duration_mode()` maps old mode names and rejects
 invalid values to `None` before delegating to the Attribute. A field
 whose every value takes the same normalization gives it to its
 Attribute (`normalize=`), which applies it when created and on every
@@ -138,7 +139,7 @@ A task's planned start, due, actual start, completion and reminder are
 optional. "Not set" is the latest date, `date.DateTime()`: 9999-12-31
 23:59:59, the latest whole second (dates are whole seconds:
 [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#time-resolution)).
-The same value is also named `DateTime.max` and `Task.maxDateTime`.
+The same value is also named `DateTime.max` and `Task.max_date_time`.
 
 It plays two roles at once:
 
@@ -181,7 +182,7 @@ clearing or snoozing without a delay); it now uses the latest date as
 every other date.
 
 One place still uses `None`, for a different meaning: an effort still
-being tracked has no stop yet (`Effort.getStop()` is `None`), and
+being tracked has no stop yet (`Effort.get_stop()` is `None`), and
 comparisons map it to the latest date. Efforts are not in the master
 timer list, so it is left as is.
 
@@ -211,7 +212,7 @@ setters. Example: `_on_percentage_complete_changed` triggers
 percentage value and current state.
 
 **Re-entrant callback** — when a callback triggers another setter (e.g.
-`_on_completion_date_time_changed` → `recur()` → `set_completion_date_time(maxDateTime)`),
+`_on_completion_date_time_changed` → `recur()` → `set_completion_date_time(max_date_time)`),
 the Attribute equality check prevents infinite loops. The second `.set()`
 fires the callback again; the callback reads current state, finds nothing
 to do, returns.
@@ -227,7 +228,7 @@ way, whatever its item (`Field.snapshot()`, `Field.restore()`;
 ## Event Batching
 
 When one call changes several fields, each change would otherwise send
-its own notification. A method decorated with `@patterns.eventSource`
+its own notification. A method decorated with `@patterns.event_source`
 creates one shared `event`, passes it to every setter (`event=event`)
 and sends it once at the end. Undo and redo do the same for all the
 fields of a step (`Step`, `patterns/snapshot.py`).
@@ -236,7 +237,7 @@ Setters accept `event=None`: called alone, the Attribute creates and
 sends its own event. A setter that does not take `event`, or a caller
 that does not pass it, sends its notification outside the batch.
 
-**See:** `taskcoachlib/patterns/observer.py`, `@eventSource`.
+**See:** `taskcoachlib/patterns/observer.py`, `@event_source`.
 
 ---
 
@@ -322,12 +323,12 @@ so these changes left it as it was:
   subtask completes the parent, completing a parent completes its
   subtasks and clears their recurrence, reopening a subtask reopens its
   parent, adding or removing a subtask completes or reopens the parent
-  (`task.py`, `_on_completion_date_time_changed()`, `addChild()`,
-  `removeChild()`); completing a task stops its running effort; a
+  (`task.py`, `_on_completion_date_time_changed()`, `add_child()`,
+  `remove_child()`); completing a task stops its running effort; a
   prerequisite adds the dependency to the other task
   (`add_prerequisites()`).
 - Changes outside commands: the scheduler clearing a completed task's
-  reminder (`processReminder()`), snoozing in the reminder dialog
+  reminder (`process_reminder()`), snoozing in the reminder dialog
   (`ReminderController`).
 
 Step 0 covers those that change Attributes (completion date, reminder,
@@ -384,7 +385,7 @@ firing on sub-control blur and state transitions. The text fields keep
 
 **Layer 3: Change-Only Rule (Widget↔Widget)** — Manual equality checks +
 source_field guards + quiet flags in UI sync functions
-(`__syncTaskState`, `__sync_effort_state`). The UI-level equivalent of
+(`__sync_task_state`, `__sync_effort_state`). The UI-level equivalent of
 `Attribute.set()`'s equality check, applied to widget-to-widget
 synchronization. Documented in DURATION_CALCULATIONS.md section 0.2.
 
@@ -397,14 +398,14 @@ signal subscription to handle external domain changes. This is either:
   GetValue/SetValue and a corresponding edit command.
 - **Manual signal subscription** — for fields with custom controls
   (dropdowns, checkboxes) where AttributeSync doesn't fit directly.
-  `registerObserver` (the Publisher) since pypubsub was removed; see
+  `register_observer` (the Publisher) since pypubsub was removed; see
   [PUBLISHER_OBSERVER.md, Signal Dispatch](PUBLISHER_OBSERVER.md#signal-dispatch)
   for the target architecture.
 
 Without Layer 2, the Attribute pattern is incomplete: the domain notifies
 correctly, but no UI listens.
 
-Layer 2 handlers that call Layer 3 sync methods (e.g. `__syncTaskState`)
+Layer 2 handlers that call Layer 3 sync methods (e.g. `__sync_task_state`)
 must pass `source_field` so the sync logic knows which field changed
 (DURATION_CALCULATIONS.md section 0.1) and skips steps that would
 overwrite the user's change.
@@ -414,16 +415,16 @@ overwrite the user's change.
 **Ruled by designer 2026-09-29:** subject, description and attachment
 location save when the user leaves the field, by design, and keep
 `EVT_KILL_FOCUS`. The only code that writes into them, the attachment
-editor's Browse, commits both values itself (`onSelectLocation()`).
+editor's Browse, commits both values itself (`on_select_location()`).
 
 A sync bound to `EVT_KILL_FOCUS` misses the values code writes into
-its control (`SetDuration()` fires `EVT_VALUE_CHANGED`, not
+its control (`set_duration()` fires `EVT_VALUE_CHANGED`, not
 `EVT_KILL_FOCUS`), so every `MaskedFieldsCtrl`-based control
 (DurationCtrl for task and effort, budget, every DateTimeComboCtrl
-field, hourly fee, fixed fee) binds `EVT_VALUE_CHANGED` with immediate
-commit (2026-09-29). It fires only when the user leaves it or code
-sets a whole value (`SetDuration()`, `SetTime()`, `SetDate()`), so
-each event is a final value.
+field), and the `NumericCtrl` of the hourly and fixed fee, binds
+`EVT_VALUE_CHANGED` with immediate commit (2026-09-29). It fires only
+when the user leaves it or code sets a whole value (`set_duration()`,
+`DateTimeComboCtrl.SetValue()`), so each event is a final value.
 
 See also: [LOCALE.md](LOCALE.md) for how locale settings interact with
 Layer 2 controls (decimal separator, date/time format detection).

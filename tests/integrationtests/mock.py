@@ -20,7 +20,7 @@ from taskcoachlib import application, config, i18n
 from taskcoachlib.domain import task
 
 
-class MockWxApp(object):
+class MockWxApp:
     def SetAppName(self, *args, **kwargs):
         pass
 
@@ -44,7 +44,7 @@ class MockWxApp(object):
 
 
 class App(application.Application):
-    def __init__(self, args=None):  # pylint: disable=W0231
+    def __init__(self, args=None):
         self._options = None
         self._args = args or []
         self._Application__wx_app = MockWxApp()
@@ -52,22 +52,20 @@ class App(application.Application):
         # The one the harness installed (docs/SETTINGS.md)
         self.settings = config.settings.current()
         self.init()
-        self.sessionMonitor = None
         application.Application.instance = self
 
-    def init(self):  # pylint: disable=W0221
+    def init(self):
         # The harness made a translator for the unit tests; the app
         # makes its own, as at a real start (its guard stops a second)
-        i18n.Translator.deleteInstance()
+        i18n.Translator.delete_instance()
         super().init(load_settings=False, load_task_file=False)
 
-    def addTask(self):
+    def add_task(self):
         self.task = task.Task("Task")
-        self.taskFile.tasks().extend([self.task])
+        self.task_file.tasks().extend([self.task])
 
-    def addTasks(self):
-        # pylint: disable=W0201
+    def add_tasks(self):
         self.parent = task.Task("Parent")
         self.child = task.Task("Child")
-        self.parent.addChild(self.child)
-        self.taskFile.tasks().extend([self.parent])
+        self.parent.add_child(self.child)
+        self.task_file.tasks().extend([self.parent])

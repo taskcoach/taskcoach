@@ -27,20 +27,21 @@ from taskcoachlib.i18n import _
 class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
     """Inner search control with all the search functionality.
 
-    This is wrapped by SearchCtrl (wx.Panel) for Wayland-compatible popup positioning.
-    """
+    This is wrapped by SearchCtrl (wx.Panel) for Wayland-compatible
+    popup positioning."""
 
-    # Debounce delay in milliseconds - wait this long after user stops typing
-    # before triggering the search. This prevents expensive operations on every keystroke.
+    # Debounce delay in milliseconds - wait this long after user stops
+    # typing before triggering the search. This prevents expensive
+    # operations on every keystroke.
     SEARCH_DEBOUNCE_DELAY_MS = 500
 
     def __init__(self, parent, wrapper, *args, **kwargs):
         self.__wrapper = wrapper  # The wrapping Panel for popup positioning
         self.__callback = kwargs.pop("callback")
-        self.__match_case = kwargs.pop("matchCase", False)
-        self.__include_sub_items = kwargs.pop("includeSubItems", False)
-        self.__search_description = kwargs.pop("searchDescription", False)
-        self.__regular_expression = kwargs.pop("regularExpression", False)
+        self.__match_case = kwargs.pop("match_case", False)
+        self.__include_sub_items = kwargs.pop("include_sub_items", False)
+        self.__search_description = kwargs.pop("search_description", False)
+        self.__regular_expression = kwargs.pop("regular_expression", False)
         self.__bitmap_size = kwargs.pop(
             "size", (LIST_ICON_SIZE, LIST_ICON_SIZE)
         )
@@ -79,7 +80,6 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         return icon_catalog.get_bitmap(icon_id, self.__bitmap_size[0])
 
     def create_menu(self):
-        # pylint: disable=W0201
         menu = wx.Menu()
         self.__match_case_menu_item = menu.AppendCheckItem(
             wx.ID_ANY, _("&Match case"), _("Match case when filtering")
@@ -105,13 +105,15 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         self.__regular_expression_menu_item.Check(self.__regular_expression)
         self.SetMenu(menu)
 
-    def _on_search_button(self, event):  # pylint: disable=W0613
-        """Handle search dropdown button click with Wayland-compatible positioning.
+    def _on_search_button(self, event):
+        """Handle search dropdown button click with Wayland-compatible
+        positioning.
 
-        On Wayland, popups position relative to their transient parent window.
-        By calling PopupMenu on the wrapper Panel (not on self), we establish
-        the Panel as the transient parent. Position arguments are irrelevant -
-        Wayland's compositor handles placement.
+        On Wayland, popups position relative to their transient parent
+        window. By calling PopupMenu on the wrapper Panel (not on self),
+        we establish the Panel as the transient parent. Position
+        arguments are irrelevant - Wayland's compositor handles
+        placement.
 
         See docs/PYTHON3_MIGRATION_3.md, Search Drop-down Position on
         Wayland.
@@ -123,7 +125,6 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         # Don't Skip - we handle the menu ourselves
 
     def bind_event_handlers(self):
-        # pylint: disable=W0142,W0612,W0201
         for args in [
             (wx.EVT_TEXT_ENTER, self.on_find),
             (wx.EVT_TEXT, self.on_find_later),
@@ -152,9 +153,9 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
             ),
         ]:
             menu.Bind(wx.EVT_MENU, handler, item)
-        # Precreate menu item ids for the recent searches and bind the event
-        # handler for those menu item ids. It's no problem that the actual menu
-        # items don't exist yet.
+        # Precreate menu item ids for the recent searches and bind the
+        # event handler for those menu item ids. It's no problem that
+        # the actual menu items don't exist yet.
         # Consecutive, for the range binding; the references keep them
         # reserved
         self.__recent_search_id_refs = wx.NewIdRef(
@@ -178,7 +179,7 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
                 return False
         return True
 
-    def on_find_later(self, event):  # pylint: disable=W0613
+    def on_find_later(self, event):
         """
         Debounce search operations using a timer.
 
@@ -187,11 +188,11 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         - Only triggers the actual search after user stops typing
         - Prevents expensive filtering operations on every character
 
-        This is a best practice for search UX, used by Google, VS Code, etc.
-        """
+        This is a best practice for search UX, used by Google, VS Code,
+        etc."""
         self.__find_later()
 
-    def on_find(self, event):  # pylint: disable=W0613
+    def on_find(self, event):
         """
         Execute the actual search operation.
 
@@ -200,8 +201,8 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
         - Immediately when user presses Enter (EVT_TEXT_ENTER)
         - Immediately when changing search options via menu
 
-        Best practice: Stop any pending timer to prevent double execution.
-        """
+        Best practice: Stop any pending timer to prevent double
+        execution."""
         # Cancel any pending debounced search
         self.__find_later.cancel()
         if not self.IsEnabled():
@@ -249,10 +250,10 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
     def on_match_case_menu_item(self, event):
         self.__match_case = event.IsChecked()
         self.on_find(event)
-        # XXXFIXME: when skipping on OS X, we receive several events with different
-        # IsChecked(), the last one being False. I can't reproduce this in a unit
-        # test. Not skipping the event doesn't harm on other platforms (tested by
-        # hand)
+        # Not skipped: on macOS several events with different
+        # IsChecked() then come, the last one False. No unit test shows
+        # it. Not skipping does no harm on other platforms (tested by
+        # hand).
 
     def on_include_sub_items_menu_item(self, event):
         self.__include_sub_items = event.IsChecked()
@@ -273,9 +274,10 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
             ]
         )
         self.on_find(event)
-        # Don't call event.Skip(). It will result in this event handler being
-        # called again with the next menu item since wxPython thinks the
-        # event has not been dealt with (on Mac OS X at least).
+        # Don't call event.Skip(). It will result in this event handler
+        # being called again with the next menu item since wxPython
+        # thinks the event has not been dealt with (on Mac OS X at
+        # least).
 
     def remember_search_string(self, search_string):
         if search_string in self.__recent_searches:
@@ -304,9 +306,9 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
                 self.__recent_search_menu_item_ids[index], search_string
             )
 
-    def Enable(self, enable=True):  # pylint: disable=W0221
-        """When wx.SearchCtrl is disabled it doesn't grey out the buttons,
-        so we remove those."""
+    def Enable(self, enable=True):
+        """When wx.SearchCtrl is disabled it doesn't grey out the
+        buttons, so we remove those."""
         self.SetValue("" if enable else _("Viewer not searchable"))
         super().Enable(enable)
         self.ShowCancelButton(enable and bool(self.GetValue()))
@@ -317,24 +319,28 @@ class _SearchCtrlInner(tooltip.ToolTipMixin, wx.SearchCtrl):
 
 
 class SearchCtrl(wx.Panel):
-    """SearchCtrl wrapped in a tight-fitting Panel for Wayland popup compatibility.
+    """SearchCtrl wrapped in a tight-fitting Panel for Wayland popup
+    compatibility.
 
-    On Wayland, popup menus must be positioned relative to their transient parent.
-    By wrapping the SearchCtrl in a tight-fitting Panel and calling PopupMenu
-    on the Panel, we establish the correct transient parent relationship.
+    On Wayland, popup menus must be positioned relative to their
+    transient parent. By wrapping the SearchCtrl in a tight-fitting
+    Panel and calling PopupMenu on the Panel, we establish the correct
+    transient parent relationship.
 
-    This is the modern best practice for Wayland-compatible popup positioning.
-    See docs/PYTHON3_MIGRATION_3.md, Search Drop-down Position on
-    Wayland.
+    This is the modern best practice for Wayland-compatible popup
+    positioning. See docs/PYTHON3_MIGRATION_3.md, Search Drop-down
+    Position on Wayland.
     """
 
     def __init__(self, parent, *args, **kwargs):
-        # Extract style before passing to Panel (style is for inner SearchCtrl)
+        # Extract style before passing to Panel (style is for inner
+        # SearchCtrl)
         style = kwargs.pop("style", 0)
         super().__init__(parent)
 
         # Create sizer and inner search control
-        # Use proportion=0 to prevent Panel from stretching beyond SearchCtrl size
+        # Use proportion=0 to prevent Panel from stretching beyond
+        # SearchCtrl size
         sizer = wx.BoxSizer(wx.HORIZONTAL)
         self.__search_ctrl = _SearchCtrlInner(
             self, self, *args, style=style, **kwargs

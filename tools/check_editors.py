@@ -14,7 +14,7 @@ Run from a checkout, it checks the checkout's taskcoachlib; copied
 elsewhere, the one its Python brings. So the macOS and Windows builds
 run a copy with the built app's own Python and files before packaging
 (docs/TESTING.md, Editor check); the test suite runs the same checks
-(tests/unittests/guiTests/EditorCheckTest.py).
+(tests/unittests/guitests/test_editor_check.py).
 """
 
 import faulthandler
@@ -77,10 +77,10 @@ class MainFrame(wx.Frame):
         self.list = wx.TextCtrl(self)  # Stands in for the task list
         self.Show()
 
-    def getToolBarPerspective(self):  # noqa: N802 (main window's)
+    def get_toolbar_perspective(self):
         return ""
 
-    def AddBalloonTip(self, *args, **kwargs):  # noqa: N802
+    def add_balloon_tip(self, *args, **kwargs):
         pass
 
 
@@ -107,16 +107,16 @@ def sample_task_file():
         prerequisites=[second],
     )
     second.add_dependencies([first])
-    first.addNote(note.Note(subject="Task note", description="Words"))
-    first.addAttachments(
+    first.add_note(note.Note(subject="Task note", description="Words"))
+    first.add_attachments(
         attachment.URIAttachment("https://example.org", subject="Site")
     )
-    first.addChild(task.Task("Child"))
+    first.add_child(task.Task("Child"))
     task_file.tasks().extend([first, second])
     now = date.Now()
-    first.addEffort(effort.Effort(first, now - date.ONE_HOUR, now))
+    first.add_effort(effort.Effort(first, now - date.ONE_HOUR, now))
     task_file.notes().append(
-        note.Note(subject="Note", description="A *note*", previewShown=True)
+        note.Note(subject="Note", description="A *note*", preview_shown=True)
     )
     return task_file
 
@@ -151,7 +151,7 @@ def editors(parent, task_file):
         )
 
     def unreadable_saved_tabs():
-        """As a long-time user's settings may hold them (#487)."""
+        """As a long-time user's settings may hold them."""
         probe = task_editor()
         section = probe._interior.settings_section()
         probe.Close()
@@ -467,6 +467,9 @@ def annotate(problem):
 
 
 def main():
+    if sys.argv[1:]:  # It takes none: --help must not start the check
+        print(__doc__)
+        return 0 if sys.argv[1] in ("-h", "--help") else 2
     # Each line out at once: a hang ends the run with os._exit(),
     # which drops what is buffered (the app's log of the error)
     sys.stdout.reconfigure(line_buffering=True)

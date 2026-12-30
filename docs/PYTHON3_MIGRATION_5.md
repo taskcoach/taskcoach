@@ -160,7 +160,11 @@ except ImportError:
 |----------|----------|--------|
 | `fs_inotify.py` | `fs_watchdog.py` | Reflects actual implementation (cross-platform watchdog) |
 
-### Current Module Structure
+### Module Structure
+
+Until 2026-10-04, when `watcher.py`, which checks the file every 10
+seconds, replaced these modules and the watchdog library
+([PERSISTENCE_XML.md](PERSISTENCE_XML.md#watching-the-file)).
 
 ```
 taskcoachlib/filesystem/

@@ -2660,12 +2660,6 @@ msgstr ""
 msgid "Error while reading %s:\n"
 msgstr "Erro na leitura de %s:\n"
 
-#: taskcoachlib/gui/iocontroller.py:500
-msgid ""
-"The backup manager will now open to allow you to restore\n"
-"an older version of this file."
-msgstr ""
-
 #: taskcoachlib/gui/iphone.py:31
 msgid "Synchronizing..."
 msgstr "Sincronizando..."
@@ -2853,11 +2847,6 @@ msgstr ""
 #: taskcoachlib/gui/menu.py:461
 msgid "&Hierarchical calendar"
 msgstr "Calendário &hierárquico"
-
-#: taskcoachlib/gui/menu.py:462
-msgid ""
-"Open a new tab with a viewer that displays task hierarchy in a calendar"
-msgstr ""
 
 #: taskcoachlib/gui/menu.py:464 taskcoachlib/gui/viewer/mixin.py:350
 msgid "&Category"
@@ -3932,17 +3921,6 @@ msgstr ""
 msgid "Reordering in tree mode"
 msgstr "Reordenar em modo de árvore"
 
-#: taskcoachlib/gui/viewer/base.py:831
-msgid ""
-"When in tree mode, manual ordering is only possible when all selected items "
-"are siblings."
-msgstr ""
-
-#: taskcoachlib/gui/viewer/base.py:839
-msgid ""
-"When in tree mode, you can only put objects at the same level (parent)."
-msgstr ""
-
 #: taskcoachlib/gui/viewer/category.py:147
 #: taskcoachlib/gui/viewer/mixin.py:327 taskcoachlib/gui/viewer/note.py:93
 #: taskcoachlib/gui/viewer/note.py:119 taskcoachlib/gui/viewer/task.py:1184
@@ -4354,12 +4332,6 @@ msgstr "Configuração do visualizador de calendário"
 #: taskcoachlib/gui/viewer/task.py:886
 msgid "Manual ordering"
 msgstr "Ordenação manual"
-
-#: taskcoachlib/gui/viewer/task.py:888
-msgid ""
-"Show the \"Manual ordering\" column, then drag and drop items from this "
-"column to sort them arbitrarily."
-msgstr ""
 
 #: taskcoachlib/gui/viewer/task.py:1022
 msgid "Dependents"

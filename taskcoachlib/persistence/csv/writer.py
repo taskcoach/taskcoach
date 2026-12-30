@@ -21,29 +21,29 @@ from . import generator
 from taskcoachlib.persistence.allitems import all_items
 
 
-class CSVWriter(object):
+class CSVWriter:
     def __init__(self, fd, filename=None):
         self.__fd = fd
 
     def write(
         self,
         viewer,
-        selectionOnly=False,
-        separateDateAndTimeColumns=False,
+        selection_only=False,
+        separate_date_and_time_columns=False,
         columns=None,
-        taskFile=None,
-    ):  # pylint: disable=W0613
+        task_file=None,
+    ):
         if isinstance(viewer, str) and viewer.startswith("ALL_"):
-            items = all_items(taskFile, viewer) if taskFile else []
+            items = all_items(task_file, viewer) if task_file else []
             if not columns:
                 return 0
             row_builder = generator.RowBuilder(
-                columns, False, separateDateAndTimeColumns
+                columns, False, separate_date_and_time_columns
             )
             csv_rows = row_builder.rows(items)
         else:
             csv_rows = generator.viewer2csv(
-                viewer, selectionOnly, separateDateAndTimeColumns, columns
+                viewer, selection_only, separate_date_and_time_columns, columns
             )
         self.__fd.write("\ufeff")  # UTF-8 BOM for Excel compatibility
         csv.writer(self.__fd).writerows(csv_rows)

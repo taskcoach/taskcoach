@@ -16,21 +16,24 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import os, pickle, tempfile, shutil
+import os
+import pickle
+import tempfile
+import shutil
 from taskcoachlib import meta
 from taskcoachlib.meta.debug import log_step
 from .xml import TemplateXMLWriter, TemplateXMLReader
 
 
-class TemplateList(object):
+class TemplateList:
     def __init__(
         self, path, template_reader=TemplateXMLReader, open_file=open
     ):
         self._path = path
-        self._templates = self._readTemplates(template_reader, open_file)
-        self._toDelete = []
+        self._templates = self._read_templates(template_reader, open_file)
+        self._to_delete = []
 
-    def _readTemplates(self, template_reader, open_file):
+    def _read_templates(self, template_reader, open_file):
         templates = []
         for filename in self._template_filenames():
             template = self._read_template(
@@ -100,9 +103,9 @@ class TemplateList(object):
             ) as template_file:
                 TemplateXMLWriter(template_file).write(task)
 
-        for task, name in self._toDelete:
+        for task, name in self._to_delete:
             os.remove(os.path.join(self._path, name))
-        self._toDelete = []
+        self._to_delete = []
 
     def add_template(self, task):
         handle, filename = tempfile.mkstemp(".tsktmpl", dir=self._path)
@@ -114,16 +117,16 @@ class TemplateList(object):
         self._templates.append((the_task, os.path.split(filename)[-1]))
         return the_task
 
-    def deleteTemplate(self, idx):
-        self._toDelete.append(self._templates[idx])
+    def delete_template(self, idx):
+        self._to_delete.append(self._templates[idx])
         del self._templates[idx]
 
-    def copyTemplate(self, filename):
+    def copy_template(self, filename):
         shutil.copyfile(
             filename, os.path.join(self._path, os.path.split(filename)[-1])
         )
 
-    def swapTemplates(self, i, j):
+    def swap_templates(self, i, j):
         self._templates[i], self._templates[j] = (
             self._templates[j],
             self._templates[i],

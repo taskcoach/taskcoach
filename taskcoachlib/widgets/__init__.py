@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from .notebook import Notebook, BookPage, ScrolledBookPage
 from .frame import AuiManagedFrameWithDynamicCenterPane
-from .dialog import Dialog, NotebookDialog, HTMLDialog, AttachmentSelector
+from .dialog import Dialog, NotebookDialog, HTMLDialog, attachment_selector
 from .itemctrl import Column
 from .listctrl import VirtualListCtrl
 from .checklistbox import CheckListBox
@@ -36,7 +36,7 @@ from .maskedtimectrl import (
     TimeWithSecondsCtrl as MaskedTimeWithSecondsCtrl,
     DateCtrl,
     DateComboCustomCtrl,
-    DateComboRouterCtrl,
+    create_date_ctrl,
     DateTimeComboCtrl,
     EVT_VALUE_CHANGED,
 )

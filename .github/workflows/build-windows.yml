@@ -157,7 +157,7 @@ jobs:
           Write-Host "Modified ${{ matrix.pth_file }}:"
           Get-Content $pthFile
 
-          # Download and install pip (Python 3.8 needs special URL)
+          # Download and install pip
           Write-Host "Installing pip..."
           Invoke-WebRequest -Uri "${{ matrix.pip_url }}" -OutFile "get-pip.py"
           & "build\TaskCoach\python\python.exe" get-pip.py --no-warn-script-location

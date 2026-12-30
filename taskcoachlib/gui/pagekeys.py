@@ -96,7 +96,7 @@ _installed = False
 
 def install(app):
     """Take Ctrl+PgDn and Ctrl+PgUp for pages; once, at start."""
-    global _installed  # pylint: disable=W0603
+    global _installed
     if _installed:
         return
     _installed = True

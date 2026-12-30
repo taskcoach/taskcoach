@@ -36,4 +36,4 @@ folder Task Coach was started from, on Windows its program folder
 
 Code: `IOController.start_folder()` and `attachment_folder()` in
 `taskcoachlib/gui/iocontroller.py`. Tests: `FileDialogFolderTest` in
-`tests/unittests/guiTests/IOControllerTest.py`.
+`tests/unittests/guitests/test_io_controller.py`.

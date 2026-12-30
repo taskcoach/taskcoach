@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -31,6 +29,7 @@ from taskcoachlib.domain.base import by_style_priority
 from taskcoachlib.gui import uicommand, dialog
 import taskcoachlib.gui.menu
 from taskcoachlib.i18n import _
+from taskcoachlib.tools import names
 from taskcoachlib.tools import wxhelper
 from taskcoachlib.thirdparty.wxScheduler import (
     wxSCHEDULER_TODAY,
@@ -42,9 +41,9 @@ from taskcoachlib.widgets import (
     HierarchicalCalendarConfigDialog,
 )
 
-# NOTE (Twisted Removal - 2024): Replaced deferToThread/inlineCallbacks with
-# concurrent.futures ThreadPoolExecutor. This provides the same async thread
-# execution without Twisted reactor dependency.
+# NOTE (Twisted Removal - 2024): Replaced deferToThread/inlineCallbacks
+# with concurrent.futures ThreadPoolExecutor. This provides the same
+# async thread execution without Twisted reactor dependency.
 from . import base
 from . import inplace_editor
 from . import mixin
@@ -53,24 +52,17 @@ import wx
 
 
 class DueDateTimeCtrl(inplace_editor.DateTimeCtrl):
-    """Inline due date editor.
-
-    TODO: The old smartdatetimectrl had a "relative preset" dropdown that showed
-    duration offsets like "+1 day", "+1 week" relative to the planned start date.
-    This feature would need to be reimplemented as a separate duration field with
-    duration presets in DateTimeComboCtrl. The settings key "feature.task_duration_presets"
-    stores the user's custom duration choices. For now, due dates are edited as
-    absolute datetime values only.
-    """
+    """Inline due date editor. It hands on the planned start, for the
+    dropdown of offsets from it that 1.x had and the date control has
+    not (docs/MASTER_SCHEDULER_REFACTOR.md, P109)."""
 
     def __init__(self, parent, wx_id, item, column, owner, value, **kwargs):
-        # Pass relative info for future implementation
         kwargs["relative"] = True
-        kwargs["startDateTime"] = item.GetData().plannedStartDateTime()
+        kwargs["start_date_time"] = item.GetData().planned_start_date_time()
         super().__init__(parent, wx_id, item, column, owner, value, **kwargs)
 
 
-class TaskViewerStatusMessages(object):
+class TaskViewerStatusMessages:
     template1 = _("Tasks: %d selected, %d visible, %d total")
     template2 = _("Status: %d overdue, %d late, %d inactive, %d completed")
 
@@ -85,7 +77,7 @@ class TaskViewerStatusMessages(object):
         ).nr_of_tasks_per_status()
         return self.template1 % (
             len(self.__viewer.curselection()),
-            self.__viewer.nrOfVisibleTasks(),
+            self.__viewer.nr_of_visible_tasks(),
             self.__presentation.original_length(),
         ), self.template2 % (
             count[task.status.overdue],
@@ -96,40 +88,41 @@ class TaskViewerStatusMessages(object):
 
 
 class BaseTaskViewer(
-    mixin.SearchableViewerMixin,  # pylint: disable=W0223
+    mixin.SearchableViewerMixin,
     mixin.FilterableViewerForTasksMixin,
     base.CategorizableViewerMixin,
     base.WithAttachmentsViewerMixin,
     base.TreeViewer,
 ):
-    coreObjectType = "tasks"
+    core_object_type = "tasks"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.statusMessages = TaskViewerStatusMessages(self)
+        self.status_messages = TaskViewerStatusMessages(self)
         self.__register_for_appearance_changes()
-        patterns.later.soon(self, self.__DisplayBalloon)
+        patterns.later.soon(self, self.__display_balloon)
 
-    def __DisplayBalloon(self):
+    def __display_balloon(self):
         # Run later: the viewer may be closing by then
-        if not self or self.IsBeingDeleted():
+        if self.is_closing():
             return
         if (
-            self.toolbar.getToolIdByCommand("ViewerHideTasks_completed")
+            self.toolbar.get_tool_id_by_command("ViewerHideTasks_completed")
             != wx.ID_ANY
             and self.toolbar.IsShownOnScreen()
-            and hasattr(wx.GetTopLevelParent(self), "AddBalloonTip")
+            and hasattr(wx.GetTopLevelParent(self), "add_balloon_tip")
         ):
-            wx.GetTopLevelParent(self).AddBalloonTip(
+            wx.GetTopLevelParent(self).add_balloon_tip(
                 "filtershiftclick",
                 self.toolbar,
                 get_rect=lambda: self.toolbar.GetToolRect(
-                    self.toolbar.getToolIdByCommand(
+                    self.toolbar.get_tool_id_by_command(
                         "ViewerHideTasks_completed"
                     )
                 ),
                 message=_(
-                    """Shift-click on a filter tool to see only tasks belonging to the corresponding status"""
+                    "Shift-click on a filter tool to see only tasks belonging "
+                    "to the corresponding status"
                 ),
             )
 
@@ -145,32 +138,32 @@ class BaseTaskViewer(
             "icon_dark",
         ):
             # Its options are the statuses
-            self.registerObserver(
+            self.register_observer(
                 self.on_appearance_setting_change,
-                eventType=settings.Settings.section_changed_event_type(
+                event_type=settings.Settings.section_changed_event_type(
                     appearance
                 ),
             )
-        self.registerObserver(
+        self.register_observer(
             self.on_appearance_setting_change,
-            eventType="window.theme",
+            event_type="window.theme",
         )
         for event_type in task.Task.effective_style_event_types():
-            self.registerObserver(
-                self.on_attribute_changed, eventType=event_type
+            self.register_observer(
+                self.on_attribute_changed, event_type=event_type
             )
-        self.registerObserver(
+        self.register_observer(
             self.on_attribute_changed,
-            eventType=task.Task.prerequisitesChangedEventType(),
+            event_type=task.Task.prerequisites_changed_event_type(),
         )
-        self.registerObserver(self._on_power_on, eventType="powermgt.on")
+        self.register_observer(self._on_power_on, event_type="powermgt.on")
 
-    def _on_power_on(self, event):  # pylint: disable=W0613
+    def _on_power_on(self, event):
         self.refresh()
 
     def detach(self):
         super().detach()
-        self.statusMessages = None  # Break cycle
+        self.status_messages = None  # Break cycle
 
     def _render_time_spent(self, *args, **kwargs):
         kwargs.setdefault("decimal", settings.feature.decimal_time)
@@ -180,38 +173,39 @@ class BaseTaskViewer(
         kwargs.setdefault("decimal", settings.feature.decimal_time)
         return render.budget(*args, **kwargs)
 
-    def on_appearance_setting_change(self, event):  # pylint: disable=W0613
+    def on_appearance_setting_change(self, event):
         if self:
             patterns.later.soon(
                 self, self.refresh
             )  # Let domain objects update appearance first
         # Show/hide status in toolbar may change too
-        self.toolbar.loadPerspective(self.toolbar.perspective(), cache=False)
+        self.toolbar.load_perspective(self.toolbar.perspective(), cache=False)
 
-    def domainObjectsToView(self):
-        return self.taskFile.tasks()
+    def domain_objects_to_view(self):
+        return self.task_file.tasks()
 
     def is_showing_tasks(self):
         return True
 
-    def createFilter(self, taskList):
-        return super().createFilter(taskList)
+    def create_filter(self, task_list):
+        return super().create_filter(task_list)
 
-    def nrOfVisibleTasks(self):
-        # Make this overridable for viewers where the widget does not show all
-        # items in the presentation, i.e. the widget does filtering on its own.
+    def nr_of_visible_tasks(self):
+        # Make this overridable for viewers where the widget does not
+        # show all items in the presentation, i.e. the widget does
+        # filtering on its own.
         return len(self.presentation())
 
 
-class BaseTaskTreeViewer(BaseTaskViewer):  # pylint: disable=W0223
-    defaultTitle = _("Tasks")
-    defaultBitmap = "nuvola_actions_ledblue"
+class BaseTaskTreeViewer(BaseTaskViewer):
+    default_title = _("Tasks")
+    default_bitmap = "nuvola_actions_ledblue"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if kwargs.get("doRefresh", True):
             self.second_refresher = refresher.SecondRefresher(
-                self, task.Task.trackingChangedEventType()
+                self, task.Task.tracking_changed_event_type()
             )
             self.minute_refresher = refresher.MinuteRefresher(self)
         else:
@@ -221,24 +215,26 @@ class BaseTaskTreeViewer(BaseTaskViewer):  # pylint: disable=W0223
         super().detach()
         if hasattr(self, "second_refresher") and self.second_refresher:
             self.second_refresher.stop_clock()
-            self.second_refresher.removeInstance()
+            self.second_refresher.remove_instance()
             del self.second_refresher
         if hasattr(self, "minute_refresher") and self.minute_refresher:
             self.minute_refresher.stop_clock()
             del self.minute_refresher
 
-    def newItemDialog(self, *args, **kwargs):
-        kwargs["categories"] = self.taskFile.categories().filteredCategories()
-        return super().newItemDialog(*args, **kwargs)
+    def new_item_dialog(self, *args, **kwargs):
+        kwargs["categories"] = (
+            self.task_file.categories().filtered_categories()
+        )
+        return super().new_item_dialog(*args, **kwargs)
 
-    def editItemDialog(
-        self, items, icon_id, columnName="", items_are_new=False
+    def edit_item_dialog(
+        self, items, icon_id, column_name="", items_are_new=False
     ):
         if isinstance(items[0], task.Task):
-            return super().editItemDialog(
+            return super().edit_item_dialog(
                 items,
                 icon_id,
-                columnName=columnName,
+                column_name=column_name,
                 items_are_new=items_are_new,
             )
         else:
@@ -251,37 +247,36 @@ class BaseTaskTreeViewer(BaseTaskViewer):  # pylint: disable=W0223
             return dialog.editor.EffortEditor(
                 parent,
                 items,
-                self.taskFile.efforts(),
-                self.taskFile,
+                self.task_file.efforts(),
+                self.task_file,
                 icon_id=icon_id,
                 items_are_new=items_are_new,
             )
 
-    def itemEditorClass(self):
+    def item_editor_class(self):
         return dialog.editor.TaskEditor
 
-    def newItemCommandClass(self):
+    def new_item_command_class(self):
         return command.NewTaskCommand
 
-    def newSubItemCommandClass(self):
+    def new_sub_item_command_class(self):
         return command.NewSubTaskCommand
 
-    def newSubItemCommand(self):
+    def new_sub_item_command(self):
         kwargs = dict()
         if self.__should_preset_planned_start_date_time():
-            kwargs["plannedStartDateTime"] = (
-                task.Task.suggestedPlannedStartDateTime()
+            kwargs["planned_start_date_time"] = (
+                task.Task.suggested_planned_start_date_time()
             )
         if self.__should_preset_due_date_time():
-            kwargs["dueDateTime"] = task.Task.suggestedDueDateTime()
+            kwargs["due_date_time"] = task.Task.suggested_due_date_time()
         if self.__should_preset_actual_start_date_time():
-            kwargs["actualStartDateTime"] = (
-                task.Task.suggestedActualStartDateTime()
+            kwargs["actual_start_date_time"] = (
+                task.Task.suggested_actual_start_date_time()
             )
         if self.__should_preset_reminder_date_time():
-            kwargs["reminder"] = task.Task.suggestedReminderDateTime()
-        # pylint: disable=W0142
-        return self.newSubItemCommandClass()(
+            kwargs["reminder"] = task.Task.suggested_reminder_date_time()
+        return self.new_sub_item_command_class()(
             self.presentation(), self.curselection(), **kwargs
         )
 
@@ -297,35 +292,35 @@ class BaseTaskTreeViewer(BaseTaskViewer):  # pylint: disable=W0223
     def __should_preset_reminder_date_time(self):
         return settings.view.defaultreminderdatetime.startswith("preset")
 
-    def deleteItemCommand(self):
+    def delete_item_command(self):
         return command.DeleteTaskCommand(
             self.presentation(),
             self.curselection(),
         )
 
-    def getSupportedPasteTypes(self):
+    def get_supported_paste_types(self):
         return (task.Task,)
 
-    def createTaskPopupMenu(self):
+    def create_task_popup_menu(self):
         return taskcoachlib.gui.menu.TaskPopupMenu(
             self.parent,
             self.presentation(),
-            self.taskFile.efforts(),
-            self.taskFile.categories(),
+            self.task_file.efforts(),
+            self.task_file.categories(),
             self,
         )
 
-    def createCreationToolBarUICommands(self):
+    def create_creation_toolbar_ui_commands(self):
         return (
-            uicommand.TaskNew(taskList=self.presentation()),
+            uicommand.TaskNew(task_list=self.presentation()),
             uicommand.NewSubItem(viewer=self),
             uicommand.TaskNewFromTemplateButton(
-                taskList=self.presentation(),
+                task_list=self.presentation(),
                 icon_id="taskcoach_actions_newtmpl",
             ),
-        ) + super().createCreationToolBarUICommands()
+        ) + super().create_creation_toolbar_ui_commands()
 
-    def createActionToolBarUICommands(self):
+    def create_action_toolbar_ui_commands(self):
         ui_commands = (
             uicommand.AddNote(viewer=self),
             uicommand.TaskMarkInactive(viewer=self),
@@ -333,31 +328,31 @@ class BaseTaskTreeViewer(BaseTaskViewer):  # pylint: disable=W0223
             uicommand.TaskMarkCompleted(viewer=self),
         )
         ui_commands += (
-            # EffortStart needs a reference to the original (task) list to
-            # be able to stop tracking effort for tasks that are already
-            # being tracked, but that might be filtered in the viewer's
-            # presentation.
+            # EffortStart needs a reference to the original (task) list
+            # to be able to stop tracking effort for tasks that are
+            # already being tracked, but that might be filtered in the
+            # viewer's presentation.
             uicommand.Separator(),
-            uicommand.EffortStart(viewer=self, taskList=self.taskFile.tasks()),
+            uicommand.EffortStart(
+                viewer=self, task_list=self.task_file.tasks()
+            ),
             uicommand.EffortStop(
                 viewer=self,
-                effortList=self.taskFile.efforts(),
-                taskList=self.taskFile.tasks(),
+                effort_list=self.task_file.efforts(),
+                task_list=self.task_file.tasks(),
             ),
         )
-        return ui_commands + super().createActionToolBarUICommands()
+        return ui_commands + super().create_action_toolbar_ui_commands()
 
-    def createModeToolBarUICommands(self):
+    def create_mode_toolbar_ui_commands(self):
         hide_ui_commands = tuple(
             [
                 uicommand.ViewerHideTasks(task_status=status, viewer=self)
-                for status in task.Task.possibleStatuses()
+                for status in task.Task.possible_statuses()
             ]
         )
-        other_mode_ui_commands = super(
-            BaseTaskTreeViewer, self
-        ).createModeToolBarUICommands()
-        separator = (None,) if other_mode_ui_commands else ()
+        other_mode_ui_commands = super().create_mode_toolbar_ui_commands()
+        separator = (uicommand.Separator(),) if other_mode_ui_commands else ()
         return (
             hide_ui_commands
             + separator
@@ -365,11 +360,11 @@ class BaseTaskTreeViewer(BaseTaskViewer):  # pylint: disable=W0223
             + (uicommand.ToggleAutoScroll(),)
         )
 
-    def getItemTooltipData(self, task):  # pylint: disable=W0621
+    def get_item_tooltip_data(self, task):
         result = [
             (
                 task.shown_icon_id(),
-                [self.getItemText(task)],
+                [self.get_item_text(task)],
             )
         ]
         if task.notes():
@@ -380,13 +375,13 @@ class BaseTaskTreeViewer(BaseTaskViewer):  # pylint: disable=W0223
                 )
             )
         # Note: attachments are handled by WithAttachmentsViewerMixin
-        return result + super().getItemTooltipData(task)
+        return result + super().get_item_tooltip_data(task)
 
-    def label(self, task):  # pylint: disable=W0621
-        return self.getItemText(task)
+    def label(self, task):
+        return self.get_item_text(task)
 
 
-class RootNode(object):
+class RootNode:
     def __init__(self, tasks):
         self.tasks = tasks
 
@@ -397,9 +392,7 @@ class RootNode(object):
         if recursive:
             return self.tasks[:]
         else:
-            return self.tasks.rootItems()
-
-    # pylint: disable=W0613
+            return self.tasks.root_items()
 
     def shown_fg_color(self):
         return None
@@ -413,12 +406,12 @@ class RootNode(object):
     def completed(self, *args, **kwargs):
         return False
 
-    late = dueSoon = inactive = overdue = isBeingTracked = completed
+    late = due_soon = inactive = overdue = is_being_tracked = completed
 
 
 class SquareMapRootNode(RootNode):
     def __getattr__(self, attr):
-        def getTaskAttribute(recursive=True):
+        def get_task_attribute(recursive=True):
             if recursive:
                 return max(
                     sum(
@@ -435,16 +428,16 @@ class SquareMapRootNode(RootNode):
 
         self.__zero = (
             date.TimeDelta()
-            if attr in ("budget", "budgetLeft", "timeSpent")
+            if attr in ("budget", "budget_left", "time_spent")
             else 0
-        )  # pylint: disable=W0201
-        return getTaskAttribute
+        )
+        return get_task_attribute
 
 
 class TimelineRootNode(RootNode):
     def children(self, recursive=False):
         children = super().children(recursive)
-        children.sort(key=lambda task: task.plannedStartDateTime())
+        children.sort(key=lambda task: task.planned_start_date_time())
         return children
 
     def parallel_children(self, recursive=False):
@@ -453,9 +446,9 @@ class TimelineRootNode(RootNode):
     def sequential_children(self):
         return []
 
-    def plannedStartDateTime(self, recursive=False):  # pylint: disable=W0613
+    def planned_start_date_time(self, recursive=False):
         planned_start_date_times = [
-            item.plannedStartDateTime(recursive=True)
+            item.planned_start_date_time(recursive=True)
             for item in self.parallel_children()
         ]
         planned_start_date_times = [
@@ -465,9 +458,9 @@ class TimelineRootNode(RootNode):
             planned_start_date_times.append(date.Now())
         return min(planned_start_date_times)
 
-    def dueDateTime(self, recursive=False):  # pylint: disable=W0613
+    def due_date_time(self, recursive=False):
         due_date_times = [
-            item.dueDateTime(recursive=True)
+            item.due_date_time(recursive=True)
             for item in self.parallel_children()
         ]
         due_date_times = [dt for dt in due_date_times if dt != date.DateTime()]
@@ -477,38 +470,35 @@ class TimelineRootNode(RootNode):
 
 
 class TimelineViewer(BaseTaskTreeViewer):
-    defaultTitle = _("Timeline")
-    defaultBitmap = "taskcoach_actions_timelineviewer"
+    default_title = _("Timeline")
+    default_bitmap = "taskcoach_actions_timelineviewer"
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("settingsSection", "timelineviewer")
+        kwargs.setdefault("settings_section", "timelineviewer")
         super().__init__(*args, **kwargs)
         for event_type in (
-            task.Task.subjectChangedEventType(),
-            task.Task.plannedStartDateTimeChangedEventType(),
-            task.Task.dueDateTimeChangedEventType(),
-            task.Task.completionDateTimeChangedEventType(),
+            task.Task.subject_changed_event_type(),
+            task.Task.planned_start_date_time_changed_event_type(),
+            task.Task.due_date_time_changed_event_type(),
+            task.Task.completion_date_time_changed_event_type(),
         ):
-            self.registerObserver(self.on_attribute_changed, event_type)
+            self.register_observer(self.on_attribute_changed, event_type)
 
     def create_widget(self):
-        self.rootNode = TimelineRootNode(
-            self.presentation()
-        )  # pylint: disable=W0201
-        item_popup_menu = self.createTaskPopupMenu()
-        self._popupMenus.append(item_popup_menu)
+        self.root_node = TimelineRootNode(self.presentation())
+        item_popup_menu = self.create_task_popup_menu()
+        self._popup_menus.append(item_popup_menu)
         return widgets.Timeline(
-            self, self.rootNode, self.onSelect, self.onEdit, item_popup_menu
+            self, self.root_node, self.on_select, self.on_edit, item_popup_menu
         )
 
-    def onEdit(self, item):
+    def on_edit(self, item):
         edit = uicommand.Edit(viewer=self)
         edit(item)
 
-    def curselection(self, force_update=False):  # pylint: disable=W0613
-        # Override curselection, because there is no need to translate indices
-        # back to domain objects. Our widget already returns the selected domain
-        # object itself. forceUpdate is ignored since widget always returns fresh data.
+    def curselection(self):
+        # No indices to translate back to domain objects: the widget
+        # returns the selected domain objects themselves
         return self.widget.curselection()
 
     def bounds(self, item):
@@ -522,25 +512,25 @@ class TimelineViewer(BaseTaskTreeViewer):
 
     def start(self, item, recursive=False):
         try:
-            start = item.plannedStartDateTime(recursive=recursive)
+            start = item.planned_start_date_time(recursive=recursive)
             if start == date.DateTime():
                 return None
         except AttributeError:
-            start = item.getStart()
+            start = item.get_start()
         return start.toordinal()
 
     def stop(self, item, recursive=False):
         try:
             if item.completed():
-                stop = item.completionDateTime(recursive=recursive)
+                stop = item.completion_date_time(recursive=recursive)
             else:
-                stop = item.dueDateTime(recursive=recursive)
+                stop = item.due_date_time(recursive=recursive)
             if stop == date.DateTime():
                 return None
             else:
                 stop += date.ONE_DAY
         except AttributeError:
-            stop = item.getStop()
+            stop = item.get_stop()
             if not stop:
                 return None
         return stop.toordinal()
@@ -558,21 +548,21 @@ class TimelineViewer(BaseTaskTreeViewer):
                 for child in item.children(recursive=recursive)
                 if child in self.presentation()
             ]
-            children.sort(key=lambda task: task.plannedStartDateTime())
+            children.sort(key=lambda task: task.planned_start_date_time())
             return children
         except AttributeError:
             return []
 
-    def foreground_color(self, item, depth=0):  # pylint: disable=W0613
+    def foreground_color(self, item, depth=0):
         return item.shown_fg_color()
 
-    def background_color(self, item, depth=0):  # pylint: disable=W0613
+    def background_color(self, item, depth=0):
         return item.shown_bg_color()
 
-    def font(self, item, depth=0):  # pylint: disable=W0613
+    def font(self, item, depth=0):
         return item.shown_font()
 
-    def get_wx_icon(self, item, is_selected=False):  # pylint: disable=W0613
+    def get_wx_icon(self, item, is_selected=False):
         # Empty until the master loop's first pass styles the item
         icon_id = item.shown_icon_id()
         if not icon_id:
@@ -585,17 +575,17 @@ class TimelineViewer(BaseTaskTreeViewer):
     def nowlabel(self):
         return _("Now")
 
-    def getItemTooltipData(self, item):
+    def get_item_tooltip_data(self, item):
         if isinstance(item, task.Task):
-            result = super().getItemTooltipData(item)
+            result = super().get_item_tooltip_data(item)
         else:
             result = [
                 (
                     None,
                     [
-                        render.dateTimePeriod(
-                            item.getStart(),
-                            item.getStop(),
+                        render.date_time_period(
+                            item.get_start(),
+                            item.get_stop(),
                             human_readable=True,
                         )
                     ],
@@ -615,55 +605,57 @@ class TimelineViewer(BaseTaskTreeViewer):
 
 
 class SquareTaskViewer(BaseTaskTreeViewer):
-    defaultTitle = _("Task square map")
-    defaultBitmap = "taskcoach_actions_squaremapviewer"
+    default_title = _("Task square map")
+    default_bitmap = "taskcoach_actions_squaremapviewer"
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("settingsSection", "squaretaskviewer")
+        kwargs.setdefault("settings_section", "squaretaskviewer")
         self.__order_by = "revenue"
         self.__transform_task_attribute = lambda x: x
         self.__zero = 0
-        self.renderer = dict(
-            budget=self._render_budget,
-            timeSpent=self._render_time_spent,
-            fixedFee=render.monetaryAmount,
-            revenue=render.monetaryAmount,
-            priority=render.priority,
-        )
+        self.renderer = {
+            "budget": self._render_budget,
+            "timeSpent": self._render_time_spent,
+            "fixedFee": render.monetary_amount,
+            "revenue": render.monetary_amount,
+            "priority": render.priority,
+        }
         super().__init__(*args, **kwargs)
         sort_keys = self.options.sortby
         initial_key = sort_keys[0] if sort_keys else "budget"
         self._apply_order_by(initial_key.lstrip("-"))
-        self.orderUICommand.set_choice(self.__order_by)
+        self.order_ui_command.set_choice(self.__order_by)
         for event_type in (
-            task.Task.subjectChangedEventType(),
-            task.Task.dueDateTimeChangedEventType(),
-            task.Task.plannedStartDateTimeChangedEventType(),
-            task.Task.completionDateTimeChangedEventType(),
+            task.Task.subject_changed_event_type(),
+            task.Task.due_date_time_changed_event_type(),
+            task.Task.planned_start_date_time_changed_event_type(),
+            task.Task.completion_date_time_changed_event_type(),
         ):
-            self.registerObserver(self.on_attribute_changed, event_type)
+            self.register_observer(self.on_attribute_changed, event_type)
 
     def create_widget(self):
-        item_popup_menu = self.createTaskPopupMenu()
-        self._popupMenus.append(item_popup_menu)
+        item_popup_menu = self.create_task_popup_menu()
+        self._popup_menus.append(item_popup_menu)
         return widgets.TcSquareMap(
             self,
             SquareMapRootNode(self.presentation()),
-            self.onSelect,
+            self.on_select,
             uicommand.Edit(viewer=self),
             item_popup_menu,
         )
 
-    def createModeToolBarUICommands(self):
-        self.orderUICommand = uicommand.SquareTaskViewerOrderChoice(
+    def create_mode_toolbar_ui_commands(self):
+        self.order_ui_command = uicommand.SquareTaskViewerOrderChoice(
             viewer=self
-        )  # pylint: disable=W0201
-        return super().createModeToolBarUICommands() + (self.orderUICommand,)
+        )
+        return super().create_mode_toolbar_ui_commands() + (
+            self.order_ui_command,
+        )
 
-    def hasModes(self):
+    def has_modes(self):
         return True
 
-    def getModeUICommands(self):
+    def get_mode_ui_commands(self):
         return [
             uicommand.DisabledLabel(_("Lay out tasks by")),
             uicommand.Separator(),
@@ -674,8 +666,8 @@ class SquareTaskViewer(BaseTaskTreeViewer):
                 viewer=self,
             )
             for (menu_text, value) in zip(
-                uicommand.SquareTaskViewerOrderChoice.choiceLabels,
-                uicommand.SquareTaskViewerOrderChoice.choiceData,
+                uicommand.SquareTaskViewerOrderChoice.choice_labels,
+                uicommand.SquareTaskViewerOrderChoice.choice_data,
             )
         ]
 
@@ -696,21 +688,22 @@ class SquareTaskViewer(BaseTaskTreeViewer):
         self.__order_by = choice
         try:
             old_event_type = getattr(
-                task.Task, "%sChangedEventType" % old_choice
+                task.Task,
+                "%s_changed_event_type" % names.snake_case(old_choice),
             )()
         except AttributeError:
             old_event_type = "task.%s" % old_choice
-        self.removeObserver(self.on_attribute_changed, old_event_type)
+        self.remove_observer(self.on_attribute_changed, old_event_type)
         try:
             new_event_type = getattr(
-                task.Task, "%sChangedEventType" % choice
+                task.Task, "%s_changed_event_type" % names.snake_case(choice)
             )()
         except AttributeError:
             new_event_type = "task.%s" % choice
-        self.registerObserver(self.on_attribute_changed, new_event_type)
+        self.register_observer(self.on_attribute_changed, new_event_type)
         if choice in ("budget", "timeSpent"):
             self.__transform_task_attribute = (
-                lambda timeSpent: timeSpent.milliseconds() / 1000
+                lambda time_spent: time_spent.milliseconds() / 1000
             )
             self.__zero = date.TimeDelta()
         else:
@@ -718,35 +711,41 @@ class SquareTaskViewer(BaseTaskTreeViewer):
             self.__zero = 0
         self.refresh()
 
-    def curselection(self, force_update=False):  # pylint: disable=W0613
-        # Override curselection, because there is no need to translate indices
-        # back to domain objects. Our widget already returns the selected domain
-        # object itself. forceUpdate is ignored since widget always returns fresh data.
+    def curselection(self):
+        # No indices to translate back to domain objects: the widget
+        # returns the selected domain objects themselves
         return self.widget.curselection()
 
-    def nrOfVisibleTasks(self):
+    def __order_by_getter(self):
+        """The task method named by the choice, which the settings hold
+        as older releases wrote it ("timeSpent")."""
+        return names.snake_case(self.__order_by)
+
+    def nr_of_visible_tasks(self):
         return len(
             [
                 each_task
                 for each_task in self.presentation()
-                if getattr(each_task, self.__order_by)(recursive=True)
+                if getattr(each_task, self.__order_by_getter())(recursive=True)
                 > self.__zero
             ]
         )
 
     # SquareMap adapter methods:
-    # pylint: disable=W0621
 
     def overall(self, task):
         return self.__transform_task_attribute(
-            max(getattr(task, self.__order_by)(recursive=True), self.__zero)
+            max(
+                getattr(task, self.__order_by_getter())(recursive=True),
+                self.__zero,
+            )
         )
 
-    def children_sum(self, children, parent):  # pylint: disable=W0613
+    def children_sum(self, children, parent):
         children_sum = sum(
             (
                 max(
-                    getattr(child, self.__order_by)(recursive=True),
+                    getattr(child, self.__order_by_getter())(recursive=True),
                     self.__zero,
                 )
                 for child in children
@@ -766,27 +765,29 @@ class SquareTaskViewer(BaseTaskTreeViewer):
             ) / float(overall)
         return 0
 
-    def getItemText(self, task):
-        text = super().getItemText(task)
-        value = self.render(getattr(task, self.__order_by)(recursive=False))
+    def get_item_text(self, task):
+        text = super().get_item_text(task)
+        value = self.render(
+            getattr(task, self.__order_by_getter())(recursive=False)
+        )
         return "%s (%s)" % (text, value) if value else text
 
-    def value(self, task, parent=None):  # pylint: disable=W0613
+    def value(self, task, parent=None):
         return self.overall(task)
 
-    def foreground_color(self, task, depth):  # pylint: disable=W0613
+    def foreground_color(self, task, depth):
         return task.shown_fg_color()
 
-    def background_color(self, task, depth):  # pylint: disable=W0613
+    def background_color(self, task, depth):
         red = blue = 255 - (depth * 3) % 100
         green = 255 - (depth * 2) % 100
         color = wx.Colour(red, green, blue)
         return task.shown_bg_color() or color
 
-    def font(self, task, depth):  # pylint: disable=W0613
+    def font(self, task, depth):
         return task.shown_font()
 
-    def icon(self, task, is_selected):  # pylint: disable=W0613
+    def icon(self, task, is_selected):
         icon_id = task.shown_icon_id() or "nuvola_actions_ledblue"
         return icon_catalog.get_wx_icon(icon_id, LIST_ICON_SIZE)
 
@@ -801,47 +802,47 @@ class HierarchicalCalendarViewer(
     mixin.SortableViewerForTasksMixin,
     BaseTaskTreeViewer,
 ):
-    defaultTitle = _("Hierarchical calendar")
-    defaultBitmap = "nuvola_apps_date"
+    default_title = _("Hierarchical calendar")
+    default_bitmap = "nuvola_apps_date"
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("settingsSection", "hierarchicalcalendarviewer")
+        kwargs.setdefault("settings_section", "hierarchicalcalendarviewer")
         super().__init__(*args, **kwargs)
 
-        # pylint: disable=E1101
         for event_type in (
-            task.Task.subjectChangedEventType(),
-            task.Task.attachmentsChangedEventType(),
-            task.Task.notesChangedEventType(),
-            task.Task.trackingChangedEventType(),
-            task.Task.percentageCompleteChangedEventType(),
+            task.Task.subject_changed_event_type(),
+            task.Task.attachments_changed_event_type(),
+            task.Task.notes_changed_event_type(),
+            task.Task.tracking_changed_event_type(),
+            task.Task.percentage_complete_changed_event_type(),
         ):
-            self.registerObserver(self.on_attribute_changed, event_type)
+            self.register_observer(self.on_attribute_changed, event_type)
 
         # Dates are treated separately: the layout may change
         # (_invalidate)
-        # pylint: disable=E1101
         for event_type in (
-            task.Task.plannedStartDateTimeChangedEventType(),
-            task.Task.dueDateTimeChangedEventType(),
-            task.Task.completionDateTimeChangedEventType(),
+            task.Task.planned_start_date_time_changed_event_type(),
+            task.Task.due_date_time_changed_event_type(),
+            task.Task.completion_date_time_changed_event_type(),
         ):
-            self.registerObserver(self.on_layout_attribute_changed, event_type)
+            self.register_observer(
+                self.on_layout_attribute_changed, event_type
+            )
 
         self.reconfig()
 
         # Sent after the scheduler's processing; removed by detach()
-        self.registerObserver(
-            self._on_date_changed, eventType="scheduler.date"
+        self.register_observer(
+            self._on_date_changed, event_type="scheduler.date"
         )
-        self.registerObserver(
-            self._on_minute_changed, eventType="scheduler.minute"
+        self.register_observer(
+            self._on_minute_changed, event_type="scheduler.minute"
         )
 
-    def _on_date_changed(self, event):  # pylint: disable=W0613
+    def _on_date_changed(self, event):
         self.at_midnight()
 
-    def _on_minute_changed(self, event):  # pylint: disable=W0613
+    def _on_minute_changed(self, event):
         self.widget.refresh_now_line()
 
     def needs_second_refresh(self):
@@ -849,10 +850,10 @@ class HierarchicalCalendarViewer(
         return False
 
     def reconfig(self):
-        self.widget.SetCalendarFormat(self.options.calendarformat)
-        self.widget.SetHeaderFormat(self.options.headerformat)
-        self.widget.SetDrawNow(self.options.drawnow)
-        self.widget.SetTodayColor(
+        self.widget.set_calendar_format(self.options.calendarformat)
+        self.widget.set_header_format(self.options.headerformat)
+        self.widget.set_draw_now(self.options.drawnow)
+        self.widget.set_today_color(
             list(
                 map(
                     int,
@@ -863,7 +864,7 @@ class HierarchicalCalendarViewer(
 
     def configure(self):
         dialog = HierarchicalCalendarConfigDialog(
-            self.settingsSection(),
+            self.settings_section(),
             self,
             title=_("Hierarchical calendar viewer configuration"),
         )
@@ -871,10 +872,8 @@ class HierarchicalCalendarViewer(
         if dialog.ShowModal() == wx.ID_OK:
             self.reconfig()
 
-    def createModeToolBarUICommands(self):
-        return super(
-            HierarchicalCalendarViewer, self
-        ).createModeToolBarUICommands() + (
+    def create_mode_toolbar_ui_commands(self):
+        return super().create_mode_toolbar_ui_commands() + (
             uicommand.Separator(),
             uicommand.HierarchicalCalendarViewerConfigure(viewer=self),
             uicommand.HierarchicalCalendarViewerPreviousPeriod(viewer=self),
@@ -883,7 +882,7 @@ class HierarchicalCalendarViewer(
         )
 
     def at_midnight(self):
-        self.widget.SetCalendarFormat(self.widget.CalendarFormat())
+        self.widget.set_calendar_format(self.widget.calendar_format())
 
     def on_layout_attribute_changed(self, event):
         self.refresh()
@@ -892,41 +891,38 @@ class HierarchicalCalendarViewer(
         return True
 
     def create_widget(self):
-        item_popup_menu = self.createTaskPopupMenu()
-        self._popupMenus.append(item_popup_menu)
+        item_popup_menu = self.create_task_popup_menu()
+        self._popup_menus.append(item_popup_menu)
         widget = widgets.HierarchicalCalendar(
             self,
             self.presentation(),
-            self.onSelect,
-            self.onEdit,
-            self.onCreate,
+            self.on_select,
+            self.on_edit,
+            self.on_create,
             item_popup_menu,
-            **self.widgetCreationKeywordArguments()
+            **self.widget_creation_keyword_arguments()
         )
         return widget
 
-    def onEdit(self, item):
+    def on_edit(self, item):
         edit = uicommand.Edit(viewer=self)
         edit(item)
 
-    def onCreate(self, dateTime, show=True):
-        planned_start_date_time = dateTime
+    def on_create(self, date_time, show=True):
+        planned_start_date_time = date_time
         due_date_time = (
-            dateTime.endOfDay()
-            if dateTime == dateTime.startOfDay()
-            else dateTime
+            date_time.endOfDay()
+            if date_time == date_time.startOfDay()
+            else date_time
         )
         create = uicommand.TaskNew(
-            taskList=self.presentation(),
-            taskKeywords=dict(
-                plannedStartDateTime=planned_start_date_time,
-                dueDateTime=due_date_time,
+            task_list=self.presentation(),
+            task_keywords=dict(
+                planned_start_date_time=planned_start_date_time,
+                due_date_time=due_date_time,
             ),
         )
         return create(event=None, show=show)
-
-    def GetPrintout(self, settings):
-        return self.widget.GetPrintout(settings)
 
 
 class CalendarViewer(
@@ -934,11 +930,11 @@ class CalendarViewer(
     mixin.SortableViewerForTasksMixin,
     BaseTaskTreeViewer,
 ):
-    defaultTitle = _("Calendar")
-    defaultBitmap = "nuvola_apps_date"
+    default_title = _("Calendar")
+    default_bitmap = "nuvola_apps_date"
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("settingsSection", "calendarviewer")
+        kwargs.setdefault("settings_section", "calendarviewer")
         kwargs["doRefresh"] = False
         super().__init__(*args, **kwargs)
 
@@ -957,59 +953,58 @@ class CalendarViewer(
         self.reconfig()
         self.widget.SetPeriodWidth(self.options.periodwidth)
 
-        # pylint: disable=E1101
         for event_type in (
-            task.Task.subjectChangedEventType(),
-            task.Task.plannedStartDateTimeChangedEventType(),
-            task.Task.dueDateTimeChangedEventType(),
-            task.Task.completionDateTimeChangedEventType(),
-            task.Task.attachmentsChangedEventType(),
-            task.Task.notesChangedEventType(),
-            task.Task.trackingChangedEventType(),
-            task.Task.percentageCompleteChangedEventType(),
+            task.Task.subject_changed_event_type(),
+            task.Task.planned_start_date_time_changed_event_type(),
+            task.Task.due_date_time_changed_event_type(),
+            task.Task.completion_date_time_changed_event_type(),
+            task.Task.attachments_changed_event_type(),
+            task.Task.notes_changed_event_type(),
+            task.Task.tracking_changed_event_type(),
+            task.Task.percentage_complete_changed_event_type(),
         ):
-            self.registerObserver(self.on_attribute_changed, event_type)
+            self.register_observer(self.on_attribute_changed, event_type)
         # Sent after the scheduler's processing; removed by detach()
-        self.registerObserver(
-            self._on_date_changed, eventType="scheduler.date"
+        self.register_observer(
+            self._on_date_changed, event_type="scheduler.date"
         )
-        self.registerObserver(
-            self._on_minute_changed, eventType="scheduler.minute"
+        self.register_observer(
+            self._on_minute_changed, event_type="scheduler.minute"
         )
-        self.registerObserver(
+        self.register_observer(
             self._on_calendar_colours_changed,
-            eventType="calendar.colours.changed",
+            event_type="calendar.colours.changed",
         )
         # Preferences apply at once, but for the work hours
         # (docs/PUBLISHER_OBSERVER.md, Migration Log)
-        self.registerObserver(
+        self.register_observer(
             self._on_week_start_changed,
-            eventType="view.weekstart",
+            event_type="view.weekstart",
         )
-        self.registerObserver(
+        self.register_observer(
             self._on_gradient_changed,
-            eventType="calendarviewer.gradient",
+            event_type="calendarviewer.gradient",
         )
 
-    def _on_week_start_changed(self, event=None):  # pylint: disable=W0613
+    def _on_week_start_changed(self, event=None):
         if settings.view.weekstart == "monday":
-            self.widget.SetWeekStartMonday()
+            self.widget.set_week_start_monday()
         else:
-            self.widget.SetWeekStartSunday()
+            self.widget.set_week_start_sunday()
 
-    def _on_gradient_changed(self, event):  # pylint: disable=W0613
+    def _on_gradient_changed(self, event):
         # The widget exists by now: set at once, unlike at creation
         self.widget.SetDrawer(
             wxFancyDrawer if settings.calendarviewer.gradient else wxBaseDrawer
         )
 
-    def _on_date_changed(self, event):  # pylint: disable=W0613
+    def _on_date_changed(self, event):
         self.at_midnight()
 
-    def _on_minute_changed(self, event):  # pylint: disable=W0613
+    def _on_minute_changed(self, event):
         self.widget.refresh_now_line()
 
-    def _on_calendar_colours_changed(self, event):  # pylint: disable=W0613
+    def _on_calendar_colours_changed(self, event):
         self.reconfig()
 
     def is_tree_viewer(self):
@@ -1019,32 +1014,34 @@ class CalendarViewer(
         if not self.options.viewdate:
             # User has selected the "current" date/time; it may have
             # changed now
-            self.SetViewType(wxSCHEDULER_TODAY)
+            self.set_view_type(wxSCHEDULER_TODAY)
 
     def create_widget(self):
-        item_popup_menu = self.createTaskPopupMenu()
-        self._popupMenus.append(item_popup_menu)
+        item_popup_menu = self.create_task_popup_menu()
+        self._popup_menus.append(item_popup_menu)
         widget = widgets.Calendar(
             self,
             self.presentation(),
-            self.onSelect,
-            self.onEdit,
-            self.onCreate,
-            self.onChangeConfig,
+            self.on_select,
+            self.on_edit,
+            self.on_create,
+            self.on_change_config,
             item_popup_menu,
-            **self.widgetCreationKeywordArguments()
+            **self.widget_creation_keyword_arguments()
         )
 
         if settings.calendarviewer.gradient:
-            # If called directly, we crash with a Cairo assert failing...
+            # If called directly, we crash with a Cairo assert
+            # failing...
             patterns.later.soon(
-                self, self.__safeSetDrawer, widget, wxFancyDrawer
+                self, self.__safe_set_drawer, widget, wxFancyDrawer
             )
 
         return widget
 
-    def __safeSetDrawer(self, widget, drawer):
-        """Safely set the drawer on a widget, guarding against deleted C++ objects."""
+    def __safe_set_drawer(self, widget, drawer):
+        """Safely set the drawer on a widget, guarding against deleted
+        C++ objects."""
         try:
             if widget:
                 widget.SetDrawer(drawer)
@@ -1054,31 +1051,31 @@ class CalendarViewer(
 
         return widget
 
-    def onChangeConfig(self):
+    def on_change_config(self):
         self.options.periodwidth = self.widget.GetPeriodWidth()
 
-    def onEdit(self, item):
+    def on_edit(self, item):
         edit = uicommand.Edit(viewer=self)
         edit(item)
 
-    def onCreate(self, dateTime, show=True):
-        planned_start = dateTime
+    def on_create(self, date_time, show=True):
+        planned_start = date_time
         due = (
-            dateTime.endOfDay()
-            if dateTime == dateTime.startOfDay()
-            else dateTime
+            date_time.endOfDay()
+            if date_time == date_time.startOfDay()
+            else date_time
         )
         create = uicommand.TaskNew(
-            taskList=self.presentation(),
-            taskKeywords=dict(
-                plannedStartDateTime=planned_start,
-                dueDateTime=due,
+            task_list=self.presentation(),
+            task_keywords=dict(
+                planned_start_date_time=planned_start,
+                due_date_time=due,
             ),
         )
         return create(event=None, show=show)
 
-    def createModeToolBarUICommands(self):
-        return super().createModeToolBarUICommands() + (
+    def create_mode_toolbar_ui_commands(self):
+        return super().create_mode_toolbar_ui_commands() + (
             uicommand.Separator(),
             uicommand.CalendarViewerConfigure(viewer=self),
             uicommand.CalendarViewerPreviousPeriod(viewer=self),
@@ -1086,7 +1083,7 @@ class CalendarViewer(
             uicommand.CalendarViewerNextPeriod(viewer=self),
         )
 
-    def SetViewType(self, type_):
+    def set_view_type(self, type_):
         self.widget.SetViewType(type_)
         dt = self.widget.GetDate()
         now = wx.DateTime.Today()
@@ -1109,9 +1106,9 @@ class CalendarViewer(
             self.widget.SetPeriodCount(self.options.periodcount)
             self.widget.SetViewType(self.options.viewtype)
             self.widget.SetStyle(self.options.vieworientation)
-            self.widget.SetShowNoStartDate(self.options.shownostart)
-            self.widget.SetShowNoDueDate(self.options.shownodue)
-            self.widget.SetShowUnplanned(self.options.showunplanned)
+            self.widget.set_show_no_start_date(self.options.shownostart)
+            self.widget.set_show_no_due_date(self.options.shownodue)
+            self.widget.set_show_unplanned(self.options.showunplanned)
             self.widget.SetShowNow(self.options.shownow)
 
             hcolor = self.options.highlightcolor
@@ -1134,13 +1131,13 @@ class CalendarViewer(
                 color_tuple = settings.get(section, "other_month_bg")
                 self.widget.SetOtherMonthColor(wx.Colour(*color_tuple))
 
-            self.widget.RefreshAllItems(0)
+            self.widget.refresh_all_items(0)
         finally:
             self.widget.Thaw()
 
     def configure(self):
         dialog = CalendarConfigDialog(
-            self.settingsSection(),
+            self.settings_section(),
             self,
             title=_("Calendar viewer configuration"),
         )
@@ -1148,12 +1145,9 @@ class CalendarViewer(
         if dialog.ShowModal() == wx.ID_OK:
             self.reconfig()
 
-    def GetPrintout(self, settings):
-        return self.widget.GetPrintout(settings)
-
 
 class TaskViewer(
-    mixin.AttachmentDropTargetMixin,  # pylint: disable=W0223
+    mixin.AttachmentDropTargetMixin,
     mixin.SortableViewerForTasksMixin,
     mixin.NoteColumnMixin,
     mixin.AttachmentColumnMixin,
@@ -1162,101 +1156,99 @@ class TaskViewer(
 ):
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("settingsSection", "taskviewer")
+        kwargs.setdefault("settings_section", "taskviewer")
         super().__init__(*args, **kwargs)
-        if self.isVisibleColumnByName("timeLeft"):
+        if self.is_visible_column_by_name("timeLeft"):
             self.minute_refresher.start_clock()
 
     def activate(self):
-        if hasattr(wx.GetTopLevelParent(self), "AddBalloonTip"):
-            wx.GetTopLevelParent(self).AddBalloonTip(
+        if hasattr(wx.GetTopLevelParent(self), "add_balloon_tip"):
+            wx.GetTopLevelParent(self).add_balloon_tip(
                 "manualordering",
                 self.widget,
                 title=_("Manual ordering"),
                 get_rect=lambda: wx.Rect(0, 0, 28, 16),
                 message=_(
-                    """Show the "Manual ordering" column, then drag and drop items from this column to sort them arbitrarily."""
+                    'Show the "Manual ordering" column, then drag and drop '
+                    "items from this column to sort them arbitrarily."
                 ),
             )
 
     def is_tree_viewer(self):
-        # We first ask our presentation what the mode is because
-        # ConfigParser.getboolean is a relatively expensive method. However,
-        # when initializing, the presentation might not be created yet. So in
-        # that case we get an AttributeError and we use the settings.
+        # The presentation knows its mode. While the viewer is made
+        # there may be none yet (AttributeError): the settings then
         try:
             return self.presentation().tree_mode()
         except AttributeError:
             return self.options.treemode
 
-    def showColumn(self, column, show=True, *args, **kwargs):
+    def show_column(self, column, show=True, *args, **kwargs):
         if column.name() == "timeLeft":
             if show:
                 self.minute_refresher.start_clock()
             else:
                 self.minute_refresher.stop_clock()
-        super().showColumn(column, show, *args, **kwargs)
+        super().show_column(column, show, *args, **kwargs)
 
     def create_widget(self):
-        image_list = self.createImageList()  # Has side-effects
-        self._columns = self.ordered_columns(self._createColumns())
-        item_popup_menu = self.createTaskPopupMenu()
-        column_popup_menu = self.createColumnPopupMenu()
-        self._popupMenus.extend([item_popup_menu, column_popup_menu])
+        image_list = self.create_image_list()  # Has side-effects
+        self._columns = self.ordered_columns(self._create_columns())
+        item_popup_menu = self.create_task_popup_menu()
+        column_popup_menu = self.create_column_popup_menu()
+        self._popup_menus.extend([item_popup_menu, column_popup_menu])
         widget = widgets.TreeListCtrl(
             self,
             self.columns(),
-            self.onSelect,
+            self.on_select,
             uicommand.Edit(viewer=self),
             uicommand.TaskDragAndDrop(
-                taskList=self.presentation(), viewer=self
+                task_list=self.presentation(), viewer=self
             ),
             item_popup_menu,
             column_popup_menu,
-            resizeableColumn=0,  # The subject's place once shown
+            resizeable_column=0,  # The subject's place once shown
             validate_drag=self.validate_drag,
-            **self.widgetCreationKeywordArguments()
+            **self.widget_creation_keyword_arguments()
         )
-        widget.SetImageList(image_list)  # pylint: disable=E1101
+        widget.SetImageList(image_list)
         widget.show_expand_buttons(self.is_tree_viewer())
         # In list mode a row shows the subject after its parents'; the
         # box editing it in place holds the task's own subject, from
         # the column (docs/LIST_MANAGEMENT.md#in-place-editing)
         return widget
 
-    def _createColumns(self):
-        kwargs = dict(resizeCallback=self.onResizeColumn)
-        # pylint: disable=E1101,W0142
+    def _create_columns(self):
+        kwargs = dict(resize_callback=self.on_resize_column)
         columns = (
             [
                 widgets.Column(
                     "ordering",
                     "",
-                    task.Task.orderingChangedEventType(),
-                    sortCallback=uicommand.ViewerSortByCommand(
+                    task.Task.ordering_changed_event_type(),
+                    sort_callback=uicommand.ViewerSortByCommand(
                         viewer=self, value="ordering"
                     ),
-                    renderCallback=lambda task: "",
-                    imageIndicesCallback=self.orderingImageIndices,
-                    width=self.getColumnWidth("ordering"),
+                    render_callback=lambda task: "",
+                    image_indices_callback=self.ordering_image_indices,
+                    width=self.get_column_width("ordering"),
                 ),
                 widgets.Column(
                     "subject",
                     _("Subject"),
-                    task.Task.subjectChangedEventType(),
-                    task.Task.completionDateTimeChangedEventType(),
-                    task.Task.actualStartDateTimeChangedEventType(),
-                    task.Task.dueDateTimeChangedEventType(),
-                    task.Task.plannedStartDateTimeChangedEventType(),
-                    task.Task.trackingChangedEventType(),
-                    sortCallback=uicommand.ViewerSortByCommand(
+                    task.Task.subject_changed_event_type(),
+                    task.Task.completion_date_time_changed_event_type(),
+                    task.Task.actual_start_date_time_changed_event_type(),
+                    task.Task.due_date_time_changed_event_type(),
+                    task.Task.planned_start_date_time_changed_event_type(),
+                    task.Task.tracking_changed_event_type(),
+                    sort_callback=uicommand.ViewerSortByCommand(
                         viewer=self, value="subject"
                     ),
-                    width=self.getColumnWidth("subject"),
-                    imageIndicesCallback=self.subjectImageIndices,
-                    renderCallback=self.renderSubject,
-                    editCallback=self.onEditSubject,
-                    editControl=inplace_editor.SubjectCtrl,
+                    width=self.get_column_width("subject"),
+                    image_indices_callback=self.subject_image_indices,
+                    render_callback=self.render_subject,
+                    edit_callback=self.on_edit_subject,
+                    edit_control=inplace_editor.SubjectCtrl,
                     **kwargs
                 ),
             ]
@@ -1264,14 +1256,14 @@ class TaskViewer(
                 widgets.Column(
                     "description",
                     _("Description"),
-                    task.Task.descriptionChangedEventType(),
-                    sortCallback=uicommand.ViewerSortByCommand(
+                    task.Task.description_changed_event_type(),
+                    sort_callback=uicommand.ViewerSortByCommand(
                         viewer=self, value="description"
                     ),
-                    renderCallback=lambda task: task.description(),
-                    width=self.getColumnWidth("description"),
-                    editCallback=self.onEditDescription,
-                    editControl=inplace_editor.DescriptionCtrl,
+                    render_callback=lambda task: task.description(),
+                    width=self.get_column_width("description"),
+                    edit_callback=self.on_edit_description,
+                    edit_control=inplace_editor.DescriptionCtrl,
                     **kwargs
                 )
             ]
@@ -1279,14 +1271,14 @@ class TaskViewer(
                 widgets.Column(
                     "attachments",
                     _("Attachments"),
-                    task.Task.attachmentsChangedEventType(),
-                    width=self.getColumnWidth("attachments"),
+                    task.Task.attachments_changed_event_type(),
+                    width=self.get_column_width("attachments"),
                     alignment=wx.LIST_FORMAT_LEFT,
-                    imageIndicesCallback=self.attachmentImageIndices,
-                    headerImageIndex=image_list_cache.get_index(
+                    image_indices_callback=self.attachment_image_indices,
+                    header_image_index=image_list_cache.get_index(
                         "nuvola_status_mail-attachment"
                     ),
-                    renderCallback=lambda task: "",
+                    render_callback=lambda task: "",
                     **kwargs
                 )
             ]
@@ -1295,14 +1287,14 @@ class TaskViewer(
             widgets.Column(
                 "notes",
                 _("Notes"),
-                task.Task.notesChangedEventType(),
-                width=self.getColumnWidth("notes"),
+                task.Task.notes_changed_event_type(),
+                width=self.get_column_width("notes"),
                 alignment=wx.LIST_FORMAT_LEFT,
-                imageIndicesCallback=self.noteImageIndices,
-                headerImageIndex=image_list_cache.get_index(
+                image_indices_callback=self.note_image_indices,
+                header_image_index=image_list_cache.get_index(
                     "nuvola_apps_knotes"
                 ),
-                renderCallback=lambda task: "",
+                render_callback=lambda task: "",
                 **kwargs
             )
         )
@@ -1311,50 +1303,52 @@ class TaskViewer(
                 widgets.Column(
                     "categories",
                     _("Categories"),
-                    task.Task.categoryAddedEventType(),
-                    task.Task.categoryRemovedEventType(),
-                    task.Task.categorySubjectChangedEventType(),
-                    task.Task.expansionChangedEventType(),
-                    sortCallback=uicommand.ViewerSortByCommand(
+                    task.Task.category_added_event_type(),
+                    task.Task.category_removed_event_type(),
+                    task.Task.category_subject_changed_event_type(),
+                    task.Task.expansion_changed_event_type(),
+                    sort_callback=uicommand.ViewerSortByCommand(
                         viewer=self, value="categories"
                     ),
-                    width=self.getColumnWidth("categories"),
-                    renderCallback=self.renderCategories,
+                    width=self.get_column_width("categories"),
+                    render_callback=self.render_categories,
                     **kwargs
                 ),
                 widgets.Column(
                     "categoryIcons",
                     _("Category icons"),
-                    task.Task.categoryAddedEventType(),
-                    task.Task.categoryRemovedEventType(),
-                    width=self.getColumnWidth("categoryIcons"),
+                    task.Task.category_added_event_type(),
+                    task.Task.category_removed_event_type(),
+                    width=self.get_column_width("categoryIcons"),
                     alignment=wx.LIST_FORMAT_LEFT,
-                    multiImageIndicesCallback=self.categoryIconsImageIndices,
-                    renderCallback=lambda task: "",
+                    multi_image_indices_callback=(
+                        self.category_icons_image_indices
+                    ),
+                    render_callback=lambda task: "",
                     **kwargs
                 ),
                 widgets.Column(
                     "prerequisites",
                     _("Prerequisites"),
-                    task.Task.prerequisitesChangedEventType(),
-                    task.Task.expansionChangedEventType(),
-                    sortCallback=uicommand.ViewerSortByCommand(
+                    task.Task.prerequisites_changed_event_type(),
+                    task.Task.expansion_changed_event_type(),
+                    sort_callback=uicommand.ViewerSortByCommand(
                         viewer=self, value="prerequisites"
                     ),
-                    renderCallback=self.renderPrerequisites,
-                    width=self.getColumnWidth("prerequisites"),
+                    render_callback=self.render_prerequisites,
+                    width=self.get_column_width("prerequisites"),
                     **kwargs
                 ),
                 widgets.Column(
                     "dependencies",
                     _("Dependents"),
-                    task.Task.dependenciesChangedEventType(),
-                    task.Task.expansionChangedEventType(),
-                    sortCallback=uicommand.ViewerSortByCommand(
+                    task.Task.dependencies_changed_event_type(),
+                    task.Task.expansion_changed_event_type(),
+                    sort_callback=uicommand.ViewerSortByCommand(
                         viewer=self, value="dependencies"
                     ),
-                    renderCallback=self.renderDependencies,
-                    width=self.getColumnWidth("dependencies"),
+                    render_callback=self.render_dependencies,
+                    width=self.get_column_width("dependencies"),
                     **kwargs
                 ),
             ]
@@ -1365,46 +1359,46 @@ class TaskViewer(
                 "plannedStartDateTime",
                 _("Planned start date"),
                 inplace_editor.DateTimeCtrl,
-                self.onEditPlannedStartDateTime,
+                self.on_edit_planned_start_date_time,
                 [],
             ),
             (
                 "dueDateTime",
                 _("Due date"),
                 DueDateTimeCtrl,
-                self.onEditDueDateTime,
-                [task.Task.expansionChangedEventType()],
+                self.on_edit_due_date_time,
+                [task.Task.expansion_changed_event_type()],
             ),
             (
                 "actualStartDateTime",
                 _("Actual start date"),
                 inplace_editor.DateTimeCtrl,
-                self.onEditActualStartDateTime,
-                [task.Task.expansionChangedEventType()],
+                self.on_edit_actual_start_date_time,
+                [task.Task.expansion_changed_event_type()],
             ),
             (
                 "completionDateTime",
                 _("Completion date"),
                 inplace_editor.DateTimeCtrl,
-                self.onEditCompletionDateTime,
-                [task.Task.expansionChangedEventType()],
+                self.on_edit_completion_date_time,
+                [task.Task.expansion_changed_event_type()],
             ),
         ]:
             render_callback = getattr(
-                self, "render%s" % (name[0].capitalize() + name[1:])
+                self, "render_%s" % names.snake_case(name)
             )
             columns.append(
                 widgets.Column(
                     name,
                     column_header,
-                    sortCallback=uicommand.ViewerSortByCommand(
+                    sort_callback=uicommand.ViewerSortByCommand(
                         viewer=self, value=name
                     ),
-                    renderCallback=render_callback,
-                    width=self.getColumnWidth(name),
+                    render_callback=render_callback,
+                    width=self.get_column_width(name),
                     alignment=wx.LIST_FORMAT_RIGHT,
-                    editControl=edit_ctrl,
-                    editCallback=edit_callback,
+                    edit_control=edit_ctrl,
+                    edit_callback=edit_callback,
                     *event_types,
                     **kwargs
                 )
@@ -1415,12 +1409,12 @@ class TaskViewer(
             widgets.Column(
                 "status",
                 _("Status"),
-                task.Task.statusChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                task.Task.status_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="status"
                 ),
-                renderCallback=lambda task: task.statusText(),
-                width=self.getColumnWidth("status"),
+                render_callback=lambda task: task.status_text(),
+                width=self.get_column_width("status"),
                 **kwargs
             )
         )
@@ -1428,11 +1422,11 @@ class TaskViewer(
             widgets.Column(
                 "statusIcon",
                 _("Status icon"),
-                task.Task.statusChangedEventType(),
-                width=self.getColumnWidth("statusIcon"),
+                task.Task.status_changed_event_type(),
+                width=self.get_column_width("statusIcon"),
                 alignment=wx.LIST_FORMAT_LEFT,
-                imageIndicesCallback=self.statusImageIndices,
-                renderCallback=lambda task: "",
+                image_indices_callback=self.status_image_indices,
+                render_callback=lambda task: "",
                 **kwargs
             )
         )
@@ -1440,35 +1434,26 @@ class TaskViewer(
             widgets.Column(
                 "statusIconText",
                 _("Status combo"),
-                task.Task.statusChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                task.Task.status_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="status"
                 ),
-                renderCallback=lambda task: task.statusText(),
-                width=self.getColumnWidth("statusIconText"),
-                imageIndicesCallback=self.statusImageIndices,
+                render_callback=lambda task: task.status_text(),
+                width=self.get_column_width("statusIconText"),
+                image_indices_callback=self.status_image_indices,
                 **kwargs
             )
         )
-
-        depends_on_effort_feature = [
-            "budget",
-            "timeSpent",
-            "budgetLeft",
-            "hourlyFee",
-            "fixedFee",
-            "revenue",
-        ]
 
         for name, column_header, edit_ctrl, edit_callback, event_types in [
             (
                 "percentageComplete",
                 _("% complete"),
                 inplace_editor.PercentageCtrl,
-                self.onEditPercentageComplete,
+                self.on_edit_percentage_complete,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.percentageCompleteChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.percentage_complete_changed_event_type(),
                 ],
             ),
             (
@@ -1477,8 +1462,8 @@ class TaskViewer(
                 None,
                 None,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.dueDateTimeChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.due_date_time_changed_event_type(),
                 ],
             ),
             (
@@ -1487,18 +1472,18 @@ class TaskViewer(
                 None,
                 None,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.recurrenceChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.recurrence_changed_event_type(),
                 ],
             ),
             (
                 "budget",
                 _("Budget"),
                 inplace_editor.BudgetCtrl,
-                self.onEditBudget,
+                self.on_edit_budget,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.budgetChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.budget_changed_event_type(),
                 ],
             ),
             (
@@ -1507,8 +1492,8 @@ class TaskViewer(
                 None,
                 None,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.timeSpentChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.time_spent_changed_event_type(),
                 ],
             ),
             (
@@ -1517,35 +1502,35 @@ class TaskViewer(
                 None,
                 None,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.budgetLeftChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.budget_left_changed_event_type(),
                 ],
             ),
             (
                 "priority",
                 _("Priority"),
                 inplace_editor.PriorityCtrl,
-                self.onEditPriority,
+                self.on_edit_priority,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.priorityChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.priority_changed_event_type(),
                 ],
             ),
             (
                 "hourlyFee",
                 _("Hourly fee"),
                 inplace_editor.AmountCtrl,
-                self.onEditHourlyFee,
-                [task.Task.hourlyFeeChangedEventType()],
+                self.on_edit_hourly_fee,
+                [task.Task.hourly_fee_changed_event_type()],
             ),
             (
                 "fixedFee",
                 _("Fixed fee"),
                 inplace_editor.AmountCtrl,
-                self.onEditFixedFee,
+                self.on_edit_fixed_fee,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.fixedFeeChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.fixed_fee_changed_event_type(),
                 ],
             ),
             (
@@ -1554,49 +1539,46 @@ class TaskViewer(
                 None,
                 None,
                 [
-                    task.Task.expansionChangedEventType(),
-                    task.Task.revenueChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.revenue_changed_event_type(),
                 ],
             ),
         ]:
-            if (
-                name in depends_on_effort_feature
-            ) or name not in depends_on_effort_feature:
-                render_callback = getattr(
-                    self, "render%s" % (name[0].capitalize() + name[1:])
+            render_callback = getattr(
+                self, "render_%s" % names.snake_case(name)
+            )
+            columns.append(
+                widgets.Column(
+                    name,
+                    column_header,
+                    sort_callback=uicommand.ViewerSortByCommand(
+                        viewer=self, value=name
+                    ),
+                    render_callback=render_callback,
+                    width=self.get_column_width(name),
+                    alignment=wx.LIST_FORMAT_RIGHT,
+                    edit_control=edit_ctrl,
+                    edit_callback=edit_callback,
+                    *event_types,
+                    **kwargs
                 )
-                columns.append(
-                    widgets.Column(
-                        name,
-                        column_header,
-                        sortCallback=uicommand.ViewerSortByCommand(
-                            viewer=self, value=name
-                        ),
-                        renderCallback=render_callback,
-                        width=self.getColumnWidth(name),
-                        alignment=wx.LIST_FORMAT_RIGHT,
-                        editControl=edit_ctrl,
-                        editCallback=edit_callback,
-                        *event_types,
-                        **kwargs
-                    )
-                )
+            )
 
         columns.append(
             widgets.Column(
                 "reminder",
                 _("Reminder"),
-                sortCallback=uicommand.ViewerSortByCommand(
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="reminder"
                 ),
-                renderCallback=self.renderReminder,
-                width=self.getColumnWidth("reminder"),
+                render_callback=self.render_reminder,
+                width=self.get_column_width("reminder"),
                 alignment=wx.LIST_FORMAT_RIGHT,
-                editControl=inplace_editor.DateTimeCtrl,
-                editCallback=self.onEditReminderDateTime,
+                edit_control=inplace_editor.DateTimeCtrl,
+                edit_callback=self.on_edit_reminder_date_time,
                 *[
-                    task.Task.expansionChangedEventType(),
-                    task.Task.reminderChangedEventType(),
+                    task.Task.expansion_changed_event_type(),
+                    task.Task.reminder_changed_event_type(),
                 ],
                 **kwargs
             )
@@ -1605,9 +1587,9 @@ class TaskViewer(
             widgets.Column(
                 "creationDateTime",
                 _("Creation date"),
-                width=self.getColumnWidth("creationDateTime"),
-                renderCallback=self.renderCreationDateTime,
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("creationDateTime"),
+                render_callback=self.render_creation_date_time,
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="creationDateTime"
                 ),
                 **kwargs
@@ -1618,9 +1600,9 @@ class TaskViewer(
                 "modificationDateTime",
                 _("Modification date"),
                 task.Task.modification_datetime_changed_event_type(),
-                width=self.getColumnWidth("modificationDateTime"),
-                renderCallback=self.renderModificationDateTime,
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("modificationDateTime"),
+                render_callback=self.render_modification_date_time,
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="modificationDateTime"
                 ),
                 **kwargs
@@ -1630,9 +1612,9 @@ class TaskViewer(
             widgets.Column(
                 "id",
                 _("ID"),
-                width=self.getColumnWidth("id"),
-                renderCallback=lambda task: task.id(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("id"),
+                render_callback=lambda task: task.id(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="id"
                 ),
                 **kwargs
@@ -1640,7 +1622,7 @@ class TaskViewer(
         )
         return columns
 
-    def createColumnUICommands(self):
+    def create_column_ui_commands(self):
         commands = [
             uicommand.ToggleAutoColumnResizing(viewer=self),
             uicommand.Separator(),
@@ -1881,18 +1863,18 @@ class TaskViewer(
         )
         return commands
 
-    def createModeToolBarUICommands(self):
+    def create_mode_toolbar_ui_commands(self):
         tree_or_list_ui_command = uicommand.TaskViewerTreeOrListChoice(
             viewer=self
-        )  # pylint: disable=W0201
-        return super().createModeToolBarUICommands() + (
+        )
+        return super().create_mode_toolbar_ui_commands() + (
             tree_or_list_ui_command,
         )
 
-    def hasModes(self):
+    def has_modes(self):
         return True
 
-    def getModeUICommands(self):
+    def get_mode_ui_commands(self):
         return [
             uicommand.DisabledLabel(_("Show tasks as")),
             uicommand.Separator(),
@@ -1903,174 +1885,174 @@ class TaskViewer(
                 viewer=self,
             )
             for (menu_text, value) in zip(
-                uicommand.TaskViewerTreeOrListChoice.choiceLabels,
-                uicommand.TaskViewerTreeOrListChoice.choiceData,
+                uicommand.TaskViewerTreeOrListChoice.choice_labels,
+                uicommand.TaskViewerTreeOrListChoice.choice_data,
             )
         ]
 
-    def createColumnPopupMenu(self):
+    def create_column_popup_menu(self):
         return taskcoachlib.gui.menu.ColumnPopupMenu(self)
 
-    def setSortByTaskStatusFirst(
-        self, *args, **kwargs
-    ):  # pylint: disable=W0221
-        super().setSortByTaskStatusFirst(*args, **kwargs)
+    def set_sort_by_task_status_first(self, *args, **kwargs):
+        super().set_sort_by_task_status_first(*args, **kwargs)
         self.show_sort_order()
 
     def get_sort_order_image(self):
-        if self.isSortOrderAscending():
-            if self.isSortByTaskStatusFirst():  # pylint: disable=E1101
+        if self.is_sort_order_ascending():
+            if self.is_sort_by_task_status_first():
                 return "taskcoach_actions_arrow_down_with_status_icon"
             return "nuvola_actions_go-down"
         else:
-            if self.isSortByTaskStatusFirst():  # pylint: disable=E1101
+            if self.is_sort_by_task_status_first():
                 return "taskcoach_actions_arrow_up_with_status_icon"
             return "nuvola_actions_go-up"
 
-    def setSearchFilter(
-        self, searchString, *args, **kwargs
-    ):  # pylint: disable=W0221
-        super().setSearchFilter(searchString, *args, **kwargs)
-        if searchString:
-            self.expand_all()  # pylint: disable=E1101
+    def set_search_filter(self, search_string, *args, **kwargs):
+        super().set_search_filter(search_string, *args, **kwargs)
+        if search_string:
+            self.expand_all()
 
     def set_tree_mode(self, value):
         self.options.treemode = value
         self.presentation().set_tree_mode(value)
         self.widget.show_expand_buttons(value)
-        # Mode switch goes through Sorter.reset() which fires a sort event
-        # (not add/remove), so onPresentationChanged doesn't fire. The rebuild
-        # recomputes scrollbars only through scroll_to_selection, which is
-        # gated on there being a selection and runs synchronously. On Windows
-        # the range must be recomputed unconditionally and after the layout
-        # settles, so reuse the same deferred adjustment that fixes
+        # Mode switch goes through Sorter.reset() which fires a sort
+        # event (not add/remove), so onPresentationChanged doesn't fire.
+        # The rebuild recomputes scrollbars only through
+        # scroll_to_selection, which is gated on there being a selection
+        # and runs synchronously. On Windows the range must be
+        # recomputed unconditionally and after the layout settles, so
+        # reuse the same deferred adjustment that fixes
         # expand/collapse/add/delete.
         if hasattr(self.widget, "_schedule_scrollbar_adjustment"):
             self.widget._schedule_scrollbar_adjustment()
-        # Center on selected item explicitly (no-op if nothing is selected).
+        # Center on selected item explicitly (no-op if nothing is
+        # selected).
         if hasattr(self.widget, "scroll_to_selection_centered"):
             self.widget.scroll_to_selection_centered()
         patterns.Event(self.view_settings_changed_event_type(), self).send()
 
-    # pylint: disable=W0621
-
-    def renderSubject(self, task):
+    def render_subject(self, task):
         return task.subject(recursive=not self.is_tree_viewer())
 
-    def renderPlannedStartDateTime(self, task, human_readable=True):
-        return self.renderedValue(
+    def render_planned_start_date_time(self, task, human_readable=True):
+        return self.rendered_value(
             task,
-            task.plannedStartDateTime,
-            lambda x: render.dateTime(x, human_readable=human_readable),
+            task.planned_start_date_time,
+            lambda x: render.date_time(x, human_readable=human_readable),
         )
 
-    def renderDueDateTime(self, task, human_readable=True):
-        return self.renderedValue(
+    def render_due_date_time(self, task, human_readable=True):
+        return self.rendered_value(
             task,
-            task.dueDateTime,
-            lambda x: render.dateTime(x, human_readable=human_readable),
+            task.due_date_time,
+            lambda x: render.date_time(x, human_readable=human_readable),
         )
 
-    def renderActualStartDateTime(self, task, human_readable=True):
-        return self.renderedValue(
+    def render_actual_start_date_time(self, task, human_readable=True):
+        return self.rendered_value(
             task,
-            task.actualStartDateTime,
-            lambda x: render.dateTime(x, human_readable=human_readable),
+            task.actual_start_date_time,
+            lambda x: render.date_time(x, human_readable=human_readable),
         )
 
-    def renderCompletionDateTime(self, task, human_readable=True):
-        return self.renderedValue(
+    def render_completion_date_time(self, task, human_readable=True):
+        return self.rendered_value(
             task,
-            task.completionDateTime,
-            lambda x: render.dateTime(x, human_readable=human_readable),
+            task.completion_date_time,
+            lambda x: render.date_time(x, human_readable=human_readable),
         )
 
-    def renderRecurrence(self, task):
-        return self.renderedValue(task, task.recurrence, render.recurrence)
+    def render_recurrence(self, task):
+        return self.rendered_value(task, task.recurrence, render.recurrence)
 
-    def renderPrerequisites(self, task):
-        return self.renderSubjectsOfRelatedItems(task, task.prerequisites)
+    def render_prerequisites(self, task):
+        return self.render_subjects_of_related_items(task, task.prerequisites)
 
-    def renderDependencies(self, task):
-        return self.renderSubjectsOfRelatedItems(task, task.dependencies)
+    def render_dependencies(self, task):
+        return self.render_subjects_of_related_items(task, task.dependencies)
 
-    def renderTimeLeft(self, task):
-        return self.renderedValue(
-            task, task.timeLeft, render.timeLeft, task.completed()
+    def render_time_left(self, task):
+        return self.rendered_value(
+            task, task.time_left, render.time_left, task.completed()
         )
 
-    def renderTimeSpent(self, task):
-        return self.renderedValue(
-            task, task.timeSpent, self._render_time_spent
+    def render_time_spent(self, task):
+        return self.rendered_value(
+            task, task.time_spent, self._render_time_spent
         )
 
-    def renderBudget(self, task):
-        return self.renderedValue(task, task.budget, self._render_budget)
+    def render_budget(self, task):
+        return self.rendered_value(task, task.budget, self._render_budget)
 
-    def renderBudgetLeft(self, task):
-        return self.renderedValue(task, task.budgetLeft, self._render_budget)
+    def render_budget_left(self, task):
+        return self.rendered_value(task, task.budget_left, self._render_budget)
 
-    def renderRevenue(self, task):
-        return self.renderedValue(task, task.revenue, render.monetaryAmount)
+    def render_revenue(self, task):
+        return self.rendered_value(task, task.revenue, render.monetary_amount)
 
-    def renderHourlyFee(self, task):
-        # hourlyFee has no recursive value
-        return render.monetaryAmount(task.hourlyFee())
+    def render_hourly_fee(self, task):
+        # hourly_fee has no recursive value
+        return render.monetary_amount(task.hourly_fee())
 
-    def renderFixedFee(self, task):
-        return self.renderedValue(task, task.fixedFee, render.monetaryAmount)
-
-    def renderPercentageComplete(self, task):
-        return self.renderedValue(
-            task, task.percentageComplete, render.percentage
+    def render_fixed_fee(self, task):
+        return self.rendered_value(
+            task, task.fixed_fee, render.monetary_amount
         )
 
-    def renderPriority(self, task):
-        return self.renderedValue(task, task.priority, render.priority) + " "
+    def render_percentage_complete(self, task):
+        return self.rendered_value(
+            task, task.percentage_complete, render.percentage
+        )
 
-    def renderReminder(self, task, human_readable=True):
-        return self.renderedValue(
+    def render_priority(self, task):
+        return self.rendered_value(task, task.priority, render.priority) + " "
+
+    def render_reminder(self, task, human_readable=True):
+        return self.rendered_value(
             task,
             task.reminder,
-            lambda x: render.dateTime(x, human_readable=human_readable),
+            lambda x: render.date_time(x, human_readable=human_readable),
         )
 
-    def renderedValue(self, item, get_value, render_value, *extra_render_args):
+    def rendered_value(
+        self, item, get_value, render_value, *extra_render_args
+    ):
         value = get_value(recursive=False)
         template = "%s"
-        if self.isItemCollapsed(item):
+        if self.is_item_collapsed(item):
             recursive_value = get_value(recursive=True)
             if value != recursive_value:
                 value = recursive_value
                 template = "(%s)"
         return template % render_value(value, *extra_render_args)
 
-    def statusImageIndices(self, task):
+    def status_image_indices(self, task):
         """Return image index for the task's current status icon."""
         icon_id = task.status_icon_id()
         index = image_list_cache.get_index(icon_id)
         return {wx.TreeItemIcon_Normal: index}
 
-    def categoryIconsImageIndices(self, task):
+    def category_icons_image_indices(self, task):
         """Return list of image indices for the task's category icons,
         in the order the categories' styles apply."""
         return [
-            image_list_cache.get_index(c.effectiveIcon())
+            image_list_cache.get_index(c.effective_icon())
             for c in by_style_priority(task.categories())
-            if c.effectiveIcon()
+            if c.effective_icon()
         ]
 
-    def onEditPlannedStartDateTime(self, item, newValue):
+    def on_edit_planned_start_date_time(self, item, new_value):
         command.EditPlannedStartDateTimeCommand(
             items=[item],
-            newValue=newValue,
+            new_value=new_value,
             keep_delta=self.__dates_tied(item, "startdue"),
         ).do()
 
-    def onEditDueDateTime(self, item, newValue):
+    def on_edit_due_date_time(self, item, new_value):
         command.EditDueDateTimeCommand(
             items=[item],
-            newValue=newValue,
+            new_value=new_value,
             keep_delta=self.__dates_tied(item, "duestart"),
         ).do()
 
@@ -2079,51 +2061,51 @@ class TaskViewer(
         # (docs/DURATION_CALCULATIONS.md, Stored Duration)
         return (
             settings.view.datestied == tie
-            and item.plannedDurationMode() == "implicit"
+            and item.planned_duration_mode() == "implicit"
         )
 
-    def onEditActualStartDateTime(self, item, newValue):
+    def on_edit_actual_start_date_time(self, item, new_value):
         command.EditActualStartDateTimeCommand(
-            items=[item], newValue=newValue
+            items=[item], new_value=new_value
         ).do()
 
-    def onEditCompletionDateTime(self, item, newValue):
+    def on_edit_completion_date_time(self, item, new_value):
         command.EditCompletionDateTimeCommand(
-            items=[item], newValue=newValue
+            items=[item], new_value=new_value
         ).do()
 
-    def onEditPercentageComplete(self, item, newValue):
+    def on_edit_percentage_complete(self, item, new_value):
         command.EditPercentageCompleteCommand(
-            items=[item], newValue=newValue
-        ).do()  # pylint: disable=E1101
-
-    def onEditBudget(self, item, newValue):
-        command.EditBudgetCommand(items=[item], newValue=newValue).do()
-
-    def onEditPriority(self, item, newValue):
-        command.EditPriorityCommand(items=[item], newValue=newValue).do()
-
-    def onEditReminderDateTime(self, item, newValue):
-        command.EditReminderDateTimeCommand(
-            items=[item], newValue=newValue
+            items=[item], new_value=new_value
         ).do()
 
-    def onEditHourlyFee(self, item, newValue):
-        command.EditHourlyFeeCommand(items=[item], newValue=newValue).do()
+    def on_edit_budget(self, item, new_value):
+        command.EditBudgetCommand(items=[item], new_value=new_value).do()
 
-    def onEditFixedFee(self, item, newValue):
-        command.EditFixedFeeCommand(items=[item], newValue=newValue).do()
+    def on_edit_priority(self, item, new_value):
+        command.EditPriorityCommand(items=[item], new_value=new_value).do()
+
+    def on_edit_reminder_date_time(self, item, new_value):
+        command.EditReminderDateTimeCommand(
+            items=[item], new_value=new_value
+        ).do()
+
+    def on_edit_hourly_fee(self, item, new_value):
+        command.EditHourlyFeeCommand(items=[item], new_value=new_value).do()
+
+    def on_edit_fixed_fee(self, item, new_value):
+        command.EditFixedFeeCommand(items=[item], new_value=new_value).do()
 
     def needs_second_refresh(self):
         # Only these columns change every second while tracking
         return any(
-            self.isVisibleColumnByName(column)
+            self.is_visible_column_by_name(column)
             for column in ("timeSpent", "budgetLeft", "revenue")
         )
 
     def get_root_items(self):
-        """If the viewer is in tree mode, return the real root items. If the
-        viewer is in list mode, return all items."""
+        """If the viewer is in tree mode, return the real root items. If
+        the viewer is in list mode, return all items."""
         return (
             super().get_root_items()
             if self.is_tree_viewer()
@@ -2141,96 +2123,92 @@ class TaskViewer(
         )
 
 
-class CheckableTaskViewer(TaskViewer):  # pylint: disable=W0223
+class CheckableTaskViewer(TaskViewer):
     def create_widget(self):
-        image_list = self.createImageList()  # Has side-effects
-        self._columns = self.ordered_columns(self._createColumns())
-        item_popup_menu = self.createTaskPopupMenu()
-        column_popup_menu = self.createColumnPopupMenu()
-        self._popupMenus.extend([item_popup_menu, column_popup_menu])
+        image_list = self.create_image_list()  # Has side-effects
+        self._columns = self.ordered_columns(self._create_columns())
+        item_popup_menu = self.create_task_popup_menu()
+        column_popup_menu = self.create_column_popup_menu()
+        self._popup_menus.extend([item_popup_menu, column_popup_menu])
         widget = widgets.CheckTreeCtrl(
             self,
             self.columns(),
-            self.onSelect,
-            self.onCheck,
+            self.on_select,
+            self.on_check,
             uicommand.Edit(viewer=self),
             uicommand.TaskDragAndDrop(
-                taskList=self.presentation(), viewer=self
+                task_list=self.presentation(), viewer=self
             ),
             item_popup_menu,
             column_popup_menu,
-            **self.widgetCreationKeywordArguments()
+            **self.widget_creation_keyword_arguments()
         )
-        widget.SetImageList(image_list)  # pylint: disable=E1101
+        widget.SetImageList(image_list)
         # As the task view: list mode has no expanders' room
         widget.show_expand_buttons(self.is_tree_viewer())
         return widget
 
-    def onCheck(self, event, final):
+    def on_check(self, event, final):
         pass
 
-    def get_is_item_checked(self, task):  # pylint: disable=W0613,W0621
+    def get_is_item_checked(self, task):
         return False
 
-    def get_item_parent_has_exclusive_children(
-        self, task
-    ):  # pylint: disable=W0613,W0621
+    def get_item_parent_has_exclusive_children(self, task):
         return False
 
 
-class TaskStatsViewer(BaseTaskViewer):  # pylint: disable=W0223
-    defaultTitle = _("Task statistics")
-    defaultBitmap = "nuvola_apps_kchart"
+class TaskStatsViewer(BaseTaskViewer):
+    default_title = _("Task statistics")
+    default_bitmap = "nuvola_apps_kchart"
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("settingsSection", "taskstatsviewer")
+        kwargs.setdefault("settings_section", "taskstatsviewer")
         super().__init__(*args, **kwargs)
-        self.registerObserver(
+        self.register_observer(
             self.on_pie_chart_angle_changed,
-            eventType="%s.piechartangle" % self.settingsSection(),
+            event_type="%s.piechartangle" % self.settings_section(),
         )
         # The pie counts the statuses; the clock changes them too, in
         # its passes, after which the pie is redrawn once
-        self.registerObserver(
+        self.register_observer(
             self.on_attribute_changed,
-            eventType=task.Task.statusChangedEventType(),
+            event_type=task.Task.status_changed_event_type(),
         )
 
     def create_widget(self):
         widget = wx.lib.agw.piectrl.PieCtrl(self)
         widget.SetShowEdges(False)
         widget.SetHeight(20)
-        self.initLegend(widget)
-        for dummy in task.Task.possibleStatuses():
-            widget._series.append(
-                wx.lib.agw.piectrl.PiePart(1)
-            )  # pylint: disable=W0212
+        self.init_legend(widget)
+        for dummy in task.Task.possible_statuses():
+            widget._series.append(wx.lib.agw.piectrl.PiePart(1))
         return widget
 
-    def createClipboardToolBarUICommands(self):
+    def create_clipboard_toolbar_ui_commands(self):
         return ()
 
-    def createEditToolBarUICommands(self):
+    def create_edit_toolbar_ui_commands(self):
         return ()
 
-    def createCreationToolBarUICommands(self):
+    def create_creation_toolbar_ui_commands(self):
         return (
-            uicommand.TaskNew(taskList=self.presentation()),
+            uicommand.TaskNew(task_list=self.presentation()),
             uicommand.TaskNewFromTemplateButton(
-                taskList=self.presentation(),
+                task_list=self.presentation(),
                 icon_id="taskcoach_actions_newtmpl",
             ),
         )
 
-    def createActionToolBarUICommands(self):
+    def create_action_toolbar_ui_commands(self):
         return tuple(
             [
                 uicommand.ViewerHideTasks(task_status=status, viewer=self)
-                for status in task.Task.possibleStatuses()
+                for status in task.Task.possible_statuses()
             ]
         ) + (uicommand.ViewerPieChartAngle(viewer=self),)
 
-    def initLegend(self, widget):
+    def init_legend(self, widget):
         legend = widget.GetLegend()
         legend.SetTransparent(False)
         legend.SetBackColour(wx.WHITE)
@@ -2239,25 +2217,25 @@ class TaskStatsViewer(BaseTaskViewer):  # pylint: disable=W0223
 
     def refresh(self):
         self.widget.SetAngle(self.options.piechartangle / 180.0 * math.pi)
-        self.refreshParts()
+        self.refresh_parts()
         self.widget.Refresh()
 
-    def refreshParts(self):
-        series = self.widget._series  # pylint: disable=W0212
+    def refresh_parts(self):
+        series = self.widget._series
         tasks = self.presentation()
         total = len(tasks)
         counts = tasks.nr_of_tasks_per_status()
-        for part, status in zip(series, task.Task.possibleStatuses()):
+        for part, status in zip(series, task.Task.possible_statuses()):
             nr_tasks = counts[status]
             percentage = round(100.0 * nr_tasks / total) if total else 0
             part.SetLabel(status.count_label % (nr_tasks, percentage))
             part.SetValue(nr_tasks)
-            part.SetColour(self.getFgColor(status))
+            part.SetColour(self.get_fg_color(status))
         # PietCtrl can't handle empty pie charts:
         if total == 0:
             series[0].SetValue(1)
 
-    def getFgColor(self, status):
+    def get_fg_color(self, status):
         try:
             section = (
                 "fgcolor_dark" if settings.window.theme_is_dark else "fgcolor"
@@ -2269,17 +2247,21 @@ class TaskStatsViewer(BaseTaskViewer):  # pylint: disable=W0223
             color = wx.BLUE
         return color
 
-    def refreshItems(self, *args, **kwargs):  # pylint: disable=W0613
+    def refresh_items(self, *args, **kwargs):
         self.refresh()
 
     def select(self, *args):
         pass
 
-    def updateSelection(self, *args, **kwargs):
-        pass
+    # Nothing in the pie can be selected
+
+    has_selection = has_single_selection = False
+
+    def curselection(self):
+        return []
 
     def is_tree_viewer(self):
         return False
 
-    def on_pie_chart_angle_changed(self, event):  # pylint: disable=W0613
+    def on_pie_chart_angle_changed(self, event):
         self.refresh()

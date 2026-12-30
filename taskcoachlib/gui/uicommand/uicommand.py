@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -28,7 +26,7 @@ from taskcoachlib import (
     persistence,
     render,
     operating_system,
-)  # pylint: disable=W0622
+)
 from taskcoachlib.domain import (
     base,
     task,
@@ -68,7 +66,7 @@ _TEXT_FIELDS = (wx.TextCtrl, wx.SearchCtrl, wx.stc.StyledTextCtrl)
 
 
 class Separator(base_uicommand.UICommand):
-    """Toolbar/menu separator — renders as a visual divider."""
+    """Toolbar/menu separator - renders as a visual divider."""
 
     def __init__(self):
         super().__init__(menu_text="Separator")
@@ -87,7 +85,7 @@ class Separator(base_uicommand.UICommand):
 
 
 class Spacer(base_uicommand.UICommand):
-    """Toolbar spacer — pushes subsequent items to the right."""
+    """Toolbar spacer - pushes subsequent items to the right."""
 
     def __init__(self, proportion=1):
         super().__init__(menu_text="Spacer")
@@ -104,7 +102,7 @@ class Spacer(base_uicommand.UICommand):
 
 
 class DisabledLabel(base_uicommand.UICommand):
-    """Menu-only disabled label — renders as greyed-out text."""
+    """Menu-only disabled label - renders as greyed-out text."""
 
     def __init__(self, text):
         super().__init__(menu_text=text)
@@ -120,7 +118,7 @@ class DisabledLabel(base_uicommand.UICommand):
 
 
 class SubMenu(base_uicommand.UICommand):
-    """Menu-only submenu — renders as a nested menu."""
+    """Menu-only submenu - renders as a nested menu."""
 
     def __init__(self, title, *commands):
         super().__init__(menu_text=title)
@@ -134,47 +132,47 @@ class SubMenu(base_uicommand.UICommand):
         from taskcoachlib.gui import menu as menu_module
 
         sub_menu = menu_module.Menu(window)
-        menu.appendMenu(self.title, sub_menu)
+        menu.append_menu(self.title, sub_menu)
         sub_menu.append_ui_commands(*self.commands)
 
 
-class IOCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class IOCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         self.iocontroller = kwargs.pop("iocontroller", None)
         super().__init__(*args, **kwargs)
 
 
-class TaskListCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class TaskListCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
-        self.taskList = kwargs.pop("taskList", None)
+        self.task_list = kwargs.pop("task_list", None)
         super().__init__(*args, **kwargs)
 
 
-class EffortListCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class EffortListCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
-        self.effortList = kwargs.pop("effortList", None)
+        self.effort_list = kwargs.pop("effort_list", None)
         super().__init__(*args, **kwargs)
 
 
-class CategoriesCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class CategoriesCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         self.categories = kwargs.pop("categories", None)
         super().__init__(*args, **kwargs)
 
 
-class NotesCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class NotesCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         self.notes = kwargs.pop("notes", None)
         super().__init__(*args, **kwargs)
 
 
-class AttachmentsCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class AttachmentsCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         self.attachments = kwargs.pop("attachments", None)
         super().__init__(*args, **kwargs)
 
 
-class ViewerCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class ViewerCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         self.viewer = kwargs.pop("viewer", None)
         super().__init__(*args, **kwargs)
@@ -193,7 +191,7 @@ def _item_key(item):
 class _KindLabelMixin:
     """For a viewer command whose label names its viewer's kind of
     item, "Paste as subtask" say: kind_labels by the viewer's
-    coreObjectType, default_menu_text for any other. The label changes
+    core_object_type, default_menu_text for any other. The label changes
     while the menus are closed, when another viewer becomes active: GTK
     sizes a menu before its EVT_MENU_OPEN, so a label changed then is
     cut off (docs/PUBLISHER_OBSERVER.md#gtk3-dynamic-menu-item-sizing).
@@ -203,10 +201,10 @@ class _KindLabelMixin:
         super().__init__(*args, **kwargs)
         self.menu_text = self.__label()
         if self.__follows_active_viewer():
-            self.registerObserver(
+            self.register_observer(
                 self.__on_viewer_status,
-                eventType=self.viewer.status_event_type(),
-                eventSource=self.viewer,
+                event_type=self.viewer.status_event_type(),
+                event_source=self.viewer,
             )
 
     def __follows_active_viewer(self):
@@ -218,10 +216,10 @@ class _KindLabelMixin:
         viewer = self.viewer
         if self.__follows_active_viewer():
             viewer = viewer.active_viewer()
-        kind = getattr(viewer, "coreObjectType", None)
+        kind = getattr(viewer, "core_object_type", None)
         return self.kind_labels.get(kind, self.default_menu_text)
 
-    def __on_viewer_status(self, event):  # pylint: disable=W0613
+    def __on_viewer_status(self, event):
         # Another viewer became active, or the active one changed
         label = self.__label()
         if label != self.menu_text:
@@ -235,7 +233,7 @@ class FileOpen(IOCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Open...\tCtrl+O"),
-            help_text=help.fileOpen,
+            help_text=help.file_open,
             icon_id="nuvola_actions_document-open",
             id=wx.ID_OPEN,
             *args,
@@ -279,7 +277,7 @@ class FileClose(IOCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Close\tCtrl+W"),
-            help_text=help.fileClose,
+            help_text=help.file_close,
             icon_id="nuvola_actions_dialog-close",
             id=wx.ID_CLOSE,
             *args,
@@ -295,7 +293,7 @@ class FileSave(IOCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Save\tCtrl+S"),
-            help_text=help.fileSave,
+            help_text=help.file_save,
             icon_id="nuvola_devices_media-floppy",
             id=wx.ID_SAVE,
             *args,
@@ -304,10 +302,10 @@ class FileSave(IOCommand):
 
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
-        self.registerObserver(self._on_dirty_changed, "taskfile.dirty")
-        self.registerObserver(self._on_dirty_changed, "taskfile.clean")
+        self.register_observer(self._on_dirty_changed, "taskfile.dirty")
+        self.register_observer(self._on_dirty_changed, "taskfile.clean")
 
-    def _on_dirty_changed(self, event):  # pylint: disable=W0613
+    def _on_dirty_changed(self, event):
         self.toolbar.EnableTool(self.id, self.enabled(None))
         self.toolbar.Refresh(False)
 
@@ -322,7 +320,7 @@ class FileSaveAs(IOCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("S&ave as...\tShift+Ctrl+S"),
-            help_text=help.fileSaveAs,
+            help_text=help.file_save_as,
             icon_id="nuvola_actions_document-save-as",
             id=wx.ID_SAVEAS,
             *args,
@@ -398,13 +396,13 @@ class FileEditTemplates(base_uicommand.UICommand):
 
 
 class PrintPageSetup(base_uicommand.UICommand):
-    """Action for changing page settings. The page settings are saved in the
-    application wide settings."""
+    """Action for changing page settings. The page settings are saved in
+    the application wide settings."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Page setup...\tShift+Ctrl+P"),
-            help_text=help.printPageSetup,
+            help_text=help.print_page_setup,
             icon_id="oxygen_actions_zoom-fit-best",
             id=wx.ID_PRINT_SETUP,
             *args,
@@ -414,12 +412,12 @@ class PrintPageSetup(base_uicommand.UICommand):
     def do_command(self, event):
         printer_settings = printer.PrinterSettings()
         page_setup_dialog = wx.PageSetupDialog(
-            self.main_window(), printer_settings.pageSetupData
+            self.main_window(), printer_settings.page_setup_data
         )
         result = page_setup_dialog.ShowModal()
         if result == wx.ID_OK:
             page_setup_data = page_setup_dialog.GetPageSetupData()
-            printer_settings.updatePageSetupData(page_setup_data)
+            printer_settings.update_page_setup_data(page_setup_data)
         page_setup_dialog.Destroy()
 
 
@@ -440,7 +438,7 @@ class PrintPreview(ViewerCommand):
         printout, printout2 = printer.printout(self.viewer, two_printouts=True)
         printer_settings = printer.PrinterSettings()
         preview = wx.PrintPreview(
-            printout, printout2, printer_settings.printData
+            printout, printout2, printer_settings.print_data
         )
         if not preview.IsOk():
             wx.MessageBox(
@@ -471,7 +469,7 @@ class Print(ViewerCommand):
 
     def do_command(self, event):
         printer_settings = printer.PrinterSettings()
-        print_dialog_data = wx.PrintDialogData(printer_settings.printData)
+        print_dialog_data = wx.PrintDialogData(printer_settings.print_data)
         print_dialog_data.EnableSelection(True)
         wx_printer = wx.Printer(print_dialog_data)
         if not wx_printer.PrintDialog(self.main_window()):
@@ -480,9 +478,10 @@ class Print(ViewerCommand):
             self.viewer,
             print_selection_only=wx_printer.PrintDialogData.Selection,
         )
-        # If the user checks the selection radio button, the ToPage property
-        # gets set to 1. Looks like a bug to me. The simple work-around is to
-        # reset the ToPage property to the MaxPage value if necessary:
+        # If the user checks the selection radio button, the ToPage
+        # property gets set to 1. Looks like a bug to me. The simple
+        # work-around is to reset the ToPage property to the MaxPage
+        # value if necessary:
         if wx_printer.PrintDialogData.Selection:
             wx_printer.PrintDialogData.ToPage = (
                 wx_printer.PrintDialogData.MaxPage
@@ -494,29 +493,26 @@ class FileExportCommand(IOCommand):
     """Base class for export actions."""
 
     def do_command(self, event):
-        export_dialog = self.getExportDialogClass()(
-            self.main_window()
-        )  # pylint: disable=E1101
+        export_dialog = self.get_export_dialog_class()(self.main_window())
         try:
             if wx.ID_OK == export_dialog.ShowModal():
                 export_options = export_dialog.options()
-                selected_viewer = export_options.pop("selectedViewer")
-                # pylint: disable=W0142
-                self.exportFunction()(selected_viewer, **export_options)
+                selected_viewer = export_options.pop("selected_viewer")
+                self.export_function()(selected_viewer, **export_options)
         finally:
             if export_dialog:
                 export_dialog.Destroy()
 
     @staticmethod
-    def getExportDialogClass():
+    def get_export_dialog_class():
         """Return the class to be used for the export dialog."""
         raise NotImplementedError
 
-    def exportFunction(self):
-        """Return a function that does the actual export. The function should
-        take the selected viewer as the first parameter and possibly a
-        number of keyword arguments for export options."""
-        raise NotImplementedError  # pragma: no cover
+    def export_function(self):
+        """Return a function that does the actual export. The function
+        should take the selected viewer as the first parameter and
+        possibly a number of keyword arguments for export options."""
+        raise NotImplementedError
 
 
 class FileManageBackups(IOCommand):
@@ -544,7 +540,7 @@ class FileManageBackups(IOCommand):
         try:
             if dlg.ShowModal() == wx.ID_OK:
                 self.iocontroller.open(
-                    dlg.restoredFilename(), ask_to_save=False
+                    dlg.restored_filename(), ask_to_save=False
                 )
         finally:
             dlg.Destroy()
@@ -564,30 +560,32 @@ class FileExportAsHTML(FileExportCommand):
             *args,
             **kwargs
         )
-        self._exportDialog = None
+        self._export_dialog = None
 
     def do_command(self, event):
         """Show non-modal export dialog."""
-        if self._exportDialog:
-            self._exportDialog.Raise()
+        if self._export_dialog:
+            self._export_dialog.Raise()
             return
-        self._exportDialog = self.getExportDialogClass()(
+        self._export_dialog = self.get_export_dialog_class()(
             self.main_window(),
-            exportCallback=self.exportFunction(),
+            export_callback=self.export_function(),
         )
-        self._exportDialog.Show()
-        self._exportDialog.Bind(wx.EVT_WINDOW_DESTROY, self._onDialogDestroyed)
+        self._export_dialog.Show()
+        self._export_dialog.Bind(
+            wx.EVT_WINDOW_DESTROY, self._on_dialog_destroyed
+        )
 
-    def _onDialogDestroyed(self, event):
+    def _on_dialog_destroyed(self, event):
         """Clear dialog reference when destroyed."""
-        self._exportDialog = None
+        self._export_dialog = None
         event.Skip()
 
     @staticmethod
-    def getExportDialogClass():
+    def get_export_dialog_class():
         return dialog.export.ExportAsHTMLDialog
 
-    def exportFunction(self):
+    def export_function(self):
         return self.iocontroller.export_as_html
 
     def enabled(self, event):
@@ -611,30 +609,32 @@ class FileExportAsCSV(FileExportCommand):
             *args,
             **kwargs
         )
-        self._exportDialog = None
+        self._export_dialog = None
 
     def do_command(self, event):
         """Show non-modal export dialog."""
-        if self._exportDialog:
-            self._exportDialog.Raise()
+        if self._export_dialog:
+            self._export_dialog.Raise()
             return
-        self._exportDialog = self.getExportDialogClass()(
+        self._export_dialog = self.get_export_dialog_class()(
             self.main_window(),
-            exportCallback=self.exportFunction(),
+            export_callback=self.export_function(),
         )
-        self._exportDialog.Show()
-        self._exportDialog.Bind(wx.EVT_WINDOW_DESTROY, self._onDialogDestroyed)
+        self._export_dialog.Show()
+        self._export_dialog.Bind(
+            wx.EVT_WINDOW_DESTROY, self._on_dialog_destroyed
+        )
 
-    def _onDialogDestroyed(self, event):
+    def _on_dialog_destroyed(self, event):
         """Clear dialog reference when destroyed."""
-        self._exportDialog = None
+        self._export_dialog = None
         event.Skip()
 
     @staticmethod
-    def getExportDialogClass():
+    def get_export_dialog_class():
         return dialog.export.ExportAsCSVDialog
 
-    def exportFunction(self):
+    def export_function(self):
         return self.iocontroller.export_as_csv
 
     def enabled(self, event):
@@ -642,7 +642,8 @@ class FileExportAsCSV(FileExportCommand):
 
 
 class FileExportAsICalendar(FileExportCommand):
-    """Action for exporting the contents of a viewer to iCalendar format.
+    """Action for exporting the contents of a viewer to iCalendar
+    format.
 
     Uses a non-modal dialog to allow users to change selections while
     the export dialog is open."""
@@ -655,38 +656,41 @@ class FileExportAsICalendar(FileExportCommand):
             *args,
             **kwargs
         )
-        self._exportDialog = None
+        self._export_dialog = None
 
     def do_command(self, event):
         """Show non-modal export dialog."""
         # If dialog already open, just raise it
-        if self._exportDialog:
-            self._exportDialog.Raise()
+        if self._export_dialog:
+            self._export_dialog.Raise()
             return
 
-        self._exportDialog = self.getExportDialogClass()(
+        self._export_dialog = self.get_export_dialog_class()(
             self.main_window(),
-            exportCallback=self.exportFunction(),
+            export_callback=self.export_function(),
         )
         # Use Show() for non-modal dialog
-        self._exportDialog.Show()
+        self._export_dialog.Show()
         # Clear reference when dialog is destroyed
-        self._exportDialog.Bind(wx.EVT_WINDOW_DESTROY, self._onDialogDestroyed)
+        self._export_dialog.Bind(
+            wx.EVT_WINDOW_DESTROY, self._on_dialog_destroyed
+        )
 
-    def _onDialogDestroyed(self, event):
+    def _on_dialog_destroyed(self, event):
         """Clear dialog reference when destroyed."""
-        self._exportDialog = None
+        self._export_dialog = None
         event.Skip()
 
-    def exportFunction(self):
+    def export_function(self):
         return self.iocontroller.export_as_icalendar
 
     def enabled(self, event):
-        # Always enabled since we have "Tasks (All)" and "Efforts (All)" options
+        # Always enabled since we have "Tasks (All)" and "Efforts (All)"
+        # options
         return True
 
     @staticmethod
-    def getExportDialogClass():
+    def get_export_dialog_class():
         return dialog.export.ExportAsICalendarDialog
 
 
@@ -723,7 +727,7 @@ class FileImportCSV(IOCommand):
                 )
                 try:
                     if wizard.RunWizard():
-                        self.iocontroller.import_csv(**wizard.GetOptions())
+                        self.iocontroller.import_csv(**wizard.get_options())
                         break
                 finally:
                     wizard.Destroy()
@@ -737,7 +741,7 @@ class FileQuit(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Quit\tCtrl+Q"),
-            help_text=help.fileQuit,
+            help_text=help.file_quit,
             icon_id="nuvola_actions_application-exit",
             id=wx.ID_EXIT,
             *args,
@@ -748,7 +752,8 @@ class FileQuit(base_uicommand.UICommand):
         # Later, so the tray popup menu can finish and release its
         # resources before quit_application() destroys the tray icon.
         # Without this, Windows crashes (segfault) because PopupMenu()
-        # is modal and the tray icon is destroyed while the menu is active.
+        # is modal and the tray icon is destroyed while the menu is
+        # active.
         patterns.later.soon(
             self.main_window(), self.main_window().Close, force=True
         )
@@ -760,23 +765,23 @@ class EditUndo(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=self._undo_menu_text(),
-            help_text=help.editUndo,
+            help_text=help.edit_undo,
             icon_id="nuvola_actions_edit-undo",
             id=wx.ID_UNDO,
             *args,
             **kwargs
         )
-        self.registerObserver(
+        self.register_observer(
             self._on_history_changed,
-            eventType="commandhistory.changed",
-            eventSource=patterns.CommandHistory(),
+            event_type="commandhistory.changed",
+            event_source=patterns.CommandHistory(),
         )
 
     @staticmethod
     def _undo_menu_text():
         return "%s\tCtrl+Z" % patterns.CommandHistory().undostr(_("&Undo"))
 
-    def _on_history_changed(self, event=None):  # pylint: disable=W0613
+    def _on_history_changed(self, event=None):
         self.update_menu_text(self._undo_menu_text())
         if self.toolbar:
             self.toolbar.EnableTool(
@@ -807,23 +812,23 @@ class EditRedo(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=self._redo_menu_text(),
-            help_text=help.editRedo,
+            help_text=help.edit_redo,
             icon_id="nuvola_actions_edit-redo",
             id=wx.ID_REDO,
             *args,
             **kwargs
         )
-        self.registerObserver(
+        self.register_observer(
             self._on_history_changed,
-            eventType="commandhistory.changed",
-            eventSource=patterns.CommandHistory(),
+            event_type="commandhistory.changed",
+            event_source=patterns.CommandHistory(),
         )
 
     @staticmethod
     def _redo_menu_text():
         return "%s\tCtrl+Y" % patterns.CommandHistory().redostr(_("&Redo"))
 
-    def _on_history_changed(self, event=None):  # pylint: disable=W0613
+    def _on_history_changed(self, event=None):
         self.update_menu_text(self._redo_menu_text())
         if self.toolbar:
             self.toolbar.EnableTool(
@@ -855,7 +860,7 @@ class EditCut(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("Cu&t\tCtrl+X"),
-            help_text=help.editCut,
+            help_text=help.edit_cut,
             icon_id="nuvola_actions_edit-cut",
             *args,
             **kwargs
@@ -870,7 +875,7 @@ class EditCut(ViewerCommand):
         if isinstance(window_with_focus, _TEXT_FIELDS):
             window_with_focus.Cut()
         else:
-            cut_command = self.viewer.cutItemCommand()
+            cut_command = self.viewer.cut_item_command()
             cut_command.do()
 
     def enabled(self, event):
@@ -884,7 +889,7 @@ class EditCopy(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Copy\tCtrl+C"),
-            help_text=help.editCopy,
+            help_text=help.edit_copy,
             icon_id="nuvola_actions_edit-copy",
             *args,
             **kwargs
@@ -915,7 +920,7 @@ class EditPaste(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Paste\tCtrl+V"),
-            help_text=help.editPaste,
+            help_text=help.edit_paste,
             icon_id="nuvola_actions_edit-paste",
             id=wx.ID_PASTE,
             *args,
@@ -927,26 +932,28 @@ class EditPaste(ViewerCommand):
         if isinstance(window_with_focus, _TEXT_FIELDS):
             window_with_focus.Paste()
         else:
-            # Use viewer's pasteItemCommand if available
+            # Use viewer's paste_item_command if available
             viewer = self.viewer
-            # If no viewer set, try to find one from the focused window hierarchy
+            # If no viewer set, try to find one from the focused window
+            # hierarchy
             if viewer is None:
-                viewer = self._findViewerFromFocus(window_with_focus)
+                viewer = self._find_viewer_from_focus(window_with_focus)
             if viewer is not None:
-                paste_command = viewer.pasteItemCommand()
+                paste_command = viewer.paste_item_command()
             else:
                 paste_command = command.PasteCommand()
             if paste_command:
                 paste_command.do()
 
-    def _findViewerFromFocus(self, window):
-        """Walk up the window hierarchy to find a viewer with pasteItemCommand.
+    def _find_viewer_from_focus(self, window):
+        """Walk up the window hierarchy to find a viewer with
+        paste_item_command.
 
-        This is needed when paste is triggered from menus that don't have
-        a viewer reference, but the focused window is inside a viewer.
-        """
+        This is needed when paste is triggered from menus that don't
+        have a viewer reference, but the focused window is inside a
+        viewer."""
         while window is not None:
-            if hasattr(window, "pasteItemCommand"):
+            if hasattr(window, "paste_item_command"):
                 return window
             window = window.GetParent()
         return None
@@ -962,8 +969,10 @@ class EditPaste(ViewerCommand):
             if not super().enabled(event):
                 return False
             # Check if clipboard contents are compatible with viewer
-            if self.viewer and hasattr(self.viewer, "getSupportedPasteTypes"):
-                supported_types = self.viewer.getSupportedPasteTypes()
+            if self.viewer and hasattr(
+                self.viewer, "get_supported_paste_types"
+            ):
+                supported_types = self.viewer.get_supported_paste_types()
                 if supported_types:
                     items = clipboard.peek()
                     for item in items:
@@ -987,7 +996,7 @@ class EditPasteAsSubItem(_KindLabelMixin, ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=self.default_menu_text,
-            help_text=help.editPasteAsSubitem,
+            help_text=help.edit_paste_as_subitem,
             icon_id="taskcoach_actions_paste_subitem",
             *args,
             **kwargs
@@ -998,23 +1007,23 @@ class EditPasteAsSubItem(_KindLabelMixin, ViewerCommand):
         if viewer is None:
             window_with_focus = wx.Window.FindFocus()
             viewer = self._find_viewer_from_focus(window_with_focus)
-        if viewer is not None and hasattr(viewer, "pasteAsSubItemCommand"):
+        if viewer is not None and hasattr(viewer, "paste_as_sub_item_command"):
             parents = viewer.curselection()
-            paste_command = viewer.pasteAsSubItemCommand()
+            paste_command = viewer.paste_as_sub_item_command()
         else:
             parents = self.viewer.curselection() if self.viewer else []
             paste_command = command.PasteAsSubItemCommand(items=parents)
         if paste_command:
             paste_command.do()
-            if viewer is not None and hasattr(viewer, "settingsSection"):
+            if viewer is not None and hasattr(viewer, "settings_section"):
                 for parent in parents:
-                    parent.expand(True, context=viewer.settingsSection())
+                    parent.expand(True, context=viewer.settings_section())
 
     def _find_viewer_from_focus(self, window):
         """Walk up the window hierarchy to find a viewer with
-        pasteAsSubItemCommand."""
+        paste_as_sub_item_command."""
         while window is not None:
-            if hasattr(window, "pasteAsSubItemCommand"):
+            if hasattr(window, "paste_as_sub_item_command"):
                 return window
             window = window.GetParent()
         return None
@@ -1037,15 +1046,16 @@ class EditPasteAsSubItem(_KindLabelMixin, ViewerCommand):
     def _target_is_task_and_pasted_is_effort(
         cls, target_class, pasted_classes
     ):
-        """Return whether the target class is a task and the pasted classes
-        are all effort."""
+        """Return whether the target class is a task and the pasted
+        classes are all effort."""
         if target_class != task.Task:
             return False
         return cls._target_and_pasted_are_equal(effort.Effort, pasted_classes)
 
     @staticmethod
     def _target_and_pasted_are_equal(target_class, pasted_classes):
-        """Return whether target_class and pasted_classes are all equal."""
+        """Return whether target_class and pasted_classes are all
+        equal."""
         for pasted_class in pasted_classes:
             if pasted_class != target_class:
                 return False
@@ -1058,14 +1068,14 @@ class EditPreferences(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Preferences...\tAlt+P"),
-            help_text=help.editPreferences,
+            help_text=help.edit_preferences,
             icon_id="nuvola_actions_configure",
             id=wx.ID_PREFERENCES,
             *args,
             **kwargs
         )
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
+    def do_command(self, event, show=True):
         editor = dialog.preferences.Preferences(
             parent=self.main_window(), title=_("Preferences")
         )
@@ -1077,7 +1087,7 @@ class EditToolBarPerspective(base_uicommand.UICommand):
 
     def __init__(self, toolbar, editor_class, *args, **kwargs):
         self.__toolbar = toolbar
-        self.__editorClass = editor_class
+        self.__editor_class = editor_class
         super().__init__(
             help_text=_("Customize toolbar"),
             icon_id="nuvola_apps_preferences-system-session-services",
@@ -1087,7 +1097,7 @@ class EditToolBarPerspective(base_uicommand.UICommand):
         )
 
     def do_command(self, event):
-        self.__editorClass(
+        self.__editor_class(
             self.__toolbar,
             self.main_window(),
             _("Customize toolbar"),
@@ -1100,7 +1110,7 @@ class SelectAll(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("Select &All\tCtrl+A"),
-            help_text=help.editSelectAll,
+            help_text=help.edit_select_all,
             icon_id="taskcoach_actions_checkall",
             id=wx.ID_SELECTALL,
             *args,
@@ -1163,9 +1173,9 @@ class ResetFilter(ViewerCommand):
 
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
-        self.registerObserver(
+        self.register_observer(
             self._on_filter_change,
-            eventType=base.filter.Filter.filter_change_event_type(),
+            event_type=base.filter.Filter.filter_change_event_type(),
         )
 
     def _on_filter_change(self, event):
@@ -1180,13 +1190,13 @@ class ResetFilter(ViewerCommand):
 
 
 class ResetCategoryFilter(CategoriesCommand):
-    """Action for resetting all category filters so that items are no longer
-    hidden if the don't belong to a certain category."""
+    """Action for resetting all category filters so that items are no
+    longer hidden if the don't belong to a certain category."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Reset all categories\tCtrl-R"),
-            help_text=help.resetCategoryFilter,
+            help_text=help.reset_category_filter,
             *args,
             **kwargs
         )
@@ -1195,7 +1205,7 @@ class ResetCategoryFilter(CategoriesCommand):
         return self.categories.has_category_filters
 
     def do_command(self, event):
-        self.categories.resetAllFilteredCategories()
+        self.categories.reset_all_filtered_categories()
 
 
 class ToggleCategoryFilter(base_uicommand.UICommand):
@@ -1204,14 +1214,15 @@ class ToggleCategoryFilter(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
         self.category = kwargs.pop("category")
         subject = self.category.subject()
-        # Would like to use wx.ITEM_RADIO for mutually exclusive categories, but
-        # a menu with radio items always has to have at least of the items
-        # checked, while we allow none of the mutually exclusive categories to
-        # be checked. Dynamically changing between wx.ITEM_CHECK and
-        # wx.ITEM_RADIO would be a work-around in theory, using wx.ITEM_CHECK
-        # when none of the mutually exclusive categories is checked and
-        # wx.ITEM_RADIO otherwise, but dynamically changing the type of menu
-        # items isn't possible. Hence, we use wx.ITEM_CHECK, even for mutual
+        # Would like to use wx.ITEM_RADIO for mutually exclusive
+        # categories, but a menu with radio items always has to have at
+        # least of the items checked, while we allow none of the
+        # mutually exclusive categories to be checked. Dynamically
+        # changing between wx.ITEM_CHECK and wx.ITEM_RADIO would be a
+        # work-around in theory, using wx.ITEM_CHECK when none of the
+        # mutually exclusive categories is checked and wx.ITEM_RADIO
+        # otherwise, but dynamically changing the type of menu items
+        # isn't possible. Hence, we use wx.ITEM_CHECK, even for mutual
         # exclusive categories.
         kind = wx.ITEM_CHECK
         super().__init__(
@@ -1223,31 +1234,31 @@ class ToggleCategoryFilter(base_uicommand.UICommand):
         )
 
     def checked(self):
-        return self.category.isFiltered()
+        return self.category.is_filtered()
 
     def do_command(self, event):
-        self.category.setFiltered(event.IsChecked())
+        self.category.set_filtered(event.IsChecked())
 
 
 class ViewViewer(ViewerCommand):
     """Action for opening a new viewer of a specific class."""
 
     def __init__(self, *args, **kwargs):
-        self.taskFile = kwargs.pop("taskFile")
-        self.viewerClass = kwargs.pop("viewerClass")
-        kwargs.setdefault("icon_id", self.viewerClass.defaultBitmap)
+        self.task_file = kwargs.pop("task_file")
+        self.viewer_class = kwargs.pop("viewer_class")
+        kwargs.setdefault("icon_id", self.viewer_class.default_bitmap)
         super().__init__(*args, **kwargs)
 
     def do_command(self, event):
         from taskcoachlib.gui import viewer
 
-        viewer.addOneViewer(self.viewer, self.taskFile, self.viewerClass)
-        self.increaseViewerCount()
+        viewer.AddOneViewer(self.viewer, self.task_file, self.viewer_class)
+        self.increase_viewer_count()
 
-    def increaseViewerCount(self):
-        """Increase the viewer count for the viewer class this command is
-        opening and store the viewer count in the settings."""
-        setting = self.viewerClass.__name__.lower() + "count"
+    def increase_viewer_count(self):
+        """Increase the viewer count for the viewer class this command
+        is opening and store the viewer count in the settings."""
+        setting = self.viewer_class.__name__.lower() + "count"
         settings.set("view", setting, settings.get("view", setting) + 1)
 
 
@@ -1255,15 +1266,15 @@ class ViewEffortViewerForSelectedTask(ViewerCommand):
     def __init__(self, *args, **kwargs):
         from taskcoachlib.gui import viewer
 
-        self.viewerClass = viewer.EffortViewerForSelectedTasks
-        self.taskFile = kwargs.pop("taskFile")
-        kwargs["icon_id"] = viewer.EffortViewer.defaultBitmap
+        self.viewer_class = viewer.EffortViewerForSelectedTasks
+        self.task_file = kwargs.pop("task_file")
+        kwargs["icon_id"] = viewer.EffortViewer.default_bitmap
         super().__init__(*args, **kwargs)
 
     def do_command(self, event):
         from taskcoachlib.gui import viewer
 
-        viewer.addOneViewer(self.viewer, self.taskFile, self.viewerClass)
+        viewer.AddOneViewer(self.viewer, self.task_file, self.viewer_class)
 
 
 class RenameViewer(ViewerCommand):
@@ -1301,7 +1312,7 @@ class ActivateViewer(ViewerCommand):
         self.viewer.advance_selection(self.direction)
 
     def enabled(self, event):
-        return self.viewer.containerWidget.viewer_count() > 1
+        return self.viewer.container_widget.viewer_count() > 1
 
 
 class HideCurrentColumn(ViewerCommand):
@@ -1318,33 +1329,33 @@ class HideCurrentColumn(ViewerCommand):
         )
 
     def do_command(self, event):
-        self.viewer.hide_column(self.__menu.columnIndex)
+        self.viewer.hide_column(self.__menu.column_index)
 
     def enabled(self, event):
-        return self.viewer.is_hideable_column(self.__menu.columnIndex)
+        return self.viewer.is_hideable_column(self.__menu.column_index)
 
 
 class ViewColumn(ViewerCommand, settings_uicommand.UICheckCommand):
 
     def is_setting_checked(self):
-        return self.viewer.isVisibleColumnByName(self.setting)
+        return self.viewer.is_visible_column_by_name(self.setting)
 
     def do_command(self, event):
-        self.viewer.showColumnByName(self.setting, event.IsChecked())
+        self.viewer.show_column_by_name(self.setting, event.IsChecked())
 
 
 class ViewColumns(ViewerCommand, settings_uicommand.UICheckCommand):
 
     def is_setting_checked(self):
         for column_name in self.setting:
-            if not self.viewer.isVisibleColumnByName(column_name):
+            if not self.viewer.is_visible_column_by_name(column_name):
                 return False
         return True
 
     def do_command(self, event):
         show = event.IsChecked()
         for column_name in self.setting:
-            self.viewer.showColumnByName(column_name, show)
+            self.viewer.show_column_by_name(column_name, show)
 
 
 class _ViewSettingsSync:
@@ -1354,10 +1365,10 @@ class _ViewSettingsSync:
     def __init__(self, viewer, button):
         self._button = button
         button.toolbar.EnableTool(button.id, button.enabled(None))
-        viewer.registerObserver(
+        viewer.register_observer(
             self._on_view_settings_changed,
-            eventType=viewer.view_settings_changed_event_type(),
-            eventSource=viewer,
+            event_type=viewer.view_settings_changed_event_type(),
+            event_source=viewer,
         )
 
     def _on_view_settings_changed(self, event):
@@ -1367,16 +1378,17 @@ class _ViewSettingsSync:
 
 
 class _SelectionSync:
-    """Syncs a toolbar button's enabled state with the viewer's selection.
-    Sets initial state on construction, then listens for changes."""
+    """Syncs a toolbar button's enabled state with the viewer's
+    selection. Sets initial state on construction, then listens for
+    changes."""
 
     def __init__(self, viewer, button):
         self._button = button
         button.toolbar.EnableTool(button.id, button.enabled(None))
-        viewer.registerObserver(
+        viewer.register_observer(
             self._on_selection_changed,
-            eventType=viewer.selection_changed_event_type(),
-            eventSource=viewer,
+            event_type=viewer.selection_changed_event_type(),
+            event_source=viewer,
         )
 
     def _on_selection_changed(self, event):
@@ -1391,13 +1403,36 @@ class _TrackingSync(_SelectionSync):
 
     def __init__(self, viewer, button):
         super().__init__(viewer, button)
-        viewer.registerObserver(
+        viewer.register_observer(
             self._on_tracking_changed,
-            eventType=effort.Effort.trackingChangedEventType(),
+            event_type=effort.Effort.tracking_changed_event_type(),
         )
 
     def _on_tracking_changed(self, event):
         self._on_selection_changed(event)
+
+
+class _StatusSync(_SelectionSync):
+    """Also follows the tasks' statuses, which decide what the Mark task
+    buttons can do for the same selection. One call for all the changes
+    of an event: a parent completed completes its subtasks."""
+
+    def __init__(self, viewer, button):
+        super().__init__(viewer, button)
+        self._pending = False
+        viewer.register_observer(
+            self._on_status_changed,
+            event_type=task.Task.status_changed_event_type(),
+        )
+
+    def _on_status_changed(self, event):
+        if not self._pending:
+            self._pending = True
+            patterns.later.soon(self._button.toolbar, self._sync)
+
+    def _sync(self):
+        self._pending = False
+        self._on_selection_changed(None)
 
 
 class ViewExpandAll(ViewerCommand):
@@ -1405,7 +1440,7 @@ class ViewExpandAll(ViewerCommand):
         super().__init__(
             icon_id="taskcoach_actions_tree_expand_all",
             menu_text=_("&Expand all\tShift+Ctrl+E"),
-            help_text=help.viewExpandAll,
+            help_text=help.view_expand_all,
             *args,
             **kwargs
         )
@@ -1426,7 +1461,7 @@ class ViewCollapseAll(ViewerCommand):
         super().__init__(
             icon_id="taskcoach_actions_tree_collapse_all",
             menu_text=_("Co&llapse all\tShift+Ctrl+C"),
-            help_text=help.viewCollapseAll,
+            help_text=help.view_collapse_all,
             *args,
             **kwargs
         )
@@ -1445,10 +1480,10 @@ class ViewCollapseAll(ViewerCommand):
 class ViewerSortByCommand(ViewerCommand, settings_uicommand.UIRadioCommand):
 
     def is_setting_checked(self):
-        return self.viewer.isSortedBy(self.value)
+        return self.viewer.is_sorted_by(self.value)
 
     def do_command(self, event):
-        self.viewer.sortBy(self.value)
+        self.viewer.sort_by(self.value)
 
 
 class ViewerSortOrderCommand(ViewerCommand, settings_uicommand.UICheckCommand):
@@ -1461,10 +1496,10 @@ class ViewerSortOrderCommand(ViewerCommand, settings_uicommand.UICheckCommand):
         )
 
     def is_setting_checked(self):
-        return self.viewer.isSortOrderAscending()
+        return self.viewer.is_sort_order_ascending()
 
     def do_command(self, event):
-        self.viewer.setSortOrderAscending(event.IsChecked())
+        self.viewer.set_sort_order_ascending(event.IsChecked())
 
 
 class ViewerSortCaseSensitive(
@@ -1482,10 +1517,10 @@ class ViewerSortCaseSensitive(
         )
 
     def is_setting_checked(self):
-        return self.viewer.isSortCaseSensitive()
+        return self.viewer.is_sort_case_sensitive()
 
     def do_command(self, event):
-        self.viewer.setSortCaseSensitive(event.IsChecked())
+        self.viewer.set_sort_case_sensitive(event.IsChecked())
 
 
 class ViewerSortByTaskStatusFirst(
@@ -1502,15 +1537,15 @@ class ViewerSortByTaskStatusFirst(
         )
 
     def is_setting_checked(self):
-        return self.viewer.isSortByTaskStatusFirst()
+        return self.viewer.is_sort_by_task_status_first()
 
     def do_command(self, event):
-        self.viewer.setSortByTaskStatusFirst(event.IsChecked())
+        self.viewer.set_sort_by_task_status_first(event.IsChecked())
 
 
 class ViewerHideTasks(ViewerCommand, settings_uicommand.UICheckCommand):
     def __init__(self, task_status, *args, **kwargs):
-        self.__taskStatus = task_status
+        self.__task_status = task_status
         super().__init__(
             menu_text=task_status.hide_menu_text,
             help_text=task_status.hide_help_text,
@@ -1522,9 +1557,9 @@ class ViewerHideTasks(ViewerCommand, settings_uicommand.UICheckCommand):
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
         self.toolbar.ToggleTool(self.id, self.checked())
-        self.registerObserver(
+        self.register_observer(
             self._on_filter_change,
-            eventType=base.filter.Filter.filter_change_event_type(),
+            event_type=base.filter.Filter.filter_change_event_type(),
         )
 
     def _on_filter_change(self, event):
@@ -1532,16 +1567,16 @@ class ViewerHideTasks(ViewerCommand, settings_uicommand.UICheckCommand):
         self.toolbar.Refresh(False)
 
     def unique_name(self):
-        return super().unique_name() + "_" + str(self.__taskStatus)
+        return super().unique_name() + "_" + str(self.__task_status)
 
     def is_setting_checked(self):
-        return self.viewer.is_hiding_task_status(self.__taskStatus)
+        return self.viewer.is_hiding_task_status(self.__task_status)
 
     def do_command(self, event):
         if wx.GetKeyState(wx.WXK_SHIFT):
-            self.viewer.show_only_task_status(self.__taskStatus)
+            self.viewer.show_only_task_status(self.__task_status)
         else:
-            self.viewer.hide_task_status(self.__taskStatus, event.IsChecked())
+            self.viewer.hide_task_status(self.__task_status, event.IsChecked())
 
 
 class ViewerHideCompositeTasks(
@@ -1587,9 +1622,9 @@ class ToggleAutoScroll(settings_uicommand.UICheckCommand):
         self.toolbar.ToggleTool(self.id, self.checked())
         # Keep all toolbar instances (viewer and main window) in sync
         # when the setting changes from any of them or from the menu.
-        self.registerObserver(
+        self.register_observer(
             self._on_setting_change,
-            eventType="view.autoscrollselection",
+            event_type="view.autoscrollselection",
         )
 
     def _on_setting_change(self, event=None):
@@ -1636,7 +1671,7 @@ class Edit(ViewerCommand):
         super().append_to_toolbar(*args, **kwargs)
         self._selection_sync = _SelectionSync(self.viewer, self)
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
+    def do_command(self, event, show=True):
         window_with_focus = wx.Window.FindFocus()
         edit_ctrl = self._find_edit_ctrl(window_with_focus)
         if edit_ctrl:
@@ -1645,15 +1680,15 @@ class Edit(ViewerCommand):
                 edit_ctrl.Finish()
             return
         try:
-            column_name = event.columnName
+            column_name = event.column_name
         except AttributeError:
             column_name = ""
         # curselection() always queries widget fresh (SSOT principle)
         items = self.viewer.curselection()
-        editor = self.viewer.editItemDialog(items, self.icon_id, column_name)
+        editor = self.viewer.edit_item_dialog(items, self.icon_id, column_name)
         if len(items) > 1:
-            # Use modal dialog for multi-item editing to prevent selection
-            # changes while editing
+            # Use modal dialog for multi-item editing to prevent
+            # selection changes while editing
             editor.ShowModal()
         else:
             editor.Show(show)
@@ -1682,16 +1717,16 @@ class EditTrackedTasks(TaskListCommand):
     def do_command(self, event, show=True):
         edit_task_dialog = dialog.editor.TaskEditor(
             self.main_window(),
-            self.taskList.tasks_being_tracked(),
-            self.taskList,
-            self.main_window().taskFile,
+            self.task_list.tasks_being_tracked(),
+            self.task_list,
+            self.main_window().task_file,
             icon_id=self.icon_id,
         )
         edit_task_dialog.Show(show)
         return edit_task_dialog  # for testing purposes
 
     def enabled(self, event):
-        return any(self.taskList.tasks_being_tracked())
+        return any(self.task_list.tasks_being_tracked())
 
 
 class Delete(ViewerCommand):
@@ -1721,7 +1756,8 @@ class Delete(ViewerCommand):
                 from_index, to_index = pos, pos + 1
             window_with_focus.Remove(from_index, to_index)
         else:
-            # Check if we're deleting categories that have assigned objects
+            # Check if we're deleting categories that have assigned
+            # objects
             selected_items = self.viewer.curselection()
             if selected_items and isinstance(
                 selected_items[0], category.Category
@@ -1730,13 +1766,13 @@ class Delete(ViewerCommand):
                 if assigned_objects:
                     self._show_category_in_use_dialog(assigned_objects)
                     return
-            delete_command = self.viewer.deleteItemCommand()
+            delete_command = self.viewer.delete_item_command()
             delete_command.do()
 
     def _get_assigned_objects(self, categories):
         """Collect all objects in the file assigned to the given
         categories and their subcategories."""
-        in_file = self.viewer.taskFile.categorizables()
+        in_file = self.viewer.task_file.categorizables()
         all_assigned = {}
         for cat in categories:
             all_categories = [cat] + list(cat.children(recursive=True))
@@ -1765,7 +1801,7 @@ class Delete(ViewerCommand):
         """Show a scrollable dialog listing all objects that prevent
         category deletion."""
         lines = []
-        task_file = self.main_window().taskFile
+        task_file = self.main_window().task_file
         owners = task_file.owner_chains()
 
         for cat, objects in assigned_objects.items():
@@ -1831,11 +1867,11 @@ class Delete(ViewerCommand):
 
 class TaskNew(TaskListCommand):
     def __init__(self, *args, **kwargs):
-        self.taskKeywords = kwargs.pop("taskKeywords", dict())
-        task_list = kwargs["taskList"]
+        self.task_keywords = kwargs.pop("task_keywords", dict())
+        task_list = kwargs["task_list"]
         if "menu_text" not in kwargs:  # Provide for subclassing
-            kwargs["menu_text"] = task_list.newItemMenuText
-            kwargs["help_text"] = task_list.newItemHelpText
+            kwargs["menu_text"] = task_list.new_item_menu_text
+            kwargs["help_text"] = task_list.new_item_help_text
         super().__init__(
             icon_id="nuvola_actions_document-new", *args, **kwargs
         )
@@ -1843,73 +1879,73 @@ class TaskNew(TaskListCommand):
     def same_window_key(self):
         # A calendar slot's new task is another window than the next's
         keywords = sorted(
-            (name, repr(value)) for name, value in self.taskKeywords.items()
+            (name, repr(value)) for name, value in self.task_keywords.items()
         )
         return super().same_window_key() + tuple(keywords)
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
-        kwargs = self.taskKeywords.copy()
-        if self.__shouldPresetPlannedStartDateTime():
-            kwargs["plannedStartDateTime"] = (
-                task.Task.suggestedPlannedStartDateTime()
+    def do_command(self, event, show=True):
+        kwargs = self.task_keywords.copy()
+        if self.__should_preset_planned_start_date_time():
+            kwargs["planned_start_date_time"] = (
+                task.Task.suggested_planned_start_date_time()
             )
-        if self.__shouldPresetDueDateTime():
-            kwargs["dueDateTime"] = task.Task.suggestedDueDateTime()
-        if self.__shouldPresetActualStartDateTime():
-            kwargs["actualStartDateTime"] = (
-                task.Task.suggestedActualStartDateTime()
+        if self.__should_preset_due_date_time():
+            kwargs["due_date_time"] = task.Task.suggested_due_date_time()
+        if self.__should_preset_actual_start_date_time():
+            kwargs["actual_start_date_time"] = (
+                task.Task.suggested_actual_start_date_time()
             )
         if self.__should_preset_reminder_date_time():
-            kwargs["reminder"] = task.Task.suggestedReminderDateTime()
+            kwargs["reminder"] = task.Task.suggested_reminder_date_time()
         new_task_command = command.NewTaskCommand(
-            self.taskList,
-            categories=self.categoriesForTheNewTask(),
-            prerequisites=self.prerequisitesForTheNewTask(),
-            dependencies=self.dependenciesForTheNewTask(),
+            self.task_list,
+            categories=self.categories_for_the_new_task(),
+            prerequisites=self.prerequisites_for_the_new_task(),
+            dependencies=self.dependencies_for_the_new_task(),
             **kwargs
         )
         new_task_command.do()
         new_task_dialog = dialog.editor.TaskEditor(
             self.main_window(),
             new_task_command.items,
-            self.taskList,
-            self.main_window().taskFile,
+            self.task_list,
+            self.main_window().task_file,
             icon_id=self.icon_id,
             items_are_new=True,
         )
         new_task_dialog.Show(show)
         return new_task_dialog  # for testing purposes
 
-    def categoriesForTheNewTask(self):
-        return self.main_window().taskFile.categories().filteredCategories()
+    def categories_for_the_new_task(self):
+        return self.main_window().task_file.categories().filtered_categories()
 
-    def prerequisitesForTheNewTask(self):
+    def prerequisites_for_the_new_task(self):
         return []
 
-    def dependenciesForTheNewTask(self):
+    def dependencies_for_the_new_task(self):
         return []
 
-    def __shouldPresetPlannedStartDateTime(self):
+    def __should_preset_planned_start_date_time(self):
         return (
-            "plannedStartDateTime" not in self.taskKeywords
+            "planned_start_date_time" not in self.task_keywords
             and settings.view.defaultplannedstartdatetime.startswith("preset")
         )
 
-    def __shouldPresetDueDateTime(self):
+    def __should_preset_due_date_time(self):
         return (
-            "dueDateTime" not in self.taskKeywords
+            "due_date_time" not in self.task_keywords
             and settings.view.defaultduedatetime.startswith("preset")
         )
 
-    def __shouldPresetActualStartDateTime(self):
+    def __should_preset_actual_start_date_time(self):
         return (
-            "actualStartDateTime" not in self.taskKeywords
+            "actual_start_date_time" not in self.task_keywords
             and settings.view.defaultactualstartdatetime.startswith("preset")
         )
 
     def __should_preset_reminder_date_time(self):
         return (
-            "reminder" not in self.taskKeywords
+            "reminder" not in self.task_keywords
             and settings.view.defaultreminderdatetime.startswith("preset")
         )
 
@@ -1919,9 +1955,7 @@ class TaskNewFromTemplate(TaskNew):
         super().__init__(*args, **kwargs)
         self.__filename = filename
         template_task = self.__read_template()
-        self.menu_text = "&" + template_task.subject().replace(
-            "&", "&&"
-        )  # pylint: disable=E1103
+        self.menu_text = "&" + template_task.subject().replace("&", "&&")
 
     def __read_template(self):
         with open(self.__filename, "r", encoding="utf-8") as template_file:
@@ -1931,21 +1965,20 @@ class TaskNewFromTemplate(TaskNew):
         # Another template's new task is another window
         return super().same_window_key() + (self.__filename,)
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
+    def do_command(self, event, show=True):
         # The task template is read every time because it's the
         # TemplateXMLReader that evaluates dynamic values (Now()
         # should be evaluated at task creation for instance).
         template_task = self.__read_template()
-        kwargs = template_task.__getcopystate__()  # pylint: disable=E1103
-        kwargs["categories"] = self.categoriesForTheNewTask()
-        new_task_command = command.NewTaskCommand(self.taskList, **kwargs)
+        kwargs = template_task.__getcopystate__()
+        kwargs["categories"] = self.categories_for_the_new_task()
+        new_task_command = command.NewTaskCommand(self.task_list, **kwargs)
         new_task_command.do()
-        # pylint: disable=W0142
         new_task_dialog = dialog.editor.TaskEditor(
             self.main_window(),
             new_task_command.items,
-            self.taskList,
-            self.main_window().taskFile,
+            self.task_list,
+            self.main_window().task_file,
             icon_id=self.icon_id,
             items_are_new=True,
         )
@@ -1959,7 +1992,7 @@ class TaskNewFromTemplateButton(
     def create_popup_menu(self):
         from taskcoachlib.gui import menu
 
-        return menu.TaskTemplateMenu(self.main_window(), self.taskList)
+        return menu.TaskTemplateMenu(self.main_window(), self.task_list)
 
     def get_menu_text(self):
         return _("New task from &template")
@@ -1982,7 +2015,7 @@ class NewTaskWithSelectedCategories(TaskNew, ViewerCommand):
     def enabled(self, event):
         return super().enabled(event) and bool(self.viewer.curselection())
 
-    def categoriesForTheNewTask(self):
+    def categories_for_the_new_task(self):
         return self.viewer.curselection()
 
 
@@ -1991,7 +2024,8 @@ class NewTaskWithSelectedTasksAsPrerequisites(TaskNew, ViewerCommand):
         super().__init__(
             menu_text=_("New task with selected tasks as &prerequisites..."),
             help_text=_(
-                "Insert a new task with the selected tasks as prerequisite tasks"
+                "Insert a new task with the selected tasks as prerequisite "
+                "tasks"
             ),
             *args,
             **kwargs
@@ -2000,7 +2034,7 @@ class NewTaskWithSelectedTasksAsPrerequisites(TaskNew, ViewerCommand):
     def enabled(self, event):
         return self.viewer.has_selection and self.viewer.is_task
 
-    def prerequisitesForTheNewTask(self):
+    def prerequisites_for_the_new_task(self):
         return self.viewer.curselection()
 
 
@@ -2018,13 +2052,13 @@ class NewTaskWithSelectedTasksAsDependencies(TaskNew, ViewerCommand):
     def enabled(self, event):
         return self.viewer.has_selection and self.viewer.is_task
 
-    def dependenciesForTheNewTask(self):
+    def dependencies_for_the_new_task(self):
         return self.viewer.curselection()
 
 
 class NewSubItem(_KindLabelMixin, ViewerCommand):
     shortcut = (
-        "\tCtrl+INS" if operating_system.isWindows() else "\tShift+Ctrl+N"
+        "\tCtrl+INS" if operating_system.is_windows() else "\tShift+Ctrl+N"
     )
     default_menu_text = _("New &subitem...") + shortcut
     kind_labels = {
@@ -2046,8 +2080,8 @@ class NewSubItem(_KindLabelMixin, ViewerCommand):
         super().append_to_toolbar(*args, **kwargs)
         self._selection_sync = _SelectionSync(self.viewer, self)
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
-        self.viewer.newSubItemDialog(icon_id=self.icon_id).Show(show)
+    def do_command(self, event, show=True):
+        self.viewer.new_sub_item_dialog(icon_id=self.icon_id).Show(show)
 
     def enabled(self, event):
         v = self.viewer
@@ -2066,7 +2100,7 @@ class TaskMarkActive(ViewerCommand):
 
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
-        self._selection_sync = _SelectionSync(self.viewer, self)
+        self._selection_sync = _StatusSync(self.viewer, self)
 
     def do_command(self, event):
         command.MarkActiveCommand(
@@ -2079,7 +2113,7 @@ class TaskMarkActive(ViewerCommand):
             bool(selection)
             and self.viewer.is_task
             and any(
-                t.actualStartDateTime() > date.Now() or t.completed()
+                t.actual_start_date_time() > date.Now() or t.completed()
                 for t in selection
             )
         )
@@ -2097,7 +2131,7 @@ class TaskMarkInactive(ViewerCommand):
 
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
-        self._selection_sync = _SelectionSync(self.viewer, self)
+        self._selection_sync = _StatusSync(self.viewer, self)
 
     def do_command(self, event):
         command.MarkInactiveCommand(
@@ -2125,7 +2159,7 @@ class TaskMarkCompleted(ViewerCommand):
 
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
-        self._selection_sync = _SelectionSync(self.viewer, self)
+        self._selection_sync = _StatusSync(self.viewer, self)
 
     def do_command(self, event):
         mark_completed_command = command.MarkCompletedCommand(
@@ -2146,7 +2180,7 @@ class TaskMaxPriority(TaskListCommand, ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Maximize priority\tShift+Ctrl+I"),
-            help_text=help.taskMaxPriority,
+            help_text=help.task_max_priority,
             icon_id="nuvola_actions_arrow-up-double",
             *args,
             **kwargs
@@ -2157,7 +2191,7 @@ class TaskMaxPriority(TaskListCommand, ViewerCommand):
 
     def do_command(self, event):
         max_priority = command.MaxPriorityCommand(
-            self.taskList, self.viewer.curselection()
+            self.task_list, self.viewer.curselection()
         )
         max_priority.do()
 
@@ -2166,7 +2200,7 @@ class TaskMinPriority(TaskListCommand, ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Minimize priority\tShift+Ctrl+D"),
-            help_text=help.taskMinPriority,
+            help_text=help.task_min_priority,
             icon_id="nuvola_actions_arrow-down-double",
             *args,
             **kwargs
@@ -2177,7 +2211,7 @@ class TaskMinPriority(TaskListCommand, ViewerCommand):
 
     def do_command(self, event):
         min_priority = command.MinPriorityCommand(
-            self.taskList, self.viewer.curselection()
+            self.task_list, self.viewer.curselection()
         )
         min_priority.do()
 
@@ -2203,7 +2237,7 @@ class TaskIncPriority(TaskListCommand, ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Increase priority\tCtrl+I"),
-            help_text=help.taskIncreasePriority,
+            help_text=help.task_increase_priority,
             icon_id="nuvola_actions_arrow-up",
             *args,
             **kwargs
@@ -2214,7 +2248,7 @@ class TaskIncPriority(TaskListCommand, ViewerCommand):
 
     def do_command(self, event):
         inc_priority = command.IncPriorityCommand(
-            self.taskList, self.viewer.curselection()
+            self.task_list, self.viewer.curselection()
         )
         inc_priority.do()
 
@@ -2223,7 +2257,7 @@ class TaskDecPriority(TaskListCommand, ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Decrease priority\tCtrl+D"),
-            help_text=help.taskDecreasePriority,
+            help_text=help.task_decrease_priority,
             icon_id="nuvola_actions_arrow-down",
             *args,
             **kwargs
@@ -2234,52 +2268,48 @@ class TaskDecPriority(TaskListCommand, ViewerCommand):
 
     def do_command(self, event):
         dec_priority = command.DecPriorityCommand(
-            self.taskList, self.viewer.curselection()
+            self.task_list, self.viewer.curselection()
         )
         dec_priority.do()
 
 
 class DragAndDropCommand(ViewerCommand):
-    def on_command_activate(
-        self, dropItem, drag_items, part, column
-    ):  # pylint: disable=W0221
-        """Override on_command_activate to be able to accept two items instead
-        of one event."""
+    def on_command_activate(self, drop_item, drag_items, part, column):
+        """Override on_command_activate to be able to accept two items
+        instead of one event."""
         self.do_command(
-            dropItem,
+            drop_item,
             drag_items,
             part,
-            None if column == -1 else self.viewer.visibleColumns()[column],
-            column,  # Pass raw column index as dropColumn
+            None if column == -1 else self.viewer.visible_columns()[column],
+            column,  # Pass raw column index as drop_column
         )
 
-    def do_command(
-        self, dropItem, drag_items, part, column, dropColumn=-1
-    ):  # pylint: disable=W0221
-        drag_and_drop_command = self.createCommand(
-            dropItem=dropItem,
+    def do_command(self, drop_item, drag_items, part, column, drop_column=-1):
+        drag_and_drop_command = self.create_command(
+            drop_item=drop_item,
             drag_items=drag_items,
             part=part,
             column=column,
-            isTree=self.viewer.is_tree_viewer(),
-            dropColumn=dropColumn,
+            is_tree=self.viewer.is_tree_viewer(),
+            drop_column=drop_column,
         )
         if drag_and_drop_command.can_do():
             drag_and_drop_command.do()
             return drag_and_drop_command
 
-    def createCommand(
-        self, dropItem, drag_items, part, column, isTree, dropColumn=-1
+    def create_command(
+        self, drop_item, drag_items, part, column, is_tree, drop_column=-1
     ):
-        raise NotImplementedError  # pragma: no cover
+        raise NotImplementedError
 
 
 class OrderingDragAndDropCommand(DragAndDropCommand):
-    def do_command(self, dropItem, drag_items, part, column, dropColumn=-1):
+    def do_command(self, drop_item, drag_items, part, column, drop_column=-1):
         cmd = super().do_command(
-            dropItem, drag_items, part, column, dropColumn
+            drop_item, drag_items, part, column, drop_column
         )
-        if cmd is not None and cmd.isOrdering():
+        if cmd is not None and cmd.is_ordering():
             sort_command = ViewerSortByCommand(
                 viewer=self.viewer, value="ordering"
             )
@@ -2287,25 +2317,25 @@ class OrderingDragAndDropCommand(DragAndDropCommand):
 
 
 class TaskDragAndDrop(OrderingDragAndDropCommand, TaskListCommand):
-    def createCommand(
-        self, dropItem, drag_items, part, column, isTree, dropColumn=-1
+    def create_command(
+        self, drop_item, drag_items, part, column, is_tree, drop_column=-1
     ):
-        # Get column name if dropColumn is valid
+        # Get column name if drop_column is valid
         drop_column_name = None
-        if dropColumn >= 0:
-            visible_cols = self.viewer.visibleColumns()
-            if dropColumn < len(visible_cols):
-                drop_column_name = visible_cols[dropColumn].name()
+        if drop_column >= 0:
+            visible_cols = self.viewer.visible_columns()
+            if drop_column < len(visible_cols):
+                drop_column_name = visible_cols[drop_column].name()
 
         return command.DragAndDropTaskCommand(
-            self.taskList,
+            self.task_list,
             drag_items,
-            drop=[dropItem],
+            drop=[drop_item],
             part=part,
             column=column,
-            isTree=isTree,
-            dropColumn=dropColumn,
-            dropColumnName=drop_column_name,
+            is_tree=is_tree,
+            drop_column=drop_column,
+            drop_column_name=drop_column_name,
         )
 
 
@@ -2313,14 +2343,15 @@ class ToggleCategory(ViewerCommand):
     def __init__(self, *args, **kwargs):
         self.category = kwargs.pop("category")
         subject = self.category.subject()
-        # Would like to use wx.ITEM_RADIO for mutually exclusive categories, but
-        # a menu with radio items always has to have at least of the items
-        # checked, while we allow none of the mutually exclusive categories to
-        # be checked. Dynamically changing between wx.ITEM_CHECK and
-        # wx.ITEM_RADIO would be a work-around in theory, using wx.ITEM_CHECK
-        # when none of the mutually exclusive categories is checked and
-        # wx.ITEM_RADIO otherwise, but dynamically changing the type of menu
-        # items isn't possible. Hence, we use wx.ITEM_CHECK, even for mutual
+        # Would like to use wx.ITEM_RADIO for mutually exclusive
+        # categories, but a menu with radio items always has to have at
+        # least of the items checked, while we allow none of the
+        # mutually exclusive categories to be checked. Dynamically
+        # changing between wx.ITEM_CHECK and wx.ITEM_RADIO would be a
+        # work-around in theory, using wx.ITEM_CHECK when none of the
+        # mutually exclusive categories is checked and wx.ITEM_RADIO
+        # otherwise, but dynamically changing the type of menu items
+        # isn't possible. Hence, we use wx.ITEM_CHECK, even for mutual
         # exclusive categories.
         super().__init__(
             menu_text="&" + subject.replace("&", "&&"),
@@ -2353,7 +2384,7 @@ class ToggleCategory(ViewerCommand):
         mutual_exclusive_ancestors = [
             ancestor
             for ancestor in self.category.ancestors()
-            if ancestor.isMutualExclusive()
+            if ancestor.is_mutual_exclusive()
         ]
         for categorizable in selection:
             for ancestor in mutual_exclusive_ancestors:
@@ -2373,12 +2404,12 @@ class Mail(ViewerCommand):
     def __init__(self, *args, **kwargs):
         menu_text = (
             _("&Mail...\tShift-Ctrl-M")
-            if operating_system.isMac()
+            if operating_system.is_mac()
             else _("&Mail...\tCtrl-M")
         )
         super().__init__(
             menu_text=menu_text,
-            help_text=help.mailItem,
+            help_text=help.mail_item,
             icon_id="nuvola_apps_email",
             *args,
             **kwargs
@@ -2391,9 +2422,7 @@ class Mail(ViewerCommand):
     def enabled(self, event):
         return self.viewer.has_selection
 
-    def do_command(
-        self, event, mail=send_mail, showerror=wx.MessageBox
-    ):  # pylint: disable=W0221
+    def do_command(self, event, mail=send_mail, showerror=wx.MessageBox):
         items = self.viewer.curselection()
         subject = self.subject(items)
         body = self.body(items)
@@ -2433,7 +2462,7 @@ class Mail(ViewerCommand):
                 set(
                     [
                         value[len(name) + 1 :]
-                        for value in item.customAttributes("mailto")
+                        for value in item.custom_attributes("mailto")
                         if value.startswith("%s=" % name)
                     ]
                 )
@@ -2457,13 +2486,13 @@ class Mail(ViewerCommand):
         try:
             mail(to, subject, body, cc=cc)
             return
-        except Exception as reason:  # pylint: disable=W0703
+        except Exception as reason:
             error = reason
         if not to:
             try:
                 mail(_PLACEHOLDER_RECIPIENT, subject, body, cc=cc)
                 return
-            except Exception:  # pylint: disable=W0703
+            except Exception:
                 pass  # The first failure tells more
         showerror(
             _("Cannot send email:\n%s") % str(error),
@@ -2476,7 +2505,7 @@ class AddNote(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("Add &note...\tCtrl+B"),
-            help_text=help.addNote,
+            help_text=help.add_note,
             icon_id="nuvola_apps_knotes",
             *args,
             **kwargs
@@ -2488,7 +2517,7 @@ class AddNote(ViewerCommand):
             v.is_task or v.is_category or v.is_attachment
         )
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
+    def do_command(self, event, show=True):
         add_note_command = command.AddNoteCommand(
             self.viewer.presentation(), self.viewer.curselection()
         )
@@ -2497,7 +2526,7 @@ class AddNote(ViewerCommand):
             self.main_window(),
             add_note_command.items,
             self.viewer.presentation(),
-            self.main_window().taskFile,
+            self.main_window().task_file,
             icon_id=self.icon_id,
         )
         edit_dialog.Show(show)
@@ -2508,7 +2537,7 @@ class OpenAllNotes(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("Open all notes...\tShift+Ctrl+B"),
-            help_text=help.openAllNotes,
+            help_text=help.open_all_notes,
             icon_id="nuvola_actions_edit",
             *args,
             **kwargs
@@ -2529,7 +2558,7 @@ class OpenAllNotes(ViewerCommand):
                     self.main_window(),
                     [item_note],
                     self.viewer.presentation(),
-                    self.main_window().taskFile,
+                    self.main_window().task_file,
                     icon_id=self.icon_id,
                 )
                 edit_dialog.Show()
@@ -2537,11 +2566,11 @@ class OpenAllNotes(ViewerCommand):
 
 class EffortNew(ViewerCommand, EffortListCommand, TaskListCommand):
     def __init__(self, *args, **kwargs):
-        effort_list = kwargs["effortList"]
+        effort_list = kwargs["effort_list"]
         super().__init__(
             icon_id="nuvola_actions_document-new",
-            menu_text=effort_list.newItemMenuText,
-            help_text=effort_list.newItemHelpText,
+            menu_text=effort_list.new_item_menu_text,
+            help_text=effort_list.new_item_help_text,
             *args,
             **kwargs
         )
@@ -2552,7 +2581,7 @@ class EffortNew(ViewerCommand, EffortListCommand, TaskListCommand):
             self._selection_sync = _SelectionSync(self.viewer, self)
 
     def enabled(self, event):
-        if not self.taskList:
+        if not self.task_list:
             return False
         # A task view: one task selected (docs/EFFORTS.md, Tracking)
         if self.viewer and self.viewer.is_showing_tasks():
@@ -2572,20 +2601,20 @@ class EffortNew(ViewerCommand, EffortListCommand, TaskListCommand):
                 selected_tasks = [selected_efforts[0].task()]
             else:
                 selected_tasks = [
-                    self.first_task(self.viewer.domainObjectsToView())
+                    self.first_task(self.viewer.domain_objects_to_view())
                 ]
         else:
-            selected_tasks = [self.first_task(self.taskList)]
+            selected_tasks = [self.first_task(self.task_list)]
 
         new_effort_command = command.NewEffortCommand(
-            self.effortList, selected_tasks
+            self.effort_list, selected_tasks
         )
         new_effort_command.do()
         new_effort_dialog = dialog.editor.EffortEditor(
             self.main_window(),
             new_effort_command.items,
-            self.effortList,
-            self.main_window().taskFile,
+            self.effort_list,
+            self.main_window().task_file,
             icon_id=self.icon_id,
         )
         if show:
@@ -2606,7 +2635,7 @@ class EffortStart(ViewerCommand, TaskListCommand):
         super().__init__(
             icon_id="nuvola_apps_clock",
             menu_text=_("&Start tracking effort\tCtrl-T"),
-            help_text=help.effortStart,
+            help_text=help.effort_start,
             *args,
             **kwargs
         )
@@ -2617,7 +2646,7 @@ class EffortStart(ViewerCommand, TaskListCommand):
 
     def do_command(self, event):
         start = command.StartEffortCommand(
-            self.taskList, self.viewer.curselection()
+            self.task_list, self.viewer.curselection()
         )
         start.do()
 
@@ -2628,19 +2657,21 @@ class EffortStart(ViewerCommand, TaskListCommand):
             len(selection) == 1
             and self.viewer.is_task
             and not selection[0].completed()
-            and not selection[0].isBeingTracked()
+            and not selection[0].is_being_tracked()
         )
 
 
 class EffortStartForEffort(ViewerCommand, TaskListCommand):
-    """UICommand to start tracking for the task(s) of selected effort(s)."""
+    """UICommand to start tracking for the task(s) of selected
+    effort(s)."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(
             icon_id="nuvola_apps_clock",
             menu_text=_("&Start tracking effort"),
             help_text=_(
-                "Start tracking effort for the task(s) of the selected effort(s)"
+                "Start tracking effort for the task(s) of the selected "
+                "effort(s)"
             ),
             *args,
             **kwargs
@@ -2652,7 +2683,7 @@ class EffortStartForEffort(ViewerCommand, TaskListCommand):
 
     def do_command(self, event):
         start = command.StartEffortCommand(
-            self.taskList, self.trackable_tasks()
+            self.task_list, self.trackable_tasks()
         )
         start.do()
 
@@ -2669,7 +2700,7 @@ class EffortStartForEffort(ViewerCommand, TaskListCommand):
     def trackable_tasks(self):
         tasks = set([e.task() for e in self.viewer.curselection()])
         return [
-            t for t in tasks if not t.completed() and not t.isBeingTracked()
+            t for t in tasks if not t.completed() and not t.is_being_tracked()
         ]
 
 
@@ -2691,11 +2722,11 @@ class EffortStartForTask(TaskListCommand):
         )
 
     def do_command(self, event):
-        start = command.StartEffortCommand(self.taskList, [self.task])
+        start = command.StartEffortCommand(self.task_list, [self.task])
         start.do()
 
     def enabled(self, event):
-        return not self.task.isBeingTracked() and not self.task.completed()
+        return not self.task.is_being_tracked() and not self.task.completed()
 
 
 class EffortStartButton(mixin_uicommand.PopupButtonMixin, TaskListCommand):
@@ -2713,7 +2744,7 @@ class EffortStartButton(mixin_uicommand.PopupButtonMixin, TaskListCommand):
     def create_popup_menu(self):
         from taskcoachlib.gui import menu
 
-        return menu.StartEffortForTaskMenu(self.main_window(), self.taskList)
+        return menu.StartEffortForTaskMenu(self.main_window(), self.task_list)
 
 
 class EffortStop(EffortListCommand, TaskListCommand, ViewerCommand):
@@ -2747,7 +2778,7 @@ class EffortStop(EffortListCommand, TaskListCommand, ViewerCommand):
                 efforts.extend(item)
         tracked = []
         for each in efforts:
-            if each.isBeingTracked() and each not in tracked:
+            if each.is_being_tracked() and each not in tracked:
                 tracked.append(each)
         return tracked
 
@@ -2757,7 +2788,7 @@ class EffortStop(EffortListCommand, TaskListCommand, ViewerCommand):
     def do_command(self, event):
         efforts = self.efforts()
         if efforts:  # Given none, StopEffortCommand stops all
-            command.StopEffortCommand(self.effortList, efforts).do()
+            command.StopEffortCommand(self.effort_list, efforts).do()
 
 
 class EffortStopAll(EffortListCommand, TaskListCommand):
@@ -2778,39 +2809,39 @@ class EffortStopAll(EffortListCommand, TaskListCommand):
             *args,
             **kwargs
         )
-        self.__tracker = effort.EffortListTracker(self.effortList)
-        self.registerObserver(
+        self.__tracker = effort.EffortListTracker(self.effort_list)
+        self.register_observer(
             self.__on_efforts_changed,
-            eventType=self.__tracker.changed_event_type(),
-            eventSource=self.__tracker,
+            event_type=self.__tracker.changed_event_type(),
+            event_source=self.__tracker,
         )
         self.__current_icon_id = None
 
-    def removeInstance(self):
-        self.__tracker.removeInstance()
-        super().removeInstance()
+    def remove_instance(self):
+        self.__tracker.remove_instance()
+        super().remove_instance()
 
-    def __on_efforts_changed(self, event):  # pylint: disable=W0613
-        self.updateUI()
+    def __on_efforts_changed(self, event):
+        self.update_ui()
 
     def tasks_to_resume(self):
         """The tasks a press resumes: none while any is tracked."""
         if self.__tracker.tracked_efforts():
             return []
-        return self.effortList.tasks_to_resume()
+        return self.effort_list.tasks_to_resume()
 
     def do_command(self, event=None):
         if self.__tracker.tracked_efforts():
-            command.StopEffortCommand(self.effortList).do()
+            command.StopEffortCommand(self.effort_list).do()
         else:
             command.StartEffortCommand(
-                self.taskList, self.tasks_to_resume()
+                self.task_list, self.tasks_to_resume()
             ).do()
 
     def enabled(self, event=None):
         return bool(self.__tracker.tracked_efforts() or self.tasks_to_resume())
 
-    def updateUI(self):
+    def update_ui(self):
         if wx.GetApp().quitting:
             return
         paused = bool(self.tasks_to_resume())
@@ -2893,15 +2924,15 @@ class CategoryNew(CategoriesCommand):
         super().__init__(
             icon_id="nuvola_actions_document-new",
             menu_text=_("New category...\tCtrl-G"),
-            help_text=help.categoryNew,
+            help_text=help.category_new,
             *args,
             **kwargs
         )
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
+    def do_command(self, event, show=True):
         new_category_command = command.NewCategoryCommand(self.categories)
         new_category_command.do()
-        task_file = self.main_window().taskFile
+        task_file = self.main_window().task_file
         new_category_dialog = dialog.editor.CategoryEditor(
             self.main_window(),
             new_category_command.items,
@@ -2913,17 +2944,17 @@ class CategoryNew(CategoriesCommand):
 
 
 class CategoryDragAndDrop(OrderingDragAndDropCommand, CategoriesCommand):
-    def createCommand(
-        self, dropItem, drag_items, part, column, isTree, dropColumn=-1
+    def create_command(
+        self, drop_item, drag_items, part, column, is_tree, drop_column=-1
     ):
         return command.DragAndDropCategoryCommand(
             self.categories,
             drag_items,
-            drop=[dropItem],
+            drop=[drop_item],
             part=part,
             column=column,
-            isTree=isTree,
-            dropColumn=dropColumn,
+            is_tree=is_tree,
+            drop_column=drop_column,
         )
 
 
@@ -2968,7 +2999,7 @@ class CategoryUncheckAll(ViewerCommand):
 
 class NoteNew(NotesCommand, ViewerCommand):
     menu_text = _("New note...\tCtrl-J")
-    help_text = help.noteNew
+    help_text = help.note_new
 
     def __init__(self, *args, **kwargs):
         super().__init__(
@@ -2979,26 +3010,26 @@ class NoteNew(NotesCommand, ViewerCommand):
             **kwargs
         )
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
+    def do_command(self, event, show=True):
         if self.viewer and self.viewer.is_showing_notes():
-            note_dialog = self.viewer.newItemDialog(icon_id=self.icon_id)
+            note_dialog = self.viewer.new_item_dialog(icon_id=self.icon_id)
         else:
             new_note_command = command.NewNoteCommand(
-                self.notes, categories=self.categoriesForTheNewNote()
+                self.notes, categories=self.categories_for_the_new_note()
             )
             new_note_command.do()
             note_dialog = dialog.editor.NoteEditor(
                 self.main_window(),
                 new_note_command.items,
                 self.notes,
-                self.main_window().taskFile,
+                self.main_window().task_file,
                 icon_id=self.icon_id,
             )
         note_dialog.Show(show)
         return note_dialog  # for testing purposes
 
-    def categoriesForTheNewNote(self):
-        return self.main_window().taskFile.categories().filteredCategories()
+    def categories_for_the_new_note(self):
+        return self.main_window().task_file.categories().filtered_categories()
 
 
 class NewNoteWithSelectedCategories(NoteNew, ViewerCommand):
@@ -3008,22 +3039,22 @@ class NewNoteWithSelectedCategories(NoteNew, ViewerCommand):
     def enabled(self, event):
         return super().enabled(event) and bool(self.viewer.curselection())
 
-    def categoriesForTheNewNote(self):
+    def categories_for_the_new_note(self):
         return self.viewer.curselection()
 
 
 class NoteDragAndDrop(OrderingDragAndDropCommand, NotesCommand):
-    def createCommand(
-        self, dropItem, drag_items, part, column, isTree, dropColumn=-1
+    def create_command(
+        self, drop_item, drag_items, part, column, is_tree, drop_column=-1
     ):
         return command.DragAndDropNoteCommand(
             self.notes,
             drag_items,
-            drop=[dropItem],
+            drop=[drop_item],
             part=part,
             column=column,
-            isTree=isTree,
-            dropColumn=dropColumn,
+            is_tree=is_tree,
+            drop_column=drop_column,
         )
 
 
@@ -3031,14 +3062,14 @@ class AttachmentNew(AttachmentsCommand, ViewerCommand):
     def __init__(self, *args, **kwargs):
         attachments = kwargs["attachments"]
         if "menu_text" not in kwargs:
-            kwargs["menu_text"] = attachments.newItemMenuText
-            kwargs["help_text"] = attachments.newItemHelpText
+            kwargs["menu_text"] = attachments.new_item_menu_text
+            kwargs["help_text"] = attachments.new_item_help_text
         super().__init__(
             icon_id="nuvola_actions_document-new", *args, **kwargs
         )
 
-    def do_command(self, event, show=True):  # pylint: disable=W0221
-        attachment_dialog = self.viewer.newItemDialog(icon_id=self.icon_id)
+    def do_command(self, event, show=True):
+        attachment_dialog = self.viewer.new_item_dialog(icon_id=self.icon_id)
         attachment_dialog.Show(show)
         return attachment_dialog  # for testing purposes
 
@@ -3047,7 +3078,7 @@ class AddAttachment(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Add attachment..."),
-            help_text=help.addAttachment,
+            help_text=help.add_attachment,
             icon_id="nuvola_status_mail-attachment",
             *args,
             **kwargs
@@ -3058,15 +3089,15 @@ class AddAttachment(ViewerCommand):
         return v.has_selection and (v.is_task or v.is_category or v.is_note)
 
     def do_command(self, event):
-        filename = widgets.AttachmentSelector(
-            default_path=iocontroller.attachment_folder(self.viewer.taskFile)
+        filename = widgets.attachment_selector(
+            default_path=iocontroller.attachment_folder(self.viewer.task_file)
         )
         if not filename:
             return
         iocontroller.remember_attachment_folder(filename)
         attachment_base = settings.file.attachmentbase
         if attachment_base:
-            filename = attachment.getRelativePath(filename, attachment_base)
+            filename = attachment.get_relative_path(filename, attachment_base)
         add_attachment_command = command.AddAttachmentCommand(
             self.viewer.presentation(),
             self.viewer.curselection(),
@@ -3080,7 +3111,7 @@ def open_attachments(attachments, showerror):
     for each_attachment in attachments:
         try:
             each_attachment.open(attachment_base)
-        except Exception as instance:  # pylint: disable=W0703
+        except Exception as instance:
             showerror(
                 render.exception(Exception, instance),
                 caption=_("Error opening attachment"),
@@ -3093,8 +3124,8 @@ class AttachmentOpen(ViewerCommand, AttachmentsCommand):
         attachments = kwargs["attachments"]
         super().__init__(
             icon_id="nuvola_actions_document-open",
-            menu_text=attachments.openItemMenuText,
-            help_text=attachments.openItemHelpText,
+            menu_text=attachments.open_item_menu_text,
+            help_text=attachments.open_item_help_text,
             *args,
             **kwargs
         )
@@ -3104,9 +3135,7 @@ class AttachmentOpen(ViewerCommand, AttachmentsCommand):
             self.viewer.has_selection and self.viewer.is_showing_attachments()
         )
 
-    def do_command(
-        self, event, showerror=wx.MessageBox
-    ):  # pylint: disable=W0221
+    def do_command(self, event, showerror=wx.MessageBox):
         open_attachments(self.viewer.curselection(), showerror)
 
 
@@ -3114,7 +3143,7 @@ class OpenAllAttachments(ViewerCommand):
     def __init__(self, *args, **kwargs):
         super().__init__(
             menu_text=_("&Open all attachments...\tShift+Ctrl+O"),
-            help_text=help.openAllAttachments,
+            help_text=help.open_all_attachments,
             icon_id="nuvola_status_mail-attachment",
             *args,
             **kwargs
@@ -3129,9 +3158,7 @@ class OpenAllAttachments(ViewerCommand):
             if not isinstance(item, effort.Effort)
         )
 
-    def do_command(
-        self, event, showerror=wx.MessageBox
-    ):  # pylint: disable=W0221
+    def do_command(self, event, showerror=wx.MessageBox):
         all_attachments = []
         for item in self.viewer.curselection():
             all_attachments.extend(item.attachments())
@@ -3140,27 +3167,26 @@ class OpenAllAttachments(ViewerCommand):
 
 class DialogCommand(base_uicommand.UICommand):
     def __init__(self, *args, **kwargs):
-        self._dialogTitle = kwargs.pop("dialogTitle")
-        self._dialogText = kwargs.pop("dialogText")
+        self._dialog_title = kwargs.pop("dialog_title")
+        self._dialog_text = kwargs.pop("dialog_text")
         self._direction = kwargs.pop("direction", None)
         self.closed = True
         super().__init__(*args, **kwargs)
 
     def do_command(self, event):
         self.closed = False
-        # pylint: disable=W0201
         self.dialog = widgets.HTMLDialog(
-            self._dialogTitle,
-            self._dialogText,
+            self._dialog_title,
+            self._dialog_text,
             parent=wx.GetApp().GetTopWindow(),
             icon_id=self.icon_id,
             direction=self._direction,
         )
         for event in wx.EVT_CLOSE, wx.EVT_BUTTON:
-            self.dialog.Bind(event, self.onClose)
+            self.dialog.Bind(event, self.on_close)
         self.dialog.Show()
 
-    def onClose(self, event):
+    def on_close(self, event):
         self.closed = True
         self.dialog.Destroy()
         event.Skip()
@@ -3171,7 +3197,7 @@ class DialogCommand(base_uicommand.UICommand):
 
 class Help(DialogCommand):
     def __init__(self, *args, **kwargs):
-        if operating_system.isMac():
+        if operating_system.is_mac():
             # Use default keyboard shortcut for Mac OS X:
             menu_text = _("&Help contents\tCtrl+?")
         else:
@@ -3181,8 +3207,8 @@ class Help(DialogCommand):
             menu_text=menu_text,
             help_text=help.help,
             icon_id="nuvola_actions_help-about",
-            dialogTitle=_("Help"),
-            dialogText=help.helpHTML,
+            dialog_title=_("Help"),
+            dialog_text=help.help_html,
             id=wx.ID_HELP,
             *args,
             **kwargs
@@ -3232,8 +3258,8 @@ class HelpAbout(DialogCommand):
             menu_text=_("&About %s") % meta.name,
             help_text=_("Version and contact information about %s")
             % meta.name,
-            dialogTitle=_("About %s") % meta.name,
-            dialogText=help.aboutHTML,
+            dialog_title=_("About %s") % meta.name,
+            dialog_text=help.about_html,
             id=wx.ID_ABOUT,
             icon_id="nuvola_status_dialog-information",
             *args,
@@ -3246,8 +3272,8 @@ class HelpLicense(DialogCommand):
         super().__init__(
             menu_text=_("&License"),
             help_text=_("%s license") % meta.name,
-            dialogTitle=_("%s license") % meta.name,
-            dialogText=meta.licenseHTML,
+            dialog_title=_("%s license") % meta.name,
+            dialog_text=meta.license_html,
             direction=wx.Layout_LeftToRight,
             icon_id="nuvola_mimetypes_application-x-dvi",
             *args,
@@ -3345,7 +3371,8 @@ class CheckForUpdate(URLCommand):
 
 
 class MainWindowRestore(base_uicommand.UICommand):
-    """Toggle main window visibility (Hide/Restore) from the tray menu."""
+    """Toggle main window visibility (Hide/Restore) from the tray
+    menu."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(
@@ -3393,11 +3420,12 @@ class ResetWindowLayout(base_uicommand.UICommand):
 
 
 class Search(ViewerCommand):
-    # Search can only be attached to a real viewer, not to a viewercontainer
+    # Search can only be attached to a real viewer, not to a
+    # viewercontainer
     def __init__(self, *args, **kwargs):
         self.__bound = False
         super().__init__(*args, help_text=_("Search"), **kwargs)
-        assert self.viewer.isSearchable()
+        assert self.viewer.is_searchable()
 
     def on_find(
         self,
@@ -3408,7 +3436,7 @@ class Search(ViewerCommand):
         regular_expression,
     ):
         if self.__bound:
-            self.viewer.setSearchFilter(
+            self.viewer.set_search_filter(
                 search_string,
                 match_case,
                 include_sub_items,
@@ -3424,20 +3452,19 @@ class Search(ViewerCommand):
             include_sub_items,
             search_description,
             regular_expression,
-        ) = self.viewer.getSearchFilter()
-        # pylint: disable=W0201
+        ) = self.viewer.get_search_filter()
         self.search_control = widgets.SearchCtrl(
             toolbar,
             value=search_string,
             style=wx.TE_PROCESS_ENTER,
-            matchCase=match_case,
-            includeSubItems=include_sub_items,
-            searchDescription=search_description,
-            regularExpression=regular_expression,
+            match_case=match_case,
+            include_sub_items=include_sub_items,
+            search_description=search_description,
+            regular_expression=regular_expression,
             callback=self.on_find,
         )
-        # Set minimum size to ensure the text input is visible in AUI toolbars
-        # that use AUI_TB_NO_AUTORESIZE flag
+        # Set minimum size to ensure the text input is visible in AUI
+        # toolbars that use AUI_TB_NO_AUTORESIZE flag
         self.search_control.SetMinSize((150, -1))
         toolbar.AddControl(self.search_control)
         self.bind_key_down_in_viewer()
@@ -3446,7 +3473,7 @@ class Search(ViewerCommand):
     def bind_key_down_in_viewer(self):
         """Bind wx.EVT_KEY_DOWN to self.on_viewer_key_down so we can
         catch Ctrl-F."""
-        widget = self.viewer.getWidget()
+        widget = self.viewer.get_widget()
         try:
             window = widget.GetMainWindow()
         except AttributeError:
@@ -3489,59 +3516,59 @@ class Search(ViewerCommand):
         pass  # Not used
 
 
-class ToolbarChoiceCommandMixin(object):
+class ToolbarChoiceCommandMixin:
     def __init__(self, *args, **kwargs):
-        self.choiceCtrl = None
+        self.choice_ctrl = None
         super().__init__(*args, **kwargs)
 
     def append_to_toolbar(self, toolbar):
         """Add our choice control to the toolbar."""
-        # pylint: disable=W0201
-        self.choiceCtrl = wx.Choice(toolbar, choices=self.choiceLabels)
-        self.currentChoice = self.choiceCtrl.Selection
-        self.choiceCtrl.Bind(wx.EVT_CHOICE, self.onChoice)
-        toolbar.AddControl(self.choiceCtrl)
+        self.choice_ctrl = wx.Choice(toolbar, choices=self.choice_labels)
+        self.current_choice = self.choice_ctrl.Selection
+        self.choice_ctrl.Bind(wx.EVT_CHOICE, self.on_choice)
+        toolbar.AddControl(self.choice_ctrl)
 
     def unbind(self, window, id_):
-        if self.choiceCtrl is not None:
-            self.choiceCtrl.Unbind(wx.EVT_CHOICE)
-            self.choiceCtrl = None
+        if self.choice_ctrl is not None:
+            self.choice_ctrl.Unbind(wx.EVT_CHOICE)
+            self.choice_ctrl = None
         super().unbind(window, id_)
 
-    def onChoice(self, event):
+    def on_choice(self, event):
         """The user selected a choice from the choice control."""
         choice_index = event.GetInt()
-        if choice_index == self.currentChoice:
+        if choice_index == self.current_choice:
             return
-        self.currentChoice = choice_index
-        self.doChoice(self.choiceData[choice_index])
+        self.current_choice = choice_index
+        self.do_choice(self.choice_data[choice_index])
 
-    def doChoice(self, choice):
-        raise NotImplementedError  # pragma: no cover
+    def do_choice(self, choice):
+        raise NotImplementedError
 
     def do_command(self, event):
         pass  # Not used
 
     def set_choice(self, choice):
-        """Programmatically set the current choice in the choice control."""
-        if self.choiceCtrl is not None:
-            index = self.choiceData.index(choice)
-            self.choiceCtrl.Selection = index
-            self.currentChoice = index
+        """Programmatically set the current choice in the choice
+        control."""
+        if self.choice_ctrl is not None:
+            index = self.choice_data.index(choice)
+            self.choice_ctrl.Selection = index
+            self.current_choice = index
 
     def enable(self, enable=True):
-        if self.choiceCtrl is not None:
-            self.choiceCtrl.Enable(enable)
+        if self.choice_ctrl is not None:
+            self.choice_ctrl.Enable(enable)
 
 
 class EffortViewerAggregationChoice(ToolbarChoiceCommandMixin, ViewerCommand):
-    choiceLabels = [
+    choice_labels = [
         _("Effort details"),
         _("Effort per day"),
         _("Effort per week"),
         _("Effort per month"),
     ]
-    choiceData = ["details", "day", "week", "month"]
+    choice_data = ["details", "day", "week", "month"]
 
     def __init__(self, **kwargs):
         super().__init__(help_text=_("Aggregation mode"), **kwargs)
@@ -3549,13 +3576,13 @@ class EffortViewerAggregationChoice(ToolbarChoiceCommandMixin, ViewerCommand):
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
         self.set_choice(self.viewer.aggregation)
-        self.viewer.registerObserver(
+        self.viewer.register_observer(
             self._on_view_settings_changed,
-            eventType=self.viewer.view_settings_changed_event_type(),
-            eventSource=self.viewer,
+            event_type=self.viewer.view_settings_changed_event_type(),
+            event_source=self.viewer,
         )
 
-    def doChoice(self, choice):
+    def do_choice(self, choice):
         self.viewer.set_aggregation(choice)
 
     def _on_view_settings_changed(self, event):
@@ -3576,12 +3603,12 @@ class EffortViewerAggregationOption(
 class TaskViewerTreeOrListChoice(
     ToolbarChoiceCommandMixin, settings_uicommand.UICheckCommand, ViewerCommand
 ):
-    choiceLabels = [_("Tree"), _("List")]
-    choiceData = [True, False]
+    choice_labels = [_("Tree"), _("List")]
+    choice_data = [True, False]
 
     def __init__(self, *args, **kwargs):
         super().__init__(
-            menu_text=self.choiceLabels[0],
+            menu_text=self.choice_labels[0],
             help_text=_(
                 "When checked, show tasks as tree, "
                 "otherwise show tasks as list"
@@ -3593,17 +3620,17 @@ class TaskViewerTreeOrListChoice(
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
         self.set_choice(self.__tree_mode())
-        self.viewer.registerObserver(
+        self.viewer.register_observer(
             self._on_view_settings_changed,
-            eventType=self.viewer.view_settings_changed_event_type(),
-            eventSource=self.viewer,
+            event_type=self.viewer.view_settings_changed_event_type(),
+            event_source=self.viewer,
         )
 
-    def doChoice(self, choice):
+    def do_choice(self, choice):
         self.viewer.set_tree_mode(choice)
 
     def __tree_mode(self):
-        return settings.section(self.viewer.settingsSection()).treemode
+        return settings.section(self.viewer.settings_section()).treemode
 
     def _on_view_settings_changed(self, event):
         self.set_choice(self.__tree_mode())
@@ -3615,7 +3642,7 @@ class TaskViewerTreeOrListOption(
 
     def is_setting_checked(self):
         return (
-            settings.section(self.viewer.settingsSection()).treemode
+            settings.section(self.viewer.settings_section()).treemode
             == self.value
         )
 
@@ -3626,15 +3653,15 @@ class TaskViewerTreeOrListOption(
 class CategoryViewerFilterChoice(
     ToolbarChoiceCommandMixin, settings_uicommand.UICheckCommand
 ):
-    choiceLabels = [
+    choice_labels = [
         _("Filter on all checked categories"),
         _("Filter on any checked category"),
     ]
-    choiceData = [True, False]
+    choice_data = [True, False]
 
     def __init__(self, *args, **kwargs):
         super().__init__(
-            menu_text=self.choiceLabels[0],
+            menu_text=self.choice_labels[0],
             help_text=_(
                 "When checked, filter on all checked categories, "
                 "otherwise on any checked category"
@@ -3645,33 +3672,33 @@ class CategoryViewerFilterChoice(
 
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self.on_setting_changed,
-            eventType="view.categoryfiltermatchall",
+            event_type="view.categoryfiltermatchall",
         )
 
     def is_setting_checked(self):
         return settings.view.categoryfiltermatchall
 
-    def doChoice(self, choice):
+    def do_choice(self, choice):
         settings.view.categoryfiltermatchall = choice
 
     def do_command(self, event):
         settings.view.categoryfiltermatchall = event.IsChecked()
 
-    def on_setting_changed(self, event):  # pylint: disable=W0613
+    def on_setting_changed(self, event):
         self.set_choice(settings.view.categoryfiltermatchall)
 
 
 class SquareTaskViewerOrderChoice(ToolbarChoiceCommandMixin, ViewerCommand):
-    choiceLabels = [
+    choice_labels = [
         _("Budget"),
         _("Time spent"),
         _("Fixed fee"),
         _("Revenue"),
         _("Priority"),
     ]
-    choiceData = ["budget", "timeSpent", "fixedFee", "revenue", "priority"]
+    choice_data = ["budget", "timeSpent", "fixedFee", "revenue", "priority"]
 
     def __init__(self, **kwargs):
         super().__init__(help_text=_("Order choice"), **kwargs)
@@ -3679,13 +3706,13 @@ class SquareTaskViewerOrderChoice(ToolbarChoiceCommandMixin, ViewerCommand):
     def append_to_toolbar(self, *args, **kwargs):
         super().append_to_toolbar(*args, **kwargs)
         self.set_choice(self.viewer.order_by)
-        self.viewer.registerObserver(
+        self.viewer.register_observer(
             self._on_view_settings_changed,
-            eventType=self.viewer.view_settings_changed_event_type(),
-            eventSource=self.viewer,
+            event_type=self.viewer.view_settings_changed_event_type(),
+            event_source=self.viewer,
         )
 
-    def doChoice(self, choice):
+    def do_choice(self, choice):
         self.viewer.set_order_by(choice)
 
     def _on_view_settings_changed(self, event):
@@ -3738,9 +3765,7 @@ class CalendarViewerNavigationCommand(ViewerCommand):
     def do_command(self, event):
         self.viewer.freeze()
         try:
-            self.viewer.SetViewType(
-                self.calendarViewType
-            )  # pylint: disable=E1101
+            self.viewer.set_view_type(self.calendar_view_type)
         finally:
             self.viewer.thaw()
 
@@ -3749,7 +3774,7 @@ class CalendarViewerNextPeriod(CalendarViewerNavigationCommand):
     menu_text = _("&Next period")
     help_text = _("Show next period")
     icon_id = "nuvola_actions_go-next-document"
-    calendarViewType = wxSCHEDULER_NEXT
+    calendar_view_type = wxSCHEDULER_NEXT
 
 
 class HierarchicalCalendarViewerNextPeriod(ViewerCommand):
@@ -3767,14 +3792,14 @@ class HierarchicalCalendarViewerNextPeriod(ViewerCommand):
         )
 
     def do_command(self, event):
-        self.viewer.widget.Next()
+        self.viewer.widget.next()
 
 
 class CalendarViewerPreviousPeriod(CalendarViewerNavigationCommand):
     menu_text = _("&Previous period")
     help_text = _("Show previous period")
     icon_id = "nuvola_actions_go-previous-document"
-    calendarViewType = wxSCHEDULER_PREV
+    calendar_view_type = wxSCHEDULER_PREV
 
 
 class HierarchicalCalendarViewerPreviousPeriod(ViewerCommand):
@@ -3792,14 +3817,14 @@ class HierarchicalCalendarViewerPreviousPeriod(ViewerCommand):
         )
 
     def do_command(self, event):
-        self.viewer.widget.Prev()
+        self.viewer.widget.prev()
 
 
 class CalendarViewerToday(CalendarViewerNavigationCommand):
     menu_text = _("&Today")
     help_text = _("Show today")
     icon_id = "nuvola_apps_date"
-    calendarViewType = wxSCHEDULER_TODAY
+    calendar_view_type = wxSCHEDULER_TODAY
 
 
 class HierarchicalCalendarViewerToday(ViewerCommand):
@@ -3817,7 +3842,7 @@ class HierarchicalCalendarViewerToday(ViewerCommand):
         )
 
     def do_command(self, event):
-        self.viewer.widget.Today()
+        self.viewer.widget.today()
 
 
 class ToggleAutoColumnResizing(
@@ -3833,95 +3858,95 @@ class ToggleAutoColumnResizing(
             *args,
             **kwargs
         )
-        patterns.later.soon(self.viewer, self.updateWidget)
+        patterns.later.soon(self.viewer, self.update_widget)
 
-    def updateWidget(self):
-        widget = self.viewer.getWidget()
+    def update_widget(self):
+        widget = self.viewer.get_widget()
         if widget:
-            widget.ToggleAutoResizing(self.is_setting_checked())
+            widget.toggle_auto_resizing(self.is_setting_checked())
 
     def is_setting_checked(self):
         return settings.section(
-            self.viewer.settingsSection()
+            self.viewer.settings_section()
         ).columnautoresizing
 
     def do_command(self, event):
-        settings.section(self.viewer.settingsSection()).columnautoresizing = (
+        settings.section(self.viewer.settings_section()).columnautoresizing = (
             event.IsChecked()
         )
-        self.updateWidget()
+        self.update_widget()
 
 
 class ViewerPieChartAngle(ViewerCommand):
     def __init__(self, *args, **kwargs):
-        self.sliderCtrl = None
+        self.slider_ctrl = None
         super().__init__(help_text=_("Set pie chart angle"), *args, **kwargs)
 
     def append_to_toolbar(self, toolbar):
         """Add our slider control to the toolbar."""
-        # pylint: disable=W0201
-        self.sliderCtrl = wx.Slider(
+        self.slider_ctrl = wx.Slider(
             toolbar,
             minValue=0,
             maxValue=90,
-            value=self.getCurrentAngle(),
+            value=self.get_current_angle(),
             size=(120, -1),
         )
-        self.sliderCtrl.Bind(wx.EVT_SLIDER, self.onSlider)
-        toolbar.AddControl(self.sliderCtrl)
+        self.slider_ctrl.Bind(wx.EVT_SLIDER, self.on_slider)
+        toolbar.AddControl(self.slider_ctrl)
 
     def unbind(self, window, item_id):
-        if self.sliderCtrl is not None:
-            self.sliderCtrl.Unbind(wx.EVT_SLIDER)
-            self.sliderCtrl = None
+        if self.slider_ctrl is not None:
+            self.slider_ctrl.Unbind(wx.EVT_SLIDER)
+            self.slider_ctrl = None
         super().unbind(window, item_id)
 
-    def onSlider(self, event):
+    def on_slider(self, event):
         """The user picked a new angle."""
         event.Skip()
-        self.setCurrentAngle()
+        self.set_current_angle()
 
     def do_command(self, event):
         pass  # Not used
 
-    def getCurrentAngle(self):
-        return settings.section(self.viewer.settingsSection()).piechartangle
+    def get_current_angle(self):
+        return settings.section(self.viewer.settings_section()).piechartangle
 
-    def setCurrentAngle(self):
-        if self.sliderCtrl is not None:
-            settings.section(self.viewer.settingsSection()).piechartangle = (
-                self.sliderCtrl.GetValue()
+    def set_current_angle(self):
+        if self.slider_ctrl is not None:
+            settings.section(self.viewer.settings_section()).piechartangle = (
+                self.slider_ctrl.GetValue()
             )
 
 
 class RoundingPrecision(ToolbarChoiceCommandMixin, ViewerCommand):
-    roundingChoices = (0, 1, 3, 5, 6, 10, 15, 20, 30, 60)  # Minutes
-    choiceData = [minutes * 60 for minutes in roundingChoices]  # Seconds
-    choiceLabels = [_("No rounding"), _("1 minute")] + [
-        _("%d minutes") % minutes for minutes in roundingChoices[2:]
+    rounding_choices = (0, 1, 3, 5, 6, 10, 15, 20, 30, 60)  # Minutes
+    choice_data = [minutes * 60 for minutes in rounding_choices]  # Seconds
+    choice_labels = [_("No rounding"), _("1 minute")] + [
+        _("%d minutes") % minutes for minutes in rounding_choices[2:]
     ]
 
     def __init__(self, **kwargs):
         super().__init__(help_text=_("Rounding precision"), **kwargs)
 
-    def doChoice(self, choice):
-        settings.section(self.viewer.settingsSection()).round = choice
+    def do_choice(self, choice):
+        settings.section(self.viewer.settings_section()).round = choice
 
 
 class RoundBy(settings_uicommand.UIRadioCommand, ViewerCommand):
 
     def is_setting_checked(self):
         return (
-            settings.section(self.viewer.settingsSection()).round == self.value
+            settings.section(self.viewer.settings_section()).round
+            == self.value
         )
 
     def do_command(self, event):
-        settings.section(self.viewer.settingsSection()).round = self.value
+        settings.section(self.viewer.settings_section()).round = self.value
 
 
 class AlwaysRoundUp(settings_uicommand.UICheckCommand, ViewerCommand):
     def __init__(self, *args, **kwargs):
-        self.checkboxCtrl = None
+        self.checkbox_ctrl = None
         super().__init__(
             menu_text=_("&Always round up"),
             help_text=_("Always round up to the next rounding increment"),
@@ -3931,49 +3956,49 @@ class AlwaysRoundUp(settings_uicommand.UICheckCommand, ViewerCommand):
 
     def append_to_toolbar(self, toolbar):
         """Add a checkbox control to the toolbar."""
-        # pylint: disable=W0201
-        self.checkboxCtrl = wx.CheckBox(toolbar, label=self.menu_text)
-        self.checkboxCtrl.Bind(wx.EVT_CHECKBOX, self.onCheck)
-        toolbar.AddControl(self.checkboxCtrl)
+        self.checkbox_ctrl = wx.CheckBox(toolbar, label=self.menu_text)
+        self.checkbox_ctrl.Bind(wx.EVT_CHECKBOX, self.on_check)
+        toolbar.AddControl(self.checkbox_ctrl)
 
     def unbind(self, window, item_id):
-        if self.checkboxCtrl is not None:
-            self.checkboxCtrl.Unbind(wx.EVT_CHECKBOX)
-            self.checkboxCtrl = None
+        if self.checkbox_ctrl is not None:
+            self.checkbox_ctrl.Unbind(wx.EVT_CHECKBOX)
+            self.checkbox_ctrl = None
         super().unbind(window, item_id)
 
     def is_setting_checked(self):
-        return settings.section(self.viewer.settingsSection()).alwaysroundup
+        return settings.section(self.viewer.settings_section()).alwaysroundup
 
-    def onCheck(self, event):
+    def on_check(self, event):
         self.set_setting(event.IsChecked())
 
     def do_command(self, event):
         self.set_setting(event.IsChecked())
 
     def set_setting(self, always_round_up):
-        settings.section(self.viewer.settingsSection()).alwaysroundup = (
+        settings.section(self.viewer.settings_section()).alwaysroundup = (
             always_round_up
         )
 
-    def setValue(self, value):
-        if self.checkboxCtrl is not None:
-            self.checkboxCtrl.SetValue(value)
+    def set_value(self, value):
+        if self.checkbox_ctrl is not None:
+            self.checkbox_ctrl.SetValue(value)
 
     def enable(self, enable=True):
-        if self.checkboxCtrl is not None:
-            self.checkboxCtrl.Enable(enable)
+        if self.checkbox_ctrl is not None:
+            self.checkbox_ctrl.Enable(enable)
 
 
 class ConsolidateEffortsPerTask(
     settings_uicommand.UICheckCommand, ViewerCommand
 ):
     def __init__(self, *args, **kwargs):
-        self.checkboxCtrl = None
+        self.checkbox_ctrl = None
         super().__init__(
             menu_text=_("&Consolidate efforts per task"),
             help_text=_(
-                "Consolidate all efforts per task to a single effort before rounding"
+                "Consolidate all efforts per task to a single effort before "
+                "rounding"
             ),
             *args,
             **kwargs
@@ -3981,23 +4006,22 @@ class ConsolidateEffortsPerTask(
 
     def append_to_toolbar(self, toolbar):
         """Add a checkbox control to the toolbar."""
-        # pylint: disable=W0201
-        self.checkboxCtrl = wx.CheckBox(toolbar, label=self.menu_text)
-        self.checkboxCtrl.Bind(wx.EVT_CHECKBOX, self.onCheck)
-        toolbar.AddControl(self.checkboxCtrl)
+        self.checkbox_ctrl = wx.CheckBox(toolbar, label=self.menu_text)
+        self.checkbox_ctrl.Bind(wx.EVT_CHECKBOX, self.on_check)
+        toolbar.AddControl(self.checkbox_ctrl)
 
     def unbind(self, window, item_id):
-        if self.checkboxCtrl is not None:
-            self.checkboxCtrl.Unbind(wx.EVT_CHECKBOX)
-            self.checkboxCtrl = None
+        if self.checkbox_ctrl is not None:
+            self.checkbox_ctrl.Unbind(wx.EVT_CHECKBOX)
+            self.checkbox_ctrl = None
         super().unbind(window, item_id)
 
     def is_setting_checked(self):
         return settings.section(
-            self.viewer.settingsSection()
+            self.viewer.settings_section()
         ).consolidateeffortspertask
 
-    def onCheck(self, event):
+    def on_check(self, event):
         self.set_setting(event.IsChecked())
 
     def do_command(self, event):
@@ -4005,13 +4029,13 @@ class ConsolidateEffortsPerTask(
 
     def set_setting(self, consolidate):
         settings.section(
-            self.viewer.settingsSection()
+            self.viewer.settings_section()
         ).consolidateeffortspertask = consolidate
 
-    def setValue(self, value):
-        if self.checkboxCtrl is not None:
-            self.checkboxCtrl.SetValue(value)
+    def set_value(self, value):
+        if self.checkbox_ctrl is not None:
+            self.checkbox_ctrl.SetValue(value)
 
     def enable(self, enable=True):
-        if self.checkboxCtrl is not None:
-            self.checkboxCtrl.Enable(enable)
+        if self.checkbox_ctrl is not None:
+            self.checkbox_ctrl.Enable(enable)

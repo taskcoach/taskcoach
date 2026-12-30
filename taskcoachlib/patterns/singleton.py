@@ -18,23 +18,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class Singleton(type):
-    """Singleton metaclass. Use by defining the metaclass of a class Singleton,
-    e.g.: class ThereCanBeOnlyOne:
-              __metaclass__ = Singleton
+    """Singleton metaclass. Use by defining the metaclass of a class
+    Singleton,
+    e.g.: class ThereCanBeOnlyOne(metaclass=Singleton): ...
     """
 
     def __call__(cls, *args, **kwargs):
-        if not cls.hasInstance():
-            # pylint: disable=W0201
-            cls.instance = super(Singleton, cls).__call__(*args, **kwargs)
+        if not cls.has_instance():
+            cls.instance = super().__call__(*args, **kwargs)
         return cls.instance
 
-    def deleteInstance(cls):
-        """Delete the (only) instance. This method is mainly for unittests so
-        they can start with a clean slate."""
-        if cls.hasInstance():
+    def delete_instance(cls):
+        """Delete the (only) instance. This method is mainly for
+        unittests so they can start with a clean slate."""
+        if cls.has_instance():
             del cls.instance
 
-    def hasInstance(cls):
+    def has_instance(cls):
         """Has the (only) instance been created already?"""
         return "instance" in cls.__dict__

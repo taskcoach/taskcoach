@@ -6,7 +6,7 @@ When "Sort by status first" is enabled (the default), tasks organize by status r
 
 ## Current Implementation
 
-The system uses a numeric priority system where each status has a distinct sort priority, read with `TaskStatus.get_sort_priority(settings)`. These priorities are **user-configurable** via the Preferences > Statuses tab.
+The system uses a numeric priority system where each status has a distinct sort priority, read with `TaskStatus.get_sort_priority()`. These priorities are **user-configurable** via the Preferences > Statuses tab.
 
 ### Default Priorities
 
@@ -29,7 +29,7 @@ Higher priority values sort first (descending), ensuring:
 
 ### User Configuration
 
-Priorities can be changed in Preferences > Statuses using the "Sort Priority" dropdown (1-6) for each status. When a priority is changed, all other priorities are automatically adjusted using insert-before semantics to ensure no duplicates:
+Priorities can be changed in Preferences > Statuses using the "Priority" dropdown (1-6) for each status. When a priority is changed, all other priorities are automatically adjusted using insert-before semantics to ensure no duplicates:
 
 - **Moving up** (e.g., 6 to 2): all priorities in [2, 6) shift up by 1
 - **Moving down** (e.g., 1 to 4): all priorities in (1, 4] shift down by 1
@@ -41,13 +41,13 @@ Priorities are stored in the `[statussortpriority]` section of the settings file
 The sorter uses:
 
 ```python
-sort_key = [-status.get_sort_priority(settings)] + [column_sort_key]  # ascending
-sort_key = [status.get_sort_priority(settings)] + [column_sort_key]   # descending
+sort_key = [-status.get_sort_priority()] + [column_sort_key]  # ascending
+sort_key = [status.get_sort_priority()] + [column_sort_key]   # descending
 ```
 
 For ascending sort, priority is negated to maintain urgency-first ordering.
 
-The Status column sorts by the same key (`Task.statusSortFunction()`,
+The Status column sorts by the same key (`Task.status_sort_function()`,
 since 2026-10-01: until then it sorted by subject).
 
 ### Re-sorting
@@ -75,7 +75,7 @@ the same on master:
 - The sorter orders the tasks the view shows by `[status priority,
   column value]` (the status part only with "Sort by status first",
   on by default); the tree shows each level in that order
-  (`TreeSorter.rootItems()`, `children_of()`).
+  (`TreeSorter.root_items()`, `children_of()`).
 - The status is the task's own: its dates and prerequisites, its
   ancestors' prerequisites included, never its subtasks'
   (`Task.compute_status()`). An inactive parent with a subtask due
@@ -128,7 +128,7 @@ sort_key = [not completed(), not inactive()] + [column_sort_key]
 ## Core Files
 
 - `taskcoachlib/domain/task/sorter.py` - Composite key logic, subscribes to priority changes
-- `taskcoachlib/domain/task/status.py` - Status definitions, `get_sort_priority(settings)`
+- `taskcoachlib/domain/task/status.py` - Status definitions, `get_sort_priority()`
 - `taskcoachlib/domain/task/task.py` - Status computation methods
 - `taskcoachlib/config/defaults.py` - Default priorities in `statussortpriority` section
 - `taskcoachlib/gui/dialog/preferences.py` - Statuses tab with priority dropdowns

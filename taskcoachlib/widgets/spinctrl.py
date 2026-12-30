@@ -20,13 +20,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import wx
 
-# The native SpinCtrl on Windows has no TextCtrl API which means we cannot make
-# the Delete key work (see uicommand.py::Delete). Our own SpinCtrl below
-# doesn't have this disadvantage.
+# The native SpinCtrl on Windows has no TextCtrl API which means we
+# cannot make the Delete key work (see uicommand.py::Delete). Our own
+# SpinCtrl below doesn't have this disadvantage.
 
 
 class SpinCtrl(wx.Panel):
-    maxRange = 2147483647  # 2^31
+    max_range = 2147483647  # 2^31
 
     def __init__(
         self,
@@ -38,45 +38,49 @@ class SpinCtrl(wx.Panel):
         style=0,
         name="wx.SpinCtrl",
         **kwargs
-    ):  # pylint: disable=W0613
+    ):
         super().__init__(parent, wx_id, pos=pos, size=size, name=name)
-        self._minValue = kwargs["min"] if "min" in kwargs else -self.maxRange
-        self._maxValue = kwargs["max"] if "max" in kwargs else self.maxRange
-        value = min(self._maxValue, max(int(value), self._minValue))
-        self._textCtrl = wx.TextCtrl(self, value=str(value))
-        self._spinButton = wx.SpinButton(self)
-        self._spinButton.SetRange(self._minValue, self._maxValue)
-        self._spinButton.SetValue(value)
+        self._min_value = kwargs["min"] if "min" in kwargs else -self.max_range
+        self._max_value = kwargs["max"] if "max" in kwargs else self.max_range
+        value = min(self._max_value, max(int(value), self._min_value))
+        self._text_ctrl = wx.TextCtrl(self, value=str(value))
+        self._spin_button = wx.SpinButton(self)
+        self._spin_button.SetRange(self._min_value, self._max_value)
+        self._spin_button.SetValue(value)
 
         sizer = wx.BoxSizer(wx.HORIZONTAL)
-        sizer.AddMany([self._textCtrl, self._spinButton])
+        sizer.AddMany([self._text_ctrl, self._spin_button])
         self.SetSizerAndFit(sizer)
-        self._textCtrl.Bind(wx.EVT_TEXT, self.onText)
-        self._textCtrl.Bind(wx.EVT_KEY_DOWN, self.onKey)
-        self._textCtrl.Bind(wx.EVT_SET_FOCUS, self.onSetFocus)
-        self._textCtrl.Bind(wx.EVT_KILL_FOCUS, self.onKillFocus)
-        self._spinButton.Bind(wx.EVT_SPIN, self.onSpin)
+        self._text_ctrl.Bind(wx.EVT_TEXT, self.on_text)
+        self._text_ctrl.Bind(wx.EVT_KEY_DOWN, self.on_key)
+        self._text_ctrl.Bind(wx.EVT_SET_FOCUS, self.on_set_focus)
+        self._text_ctrl.Bind(wx.EVT_KILL_FOCUS, self.on_kill_focus)
+        self._spin_button.Bind(wx.EVT_SPIN, self.on_spin)
 
-    def onText(self, event):
-        """Handle text changes. Allow empty field during editing - validation
-        happens on focus loss. Only fire events when value actually changes."""
+    def on_text(self, event):
+        """Handle text changes. Allow empty field during editing -
+        validation happens on focus loss. Only fire events when value
+        actually changes."""
         event.Skip()
         text = event.GetString().strip()
         if not text:
-            # Allow empty field during editing - will be fixed on focus loss
+            # Allow empty field during editing - will be fixed on focus
+            # loss
             return
         try:
             new_value = int(text)
             # Clamp to valid range
-            new_value = min(self._maxValue, max(new_value, self._minValue))
-            if new_value != self._spinButton.GetValue():
-                self._spinButton.SetValue(new_value)
-                # Don't post event on every keystroke - only on focus loss
+            new_value = min(self._max_value, max(new_value, self._min_value))
+            if new_value != self._spin_button.GetValue():
+                self._spin_button.SetValue(new_value)
+                # Don't post event on every keystroke - only on focus
+                # loss
         except (ValueError, OverflowError):
-            # Allow partial/invalid input during editing - will be fixed on focus loss
+            # Allow partial/invalid input during editing - will be fixed
+            # on focus loss
             pass
 
-    def onKey(self, event):
+    def on_key(self, event):
         delta_by_key_code = {
             wx.WXK_UP: 1,
             wx.WXK_NUMPAD_UP: 1,
@@ -94,65 +98,67 @@ class SpinCtrl(wx.Panel):
         )
         if delta:
             self.SetValue(self.GetValue() + delta)
-            self.__postEvent()
+            self.__post_event()
         else:
             event.Skip()
 
-    def onSetFocus(self, event):
-        self._textCtrl.SelectAll()
+    def on_set_focus(self, event):
+        self._text_ctrl.SelectAll()
         event.Skip()
 
-    def onKillFocus(self, event):
+    def on_kill_focus(self, event):
         """Handle focus loss - validate and fix the value, then notify.
         The selection goes with the focus (gui/focus.py)."""
         event.Skip()
-        text = self._textCtrl.GetValue().strip()
+        text = self._text_ctrl.GetValue().strip()
         if not text:
             # Empty field - use closest valid value to 0
-            if self._minValue <= 0 <= self._maxValue:
+            if self._min_value <= 0 <= self._max_value:
                 new_value = 0
-            elif self._minValue > 0:
-                new_value = self._minValue
-            else:  # self._maxValue < 0
-                new_value = self._maxValue
+            elif self._min_value > 0:
+                new_value = self._min_value
+            else:  # self._max_value < 0
+                new_value = self._max_value
         else:
             try:
                 new_value = int(text)
                 # Clamp to valid range
-                new_value = min(self._maxValue, max(new_value, self._minValue))
+                new_value = min(
+                    self._max_value, max(new_value, self._min_value)
+                )
             except (ValueError, OverflowError):
                 # Invalid input - revert to current valid value
-                new_value = self._spinButton.GetValue()
+                new_value = self._spin_button.GetValue()
 
         # Update both controls to show the validated value
-        if new_value != self._spinButton.GetValue():
-            self._spinButton.SetValue(new_value)
-        self._textCtrl.SetValue(str(new_value))
+        if new_value != self._spin_button.GetValue():
+            self._spin_button.SetValue(new_value)
+        self._text_ctrl.SetValue(str(new_value))
         # Post event to notify listeners of the final value
-        self.__postEvent()
+        self.__post_event()
 
-    def onSpin(self, event):  # pylint: disable=W0613
-        self._textCtrl.SetValue(str(self._spinButton.GetValue()))
-        self.__postEvent()
+    def on_spin(self, event):
+        self._text_ctrl.SetValue(str(self._spin_button.GetValue()))
+        self.__post_event()
 
     def GetValue(self):
-        return self._spinButton.GetValue()
+        return self._spin_button.GetValue()
 
     def SetValue(self, value):
-        self._spinButton.SetValue(value)
-        # Get the value from the spinButton because it is guaranteed to be
-        # within the min/max range.
-        self._textCtrl.SetValue(str(self.GetValue()))
+        self._spin_button.SetValue(value)
+        # Get the value from the spinButton because it is guaranteed to
+        # be within the min/max range.
+        self._text_ctrl.SetValue(str(self.GetValue()))
 
     Value = property(GetValue, SetValue)
 
     def GetMax(self):
-        return self._spinButton.GetMax()
+        return self._spin_button.GetMax()
 
     def GetMin(self):
-        return self._spinButton.GetMin()
+        return self._spin_button.GetMin()
 
-    def __postEvent(self):
+    def __post_event(self):
         wx.PostEvent(
             self, wx.SpinEvent(wx.wxEVT_COMMAND_SPINCTRL_UPDATED, self.GetId())
         )

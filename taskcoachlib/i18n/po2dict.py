@@ -1,9 +1,10 @@
 #! /usr/bin/env python
 
-"""Generate python dictionaries catalog from textual translation description.
+"""Generate python dictionaries catalog from textual translation
+description.
 
-This program converts a textual Uniforum-style message catalog (.po file) into
-a python dictionary
+This program converts a textual Uniforum-style message catalog (.po
+file) into a python dictionary
 
 Based on msgfmt.py by Martin v. Löwis <loewis@informatik.hu-berlin.de>
 
@@ -15,8 +16,6 @@ import re
 MESSAGES = {}
 STRINGS = set()
 
-# pylint: disable=W0602,W0603
-
 
 def add(id_, string, fuzzy):
     "Add a non-fuzzy translation to the dictionary."
@@ -26,7 +25,8 @@ def add(id_, string, fuzzy):
 
 
 def parse(filename):
-    """Parse a .po file and return (dict, encoding) directly without writing a file."""
+    """Parse a .po file and return (dict, encoding) directly without
+    writing a file."""
     id = 1
     str = 2
     global MESSAGES
@@ -44,32 +44,32 @@ def parse(filename):
     fuzzy = 0
     msgid = msgstr = ""
 
-    for l in lines:
-        if l and l[0] == "#" and section == str:
+    for line in lines:
+        if line and line[0] == "#" and section == str:
             add(msgid, msgstr, fuzzy)
             section = None
             fuzzy = 0
-        if l[:2] == "#," and "fuzzy" in l:
+        if line[:2] == "#," and "fuzzy" in line:
             fuzzy = 1
-        if l and l[0] == "#":
+        if line and line[0] == "#":
             continue
-        if l.startswith("msgid"):
+        if line.startswith("msgid"):
             if section == str:
                 add(msgid, msgstr, fuzzy)
             section = id
-            l = l[5:]
+            line = line[5:]
             msgid = msgstr = ""
-        elif l.startswith("msgstr"):
+        elif line.startswith("msgstr"):
             section = str
-            l = l[6:]
-        l = l.strip()
-        if not l:
+            line = line[6:]
+        line = line.strip()
+        if not line:
             continue
-        l = ast.literal_eval(l)
+        line = ast.literal_eval(line)
         if section == id:
-            msgid += l
+            msgid += line
         elif section == str:
-            msgstr += l
+            msgstr += line
 
     if section == str:
         add(msgid, msgstr, fuzzy)

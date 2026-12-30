@@ -56,10 +56,10 @@ def new_task(rng, now, subject, minutes):
     reminder = spread(rng, now, reminders) if rng.random() < 0.2 else None
     return task.Task(
         subject=subject,
-        plannedStartDateTime=planned_start or date.DateTime(),
-        dueDateTime=due or date.DateTime(),
-        actualStartDateTime=actual_start or date.DateTime(),
-        completionDateTime=completion or date.DateTime(),
+        planned_start_date_time=planned_start or date.DateTime(),
+        due_date_time=due or date.DateTime(),
+        actual_start_date_time=actual_start or date.DateTime(),
+        completion_date_time=completion or date.DateTime(),
         reminder=reminder,
         priority=rng.randint(0, 5),
     )
@@ -79,16 +79,16 @@ def generate(count, filename, minutes=None):
         parent = new_task(rng, now, "Task %d" % number, minutes)
         for child in range(1, min(SUBTASKS + 1, count - number)):
             subject = "Task %d" % (number + child)
-            parent.addChild(new_task(rng, now, subject, minutes))
+            parent.add_child(new_task(rng, now, subject, minutes))
         parents.append(parent)
     task_file.tasks().extend(parents)
     for item in task_file.tasks():
         for chosen in rng.sample(categories, rng.randint(0, 2)):
-            item.addCategory(chosen)
+            item.add_category(chosen)
     task_file.notes().extend(
         note.Note(subject="Note %d" % i) for i in range(NOTES)
     )
-    task_file.setFilename(filename)
+    task_file.set_filename(filename)
     task_file.save()
     count = len(task_file.tasks())
     task_file.close()

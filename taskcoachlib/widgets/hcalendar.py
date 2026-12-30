@@ -27,7 +27,8 @@ from taskcoachlib.gui.icons.icon_library import icon_catalog, LIST_ICON_SIZE
 from taskcoachlib.widgets import draganddrop
 from taskcoachlib import command, render
 from . import tooltip
-import wx, datetime
+import wx
+import datetime
 
 
 class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
@@ -53,26 +54,26 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
         self.__on_drop_url_callback = kwargs.pop("on_drop_url", None)
         self.__on_drop_files_callback = kwargs.pop("on_drop_files", None)
         self.__on_drop_mail_callback = kwargs.pop("on_drop_mail", None)
-        self.__taskList = tasks
-        self.__onSelect = on_select
-        self.__onEdit = on_edit
-        self.__onCreate = on_create
-        self.__popupMenu = popup_menu
-        self.__calFormat = self.CAL_WEEKLY
-        self.__hdrFormat = self.HDR_DATE
-        self.__drawNow = True
+        self.__task_list = tasks
+        self.__on_select = on_select
+        self.__on_edit = on_edit
+        self.__on_create = on_create
+        self.__popup_menu = popup_menu
+        self.__cal_format = self.CAL_WEEKLY
+        self.__hdr_format = self.HDR_DATE
+        self.__draw_now = True
         self.__adapter = parent
-        self.getItemTooltipData = parent.getItemTooltipData
+        self.get_item_tooltip_data = parent.get_item_tooltip_data
         super().__init__(parent, **kwargs)
-        self.SetCalendarFormat(
-            self.__calFormat
-        )  # This calls _invalidate() so no need to call SetHeaderFormat
+        self.set_calendar_format(
+            self.__cal_format
+        )  # This calls _invalidate() so no need to call set_header_format
 
         self.__tip = tooltip.SimpleToolTip(self)
-        self.__dropTarget = draganddrop.DropTarget(
+        self.__drop_target = draganddrop.DropTarget(
             self.on_drop_url, self.on_drop_files, self.on_drop_mail
         )
-        self.SetDropTarget(self.__dropTarget)
+        self.SetDropTarget(self.__drop_target)
 
         self.Bind(EVT_EVENT_SELECTION_CHANGED, self._on_selection_changed)
         self.Bind(EVT_EVENT_DATES_CHANGED, self._on_dates_changed)
@@ -80,7 +81,7 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
         self.Bind(wx.EVT_RIGHT_UP, self._on_right_up)
 
     def _on_selection_changed(self, event):
-        self.__onSelect()
+        self.__on_select()
 
     def _on_dates_changed(self, event):
         if event.start is None or event.end is None:
@@ -91,30 +92,30 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
 
         # One end, or both at once: each follows the task's duration
         # mode (docs/DURATION_CALCULATIONS.md, Stored Duration)
-        if task.plannedStartDateTime() != start:
-            other = {} if task.dueDateTime() == end else {"other_value": end}
+        if task.planned_start_date_time() != start:
+            other = {} if task.due_date_time() == end else {"other_value": end}
             command.EditPlannedStartDateTimeCommand(
-                items=[task], newValue=start, **other
+                items=[task], new_value=start, **other
             ).do()
-        elif task.dueDateTime() != end:
-            command.EditDueDateTimeCommand(items=[task], newValue=end).do()
+        elif task.due_date_time() != end:
+            command.EditDueDateTimeCommand(items=[task], new_value=end).do()
 
     def _on_left_dclick(self, event):
         hit = self.HitTest(event.GetX(), event.GetY())
         if hit.event is None:
-            self.__onCreate(date.DateTime.fromDateTime(hit.dateTime))
+            self.__on_create(date.DateTime.fromDateTime(hit.date_time))
         else:
-            self.__onEdit(hit.event)
+            self.__on_edit(hit.event)
 
     def _on_right_up(self, event):
-        self.PopupMenu(self.__popupMenu)
+        self.PopupMenu(self.__popup_menu)
 
     def on_before_show_tooltip(self, x, y):
         hit = self.HitTest(x, y)
         if hit is None or hit.event is None:
             return None
 
-        tooltip_data = self.getItemTooltipData(hit.event)
+        tooltip_data = self.get_item_tooltip_data(hit.event)
         do_show = any(data[1] for data in tooltip_data)
         if do_show:
             self.__tip.set_data(tooltip_data)
@@ -128,7 +129,7 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
     def GetItemCount(self):
         return len(self._coords)
 
-    def RefreshAllItems(self, count):
+    def refresh_all_items(self, count):
         self._invalidate()
         self.Refresh()
 
@@ -154,140 +155,140 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
 
     def select_all(self):
         items = list()
-        for task in self.__taskList:
+        for task in self.__task_list:
             items.append(task)
             items.extend(task.children(recursive=True))
         self.select(items)
 
     # Configuration
 
-    def SetCalendarFormat(self, fmt):
-        self.__calFormat = fmt
-        if self.__calFormat == self.CAL_WORKWEEKLY:
+    def set_calendar_format(self, fmt):
+        self.__cal_format = fmt
+        if self.__cal_format == self.CAL_WORKWEEKLY:
             self._start = date.Now().startOfWorkWeek()
             self._end = date.Now().endOfWorkWeek()
-        elif self.__calFormat == self.CAL_WEEKLY:
+        elif self.__cal_format == self.CAL_WEEKLY:
             self._start = date.Now().startOfWeek()
             self._end = date.Now().endOfWeek()
-        elif self.__calFormat == self.CAL_MONTHLY:
+        elif self.__cal_format == self.CAL_MONTHLY:
             self._start = date.Now().startOfMonth()
             self._end = date.Now().endOfMonth()
         self._invalidate()
         self.Refresh()
 
-    def CalendarFormat(self):
-        return self.__calFormat
+    def calendar_format(self):
+        return self.__cal_format
 
-    def SetHeaderFormat(self, fmt):
-        self.__hdrFormat = fmt
+    def set_header_format(self, fmt):
+        self.__hdr_format = fmt
         self._invalidate()
         self.Refresh()
 
-    def SetDrawNow(self, draw_now):
-        self.__drawNow = draw_now
+    def set_draw_now(self, draw_now):
+        self.__draw_now = draw_now
         self.Refresh()
 
     def refresh_now_line(self):
         """Redraw the "now" line, if shown (called every minute)."""
-        if self.__drawNow:
+        if self.__draw_now:
             self.Refresh()
 
-    def SetTodayColor(self, xxx_todo_changeme):
-        r, g, b = xxx_todo_changeme
-        super().SetTodayColor(wx.Colour(r, g, b))
+    def set_today_color(self, color):
+        r, g, b = color
+        super().set_today_color(wx.Colour(r, g, b))
 
-    def TodayColor(self):
-        color = super().TodayColor()
+    def today_color(self):
+        color = super().today_color()
         return color.Red(), color.Green(), color.Blue()
 
     # Navigation
 
-    def Next(self):
-        start, end = self.ViewSpan()
-        if self.__calFormat in [self.CAL_WEEKLY, self.CAL_WORKWEEKLY]:
+    def next(self):
+        start, end = self.view_span()
+        if self.__cal_format in [self.CAL_WEEKLY, self.CAL_WORKWEEKLY]:
             ts = datetime.timedelta(days=7)
             start += ts
             end += ts
-        elif self.__calFormat == self.CAL_MONTHLY:
+        elif self.__cal_format == self.CAL_MONTHLY:
             start = date.DateTime.fromDateTime(
                 start.endOfMonth()
             ).startOfDay() + date.TimeDelta(days=1)
             end = start.endOfMonth()
-        self.SetViewSpan(start, end)
+        self.set_view_span(start, end)
 
-    def Prev(self):
-        start, end = self.ViewSpan()
-        if self.__calFormat in [self.CAL_WEEKLY, self.CAL_WORKWEEKLY]:
+    def prev(self):
+        start, end = self.view_span()
+        if self.__cal_format in [self.CAL_WEEKLY, self.CAL_WORKWEEKLY]:
             ts = datetime.timedelta(days=7)
             start -= ts
             end -= ts
-        elif self.__calFormat == self.CAL_MONTHLY:
+        elif self.__cal_format == self.CAL_MONTHLY:
             start = (
                 date.DateTime.fromDateTime(start) - date.TimeDelta(days=1)
             ).startOfMonth()
             end = start.endOfMonth()
-        self.SetViewSpan(start, end)
+        self.set_view_span(start, end)
 
-    def Today(self):
+    def today(self):
         now = date.Now()
-        if self.__calFormat == self.CAL_WEEKLY:
+        if self.__cal_format == self.CAL_WEEKLY:
             start = now.startOfWeek()
             end = now.endOfWeek()
-        elif self.__calFormat == self.CAL_WORKWEEKLY:
+        elif self.__cal_format == self.CAL_WORKWEEKLY:
             start = now.startOfWorkWeek()
             end = now.endOfWorkWeek()
         else:
             start = now.startOfMonth()
             end = now.endOfMonth()
-        self.SetViewSpan(start, end)
+        self.set_view_span(start, end)
 
     # Overriden
 
-    def FormatDateTime(self, dateTime):
-        dateTime = date.DateTime.fromDateTime(dateTime)
+    def format_date_time(self, date_time):
+        date_time = date.DateTime.fromDateTime(date_time)
         components = []
-        if self.__hdrFormat & self.HDR_WEEKNUMBER:
-            components.append(render.weekNumber(dateTime))
-        if self.__hdrFormat & self.HDR_DATE:
-            components.append(render.date(dateTime, human_readable=True))
+        if self.__hdr_format & self.HDR_WEEKNUMBER:
+            components.append(render.week_number(date_time))
+        if self.__hdr_format & self.HDR_DATE:
+            components.append(render.date(date_time, human_readable=True))
         return " - ".join(components)
 
     def _draw_now(self, gc, h):
-        if self.__drawNow:
+        if self.__draw_now:
             super()._draw_now(gc, h)
 
-    def GetRootEvents(self):
+    def get_root_events(self):
         return self.__adapter.get_root_items()
 
     def child_events(self, task):
         return self.__adapter.children(task)
 
-    def GetStart(self, task):
-        dt = task.plannedStartDateTime()
+    def get_start(self, task):
+        dt = task.planned_start_date_time()
         return None if dt == date.DateTime() else dt
 
-    def GetEnd(self, task):
-        dt = task.dueDateTime()
+    def get_end(self, task):
+        dt = task.due_date_time()
         return None if dt == date.DateTime() else dt
 
-    def GetText(self, task):
-        return self.__adapter.getItemText(task)
+    def get_text(self, task):
+        return self.__adapter.get_item_text(task)
 
-    def GetBackgroundColor(self, task):
+    def get_background_color(self, task):
         color = task.shown_bg_color()
         return wx.Colour(*color) if color else wx.WHITE
 
-    def GetForegroundColor(self, task):
+    def get_foreground_color(self, task):
         color = task.shown_fg_color()
         return wx.Colour(*color) if color else wx.BLACK
 
-    def GetProgress(self, task):
-        p = task.percentageComplete(recursive=True)
+    def get_progress(self, task):
+        p = task.percentage_complete(recursive=True)
         if p:
             return p / 100
         return None
 
-    def GetIcons(self, task):
+    def get_icons(self, task):
         # Empty until the master loop's first pass styles the task
         icon_id = task.shown_icon_id()
         icon_ids = [icon_id] if icon_id else []
@@ -300,19 +301,19 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
             for icon_id in icon_ids
         ]
 
-    def GetFont(self, task):
+    def get_font(self, task):
         return task.shown_font() or wx.NORMAL_FONT
 
     def on_drop_url(self, x, y, url):
-        self.__Drop(x, y, url, self.__on_drop_url_callback)
+        self.__drop(x, y, url, self.__on_drop_url_callback)
 
     def on_drop_files(self, x, y, filenames):
-        self.__Drop(x, y, filenames, self.__on_drop_files_callback)
+        self.__drop(x, y, filenames, self.__on_drop_files_callback)
 
     def on_drop_mail(self, x, y, mails):
-        self.__Drop(x, y, mails, self.__on_drop_mail_callback)
+        self.__drop(x, y, mails, self.__on_drop_mail_callback)
 
-    def __Drop(self, x, y, objects, callback):
+    def __drop(self, x, y, objects, callback):
         if callback is not None:
             hit = self.HitTest(x, y)
             if hit.event is not None:
@@ -321,13 +322,13 @@ class HierarchicalCalendar(tooltip.ToolTipMixin, CalendarCanvas):
                 callback(
                     None,
                     objects,
-                    plannedStartDateTime=date.DateTime.fromDateTime(
-                        hit.dateTime
+                    planned_start_date_time=date.DateTime.fromDateTime(
+                        hit.date_time
                     ).startOfDay(),
-                    dueDateTime=date.DateTime.fromDateTime(
-                        hit.dateTime
+                    due_date_time=date.DateTime.fromDateTime(
+                        hit.date_time
                     ).endOfDay(),
                 )
 
-    def GetPrintout(self, settings):
+    def get_printout(self, settings):
         return CalendarPrintout(self, settings, _("Tasks"))

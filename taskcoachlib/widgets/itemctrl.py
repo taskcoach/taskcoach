@@ -20,24 +20,26 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 # and TreeListCtrl.
 
 
-import wx, inspect
+import wx
+import inspect
 from . import draganddrop, autowidth, tooltip
 from wx.lib.agw import hypertreelist
 from taskcoachlib import patterns
+from taskcoachlib.tools import names
 
 
-class _CtrlWithItemsMixin(object):
+class _CtrlWithItemsMixin:
     """Base class for controls with items, such as ListCtrl, TreeCtrl,
     TreeListCtrl, etc."""
 
-    def _itemIsOk(self, item):
+    def _item_is_ok(self, item):
         try:
             return item.IsOk()  # for Tree(List)Ctrl
         except AttributeError:
             return item != wx.NOT_FOUND  # for ListCtrl
 
-    def _objectBelongingTo(self, item):
-        if not self._itemIsOk(item):
+    def _object_belonging_to(self, item):
+        if not self._item_is_ok(item):
             return None
         try:
             return self.GetItemPyData(item)  # TreeListCtrl
@@ -61,9 +63,9 @@ class _CtrlWithPopupMenuMixin(_CtrlWithItemsMixin):
     """Base class for controls with popupmenu's."""
 
     @staticmethod
-    def _attachPopupMenu(eventSource, event_types, eventHandler):
+    def _attach_popup_menu(event_source, event_types, event_handler):
         for event_type in event_types:
-            eventSource.Bind(event_type, eventHandler)
+            event_source.Bind(event_type, event_handler)
 
 
 class _CtrlWithItemPopupMenuMixin(_CtrlWithPopupMenuMixin):
@@ -71,52 +73,55 @@ class _CtrlWithItemPopupMenuMixin(_CtrlWithPopupMenuMixin):
 
     def _popup_item_menu(self):
         # Items shown only in some states (Edit in place) first
-        self._itemPopupMenu.show_visible_items()
+        self._item_popup_menu.show_visible_items()
         # PopupMenu() asks the items' states first (EVT_UPDATE_UI)
-        self.PopupMenu(self._itemPopupMenu)
+        self.PopupMenu(self._item_popup_menu)
 
     def __init__(self, *args, **kwargs):
-        self._itemPopupMenu = kwargs.pop("itemPopupMenu")
+        self._item_popup_menu = kwargs.pop("item_popup_menu")
         super().__init__(*args, **kwargs)
-        if self._itemPopupMenu is not None:
+        if self._item_popup_menu is not None:
             # Determine if this is a ListCtrl or tree control
             # ListCtrl has GetItemRect but not GetRootItem
             is_list_ctrl = hasattr(self, "GetItemRect") and not hasattr(
                 self, "GetRootItem"
             )
             if is_list_ctrl:
-                # For ListCtrl: use EVT_LIST_ITEM_RIGHT_CLICK for item clicks
-                # (provides GetIndex() directly) and EVT_CONTEXT_MENU for empty space
-                self._attachPopupMenu(
+                # For ListCtrl: use EVT_LIST_ITEM_RIGHT_CLICK for item
+                # clicks (provides GetIndex() directly) and
+                # EVT_CONTEXT_MENU for empty space
+                self._attach_popup_menu(
                     self,
                     (wx.EVT_LIST_ITEM_RIGHT_CLICK,),
                     self.on_list_item_right_click,
                 )
-                self._attachPopupMenu(
+                self._attach_popup_menu(
                     self,
                     (wx.EVT_CONTEXT_MENU,),
                     self.on_list_context_menu,
                 )
             else:
-                # For tree controls: use EVT_TREE_ITEM_RIGHT_CLICK and EVT_CONTEXT_MENU
-                self._attachPopupMenu(
+                # For tree controls: use EVT_TREE_ITEM_RIGHT_CLICK and
+                # EVT_CONTEXT_MENU
+                self._attach_popup_menu(
                     self,
                     (wx.EVT_TREE_ITEM_RIGHT_CLICK, wx.EVT_CONTEXT_MENU),
                     self.on_item_popup_menu,
                 )
-                # Also bind to MainWindow to catch right-clicks on empty space
+                # Also bind to MainWindow to catch right-clicks on empty
+                # space
                 self.GetMainWindow().Bind(
-                    wx.EVT_RIGHT_DOWN, self._onMainWindowRightDown
+                    wx.EVT_RIGHT_DOWN, self._on_main_window_right_down
                 )
 
-    def _onMainWindowRightDown(self, event):
+    def _on_main_window_right_down(self, event):
         """Handle right-click on MainWindow for tree controls.
 
-        This catches clicks on empty space that EVT_TREE_ITEM_RIGHT_CLICK misses.
-        """
+        This catches clicks on empty space that
+        EVT_TREE_ITEM_RIGHT_CLICK misses."""
         point = event.GetPosition()
         item = self.HitTest(point)[0]
-        if not self._itemIsOk(item):
+        if not self._item_is_ok(item):
             # Clicked on empty space - clear selection and show popup
             self.clear_selection()
             self._popup_item_menu()
@@ -125,14 +130,16 @@ class _CtrlWithItemPopupMenuMixin(_CtrlWithPopupMenuMixin):
             event.Skip()
 
     def on_item_popup_menu(self, event):
-        """Handle popup menu for tree controls (EVT_TREE_ITEM_RIGHT_CLICK, EVT_CONTEXT_MENU)."""
+        """Handle popup menu for tree controls
+        (EVT_TREE_ITEM_RIGHT_CLICK, EVT_CONTEXT_MENU)."""
         # Make sure the window this control is in has focus:
         try:
             window = event.GetEventObject().MainWindow
         except AttributeError:
             window = event.GetEventObject()
         window.SetFocus()
-        # Get click position - GetPoint() for tree item events, GetPosition() for context menu
+        # Get click position - GetPoint() for tree item events,
+        # GetPosition() for context menu
         point = None
         if hasattr(event, "GetPoint"):
             point = event.GetPoint()
@@ -143,11 +150,12 @@ class _CtrlWithItemPopupMenuMixin(_CtrlWithPopupMenuMixin):
                 # control's own coordinates count the column header
                 point = self.GetMainWindow().ScreenToClient(pos)
         if point is not None:
-            # Make sure the item under the mouse is selected because that
-            # is what users expect and what is most user-friendly. Not all
-            # widgets do this by default, e.g. the TreeListCtrl does not.
+            # Make sure the item under the mouse is selected because
+            # that is what users expect and what is most user-friendly.
+            # Not all widgets do this by default, e.g. the TreeListCtrl
+            # does not.
             item = self.HitTest(point)[0]
-            if not self._itemIsOk(item):
+            if not self._item_is_ok(item):
                 # Clicked on empty space - clear selection so menu items
                 # properly reflect no selection
                 self.clear_selection()
@@ -177,17 +185,18 @@ class _CtrlWithItemPopupMenuMixin(_CtrlWithPopupMenuMixin):
     def on_list_context_menu(self, event):
         """Handle EVT_CONTEXT_MENU for ListCtrl controls.
 
-        This handles right-clicks on empty space (EVT_LIST_ITEM_RIGHT_CLICK
-        only fires for item clicks). Also handles keyboard context menu key.
-        """
+        This handles right-clicks on empty space
+        (EVT_LIST_ITEM_RIGHT_CLICK only fires for item clicks). Also
+        handles keyboard context menu key."""
         self.SetFocus()
         pos = event.GetPosition()
         if pos != wx.DefaultPosition:
             # Mouse-triggered context menu - check if on empty space
             client_point = self.ScreenToClient(pos)
             item = self.HitTest(client_point)[0]
-            if self._itemIsOk(item):
-                # Click was on an item - EVT_LIST_ITEM_RIGHT_CLICK already handled it
+            if self._item_is_ok(item):
+                # Click was on an item - EVT_LIST_ITEM_RIGHT_CLICK
+                # already handled it
                 return
             # Click on empty space - clear selection
             self.clear_selection()
@@ -195,47 +204,48 @@ class _CtrlWithItemPopupMenuMixin(_CtrlWithPopupMenuMixin):
 
 
 class _CtrlWithColumnPopupMenuMixin(_CtrlWithPopupMenuMixin):
-    """This class enables a right-click popup menu on column headers. The
-    popup menu should expect a public property columnIndex to be set so
-    that the control can tell the menu which column the user clicked to
-    popup the menu."""
+    """This class enables a right-click popup menu on column headers.
+    The popup menu should expect a public property column_index to be
+    set so that the control can tell the menu which column the user
+    clicked to popup the menu."""
 
     def __init__(self, *args, **kwargs):
-        self.__popupMenu = kwargs.pop("columnPopupMenu")
+        self.__popup_menu = kwargs.pop("column_popup_menu")
         super().__init__(*args, **kwargs)
-        if self.__popupMenu is not None:
-            self._attachPopupMenu(
+        if self.__popup_menu is not None:
+            self._attach_popup_menu(
                 self, [wx.EVT_LIST_COL_RIGHT_CLICK], self.on_column_popup_menu
             )
 
     def on_column_popup_menu(self, event):
-        # We store the columnIndex in the menu, because it's near to
-        # impossible for commands in the menu to determine on what column the
-        # menu was popped up.
+        # We store the column_index in the menu, because it's near to
+        # impossible for commands in the menu to determine on what
+        # column the menu was popped up.
         column_index = event.GetColumn()
-        self.__popupMenu.columnIndex = column_index
-        # Because right-clicking on column headers does not automatically give
-        # focus to the control, we force the focus:
+        self.__popup_menu.column_index = column_index
+        # Because right-clicking on column headers does not
+        # automatically give focus to the control, we force the focus:
         try:
             window = event.GetEventObject().GetMainWindow()
         except AttributeError:
             window = event.GetEventObject()
         window.SetFocus()
         # A menu built from the viewer's current state refills first
-        if hasattr(self.__popupMenu, "updateMenu"):
-            self.__popupMenu.updateMenu()
-        self.PopupMenu(self.__popupMenu)
+        if hasattr(self.__popup_menu, "update_menu"):
+            self.__popup_menu.update_menu()
+        self.PopupMenu(self.__popup_menu)
         event.Skip(False)
 
 
 class _CtrlWithDropTargetMixin(_CtrlWithItemsMixin):
-    """Control that accepts files, e-mails or URLs being dropped onto items."""
+    """Control that accepts files, e-mails or URLs being dropped onto
+    items."""
 
     def __init__(self, *args, **kwargs):
         self.__on_drop_url_callback = kwargs.pop("on_drop_url", None)
         self.__on_drop_files_callback = kwargs.pop("on_drop_files", None)
         self.__on_drop_mail_callback = kwargs.pop("on_drop_mail", None)
-        self.__dropHighlightItem = None  # Track highlighted item during drag
+        self.__drop_highlight_item = None  # Track highlighted item during drag
         super().__init__(*args, **kwargs)
         if (
             self.__on_drop_url_callback
@@ -253,56 +263,59 @@ class _CtrlWithDropTargetMixin(_CtrlWithItemsMixin):
 
     def on_drop_end(self):
         """Also after a drop that adds nothing (a mail not readable)."""
-        self._clearDropHighlight()
+        self._clear_drop_highlight()
         draganddrop.hover_expander(self).stop()
 
     def on_drop_url(self, x, y, url):
-        self._clearDropHighlight()  # Clear highlight on drop
+        self._clear_drop_highlight()  # Clear highlight on drop
         draganddrop.hover_expander(self).stop()
         item = self.HitTest((x, y))[0]
         if self.__on_drop_url_callback:
-            self.__on_drop_url_callback(self._objectBelongingTo(item), url)
+            self.__on_drop_url_callback(self._object_belonging_to(item), url)
 
     def on_drop_files(self, x, y, filenames):
-        self._clearDropHighlight()  # Clear highlight on drop
+        self._clear_drop_highlight()  # Clear highlight on drop
         draganddrop.hover_expander(self).stop()
         item = self.HitTest((x, y))[0]
         if self.__on_drop_files_callback:
             self.__on_drop_files_callback(
-                self._objectBelongingTo(item), filenames
+                self._object_belonging_to(item), filenames
             )
 
     def on_drop_mail(self, x, y, mails):
-        self._clearDropHighlight()  # Clear highlight on drop
+        self._clear_drop_highlight()  # Clear highlight on drop
         draganddrop.hover_expander(self).stop()
         item = self.HitTest((x, y))[0]
         if self.__on_drop_mail_callback:
-            self.__on_drop_mail_callback(self._objectBelongingTo(item), mails)
+            self.__on_drop_mail_callback(
+                self._object_belonging_to(item), mails
+            )
 
     def on_drag_over(self, x, y, default_result):
         item, flags = self.HitTest((x, y))[:2]
-        if self._itemIsOk(item):
+        if self._item_is_ok(item):
             # Auto-expand collapsed items on hover (modern UX behavior)
             draganddrop.hover_expander(self).hover(item, flags)
             # Highlight the row being hovered over
-            self._setDropHighlight(item)
+            self._set_drop_highlight(item)
         else:
-            self._clearDropHighlight()
+            self._clear_drop_highlight()
             draganddrop.hover_expander(self).stop()
         return default_result
 
-    def _setDropHighlight(self, item):
+    def _set_drop_highlight(self, item):
         """Set visual highlight on item during drag-over."""
-        if item != self.__dropHighlightItem:
-            self.__dropHighlightItem = item
-            # Use SetDragItem which is used by internal DnD for highlighting
+        if item != self.__drop_highlight_item:
+            self.__drop_highlight_item = item
+            # Use SetDragItem which is used by internal DnD for
+            # highlighting
             if hasattr(self, "SetDragItem"):
                 self.SetDragItem(item)
 
-    def _clearDropHighlight(self):
+    def _clear_drop_highlight(self):
         """Clear any existing drop highlight."""
-        if self.__dropHighlightItem is not None:
-            self.__dropHighlightItem = None
+        if self.__drop_highlight_item is not None:
+            self.__drop_highlight_item = None
             if hasattr(self, "SetDragItem"):
                 try:
                     self.SetDragItem(None)
@@ -325,9 +338,9 @@ class CtrlWithToolTipMixin(_CtrlWithItemsMixin, tooltip.ToolTipMixin):
 
     def on_before_show_tooltip(self, x, y):
         item, _, column = self.HitTest(wx.Point(x, y))
-        domain_object = self._objectBelongingTo(item)
+        domain_object = self._object_belonging_to(item)
         if domain_object:
-            tooltip_data = self.getItemTooltipData(domain_object)
+            tooltip_data = self.get_item_tooltip_data(domain_object)
             do_show = any([data[1] for data in tooltip_data])
             if do_show:
                 self.__tip.set_data(tooltip_data)
@@ -341,57 +354,55 @@ class CtrlWithItemsMixin(
     pass
 
 
-class Column(object):
+class Column:
     def __init__(self, name, column_header, *event_types, **kwargs):
         self.__name = name
-        self.__columnHeader = column_header
-        self.width = kwargs.pop(
-            "width", hypertreelist._DEFAULT_COL_WIDTH
-        )  # pylint: disable=W0212
+        self.__column_header = column_header
+        self.width = kwargs.pop("width", hypertreelist._DEFAULT_COL_WIDTH)
         # The event types to use for registering an observer that is
         # interested in changes that affect this column:
-        self.__eventTypes = event_types
-        self.__sortCallback = kwargs.pop("sortCallback", None)
-        self.__renderCallback = kwargs.pop(
-            "renderCallback", self.defaultRenderer
+        self.__event_types = event_types
+        self.__sort_callback = kwargs.pop("sort_callback", None)
+        self.__render_callback = kwargs.pop(
+            "render_callback", self.default_renderer
         )
-        self.__resizeCallback = kwargs.pop("resizeCallback", None)
+        self.__resize_callback = kwargs.pop("resize_callback", None)
         self.__alignment = kwargs.pop("alignment", wx.LIST_FORMAT_LEFT)
-        self.__hasImages = "imageIndicesCallback" in kwargs
-        self.__imageIndicesCallback = (
-            kwargs.pop("imageIndicesCallback", self.defaultImageIndices)
-            or self.defaultImageIndices
+        self.__has_images = "image_indices_callback" in kwargs
+        self.__image_indices_callback = (
+            kwargs.pop("image_indices_callback", self.default_image_indices)
+            or self.default_image_indices
         )
-        self.__multiImageIndicesCallback = kwargs.pop(
-            "multiImageIndicesCallback", None
+        self.__multi_image_indices_callback = kwargs.pop(
+            "multi_image_indices_callback", None
         )
-        # NB: because the header image is needed for sorting a fixed header
-        # image cannot be combined with a sortable column
-        self.__headerImageIndex = kwargs.pop("headerImageIndex", -1)
-        self.__editCallback = kwargs.get("editCallback", None)
-        self.__editControlClass = kwargs.get("editControl", None)
+        # NB: because the header image is needed for sorting a fixed
+        # header image cannot be combined with a sortable column
+        self.__header_image_index = kwargs.pop("header_image_index", -1)
+        self.__edit_callback = kwargs.get("edit_callback", None)
+        self.__edit_control_class = kwargs.get("edit_control", None)
         self.__parse = kwargs.get("parse", lambda value: value)
 
     def name(self):
         return self.__name
 
     def header(self):
-        return self.__columnHeader
+        return self.__column_header
 
-    def headerImageIndex(self):
-        return self.__headerImageIndex
+    def header_image_index(self):
+        return self.__header_image_index
 
-    def eventTypes(self):
-        return self.__eventTypes
+    def event_types(self):
+        return self.__event_types
 
-    def setWidth(self, width):
+    def set_width(self, width):
         self.width = width
-        if self.__resizeCallback:
-            self.__resizeCallback(self, width)
+        if self.__resize_callback:
+            self.__resize_callback(self, width)
 
     def sort(self, *args, **kwargs):
-        if self.__sortCallback:
-            self.__sortCallback(*args, **kwargs)
+        if self.__sort_callback:
+            self.__sort_callback(*args, **kwargs)
 
     @staticmethod
     def __accepted(func, kwargs):
@@ -401,42 +412,48 @@ class Column(object):
         return {name: value for name, value in kwargs.items() if name in names}
 
     def render(self, *args, **kwargs):
-        return self.__renderCallback(
-            *args, **self.__accepted(self.__renderCallback, kwargs)
+        return self.__render_callback(
+            *args, **self.__accepted(self.__render_callback, kwargs)
         )
 
-    def defaultRenderer(self, *args, **kwargs):  # pylint: disable=W0613
+    def default_renderer(self, *args, **kwargs):
         return str(args[0])
 
     def alignment(self):
         return self.__alignment
 
-    def defaultImageIndices(self, *args, **kwargs):  # pylint: disable=W0613
+    def default_image_indices(self, *args, **kwargs):
         return {wx.TreeItemIcon_Normal: -1}
 
-    def imageIndices(self, *args, **kwargs):
-        return self.__imageIndicesCallback(*args, **kwargs)
+    def image_indices(self, *args, **kwargs):
+        return self.__image_indices_callback(*args, **kwargs)
 
-    def hasImages(self):
-        return self.__hasImages or self.__multiImageIndicesCallback is not None
+    def has_images(self):
+        return (
+            self.__has_images
+            or self.__multi_image_indices_callback is not None
+        )
 
-    def hasMultiImages(self):
-        return self.__multiImageIndicesCallback is not None
+    def has_multi_images(self):
+        return self.__multi_image_indices_callback is not None
 
-    def multiImageIndices(self, *args, **kwargs):
-        if self.__multiImageIndicesCallback:
-            return self.__multiImageIndicesCallback(*args, **kwargs)
+    def multi_image_indices(self, *args, **kwargs):
+        if self.__multi_image_indices_callback:
+            return self.__multi_image_indices_callback(*args, **kwargs)
         return []
 
-    def isEditable(self):
-        return self.__editControlClass != None and self.__editCallback != None
+    def is_editable(self):
+        return (
+            self.__edit_control_class is not None
+            and self.__edit_callback is not None
+        )
 
-    def onEndEdit(self, item, newValue):
-        self.__editCallback(item, newValue)
+    def on_end_edit(self, item, new_value):
+        self.__edit_callback(item, new_value)
 
-    def editControl(self, parent, item, column_index, domain_object):
+    def edit_control(self, parent, item, column_index, domain_object):
         value = self.value(domain_object)
-        return self.__editControlClass(
+        return self.__edit_control_class(
             parent, wx.ID_ANY, item, column_index, parent, value
         )
 
@@ -444,64 +461,64 @@ class Column(object):
         return self.__parse(value)
 
     def value(self, domain_object):
-        return getattr(domain_object, self.name())()
+        return getattr(domain_object, names.snake_case(self.name()))()
 
     def __eq__(self, other):
         return self.name() == other.name()
 
 
-class _BaseCtrlWithColumnsMixin(object):
-    """A base class for all controls with columns. Note that this class and
-    its subclasses do not support addition or deletion of columns after
-    the initial setting of columns."""
+class _BaseCtrlWithColumnsMixin:
+    """A base class for all controls with columns. Note that this class
+    and its subclasses do not support addition or deletion of columns
+    after the initial setting of columns."""
 
     def __init__(self, *args, **kwargs):
-        self.__allColumns = kwargs.pop("columns")
+        self.__all_columns = kwargs.pop("columns")
         super().__init__(*args, **kwargs)
         # This  is  used to  keep  track  of  which column  has  which
         # index. The only  other way would be (and  was) find a column
         # using its header, which causes problems when several columns
         # have the same header. It's a list of (index, column) tuples.
-        self.__indexMap = []
-        self._setColumns()
+        self.__index_map = []
+        self._set_columns()
 
-    def _setColumns(self):
-        for column_index, column in enumerate(self.__allColumns):
-            self._insertColumn(column_index, column)
+    def _set_columns(self):
+        for column_index, column in enumerate(self.__all_columns):
+            self._insert_column(column_index, column)
 
-    def _insertColumn(self, column_index, column):
+    def _insert_column(self, column_index, column):
         new_map = []
-        for col_index, col in self.__indexMap:
+        for col_index, col in self.__index_map:
             if col_index >= column_index:
                 new_map.append((col_index + 1, col))
             else:
                 new_map.append((col_index, col))
         new_map.append((column_index, column))
-        self.__indexMap = new_map
+        self.__index_map = new_map
 
         self.InsertColumn(
             column_index,
-            column.header() if column.headerImageIndex() == -1 else "",
+            column.header() if column.header_image_index() == -1 else "",
             format=column.alignment(),
             width=column.width,
         )
 
         column_info = self.GetColumn(column_index)
-        column_info.SetImage(column.headerImageIndex())
+        column_info.SetImage(column.header_image_index())
         self.SetColumn(column_index, column_info)
 
-    def _deleteColumn(self, column_index):
+    def _delete_column(self, column_index):
         new_map = []
-        for col_index, col in self.__indexMap:
+        for col_index, col in self.__index_map:
             if col_index > column_index:
                 new_map.append((col_index - 1, col))
             elif col_index < column_index:
                 new_map.append((col_index, col))
-        self.__indexMap = new_map
+        self.__index_map = new_map
         self.DeleteColumn(column_index)
 
-    def _getColumn(self, column_index):
-        for col_index, col in self.__indexMap:
+    def _get_column(self, column_index):
+        for col_index, col in self.__index_map:
             if col_index == column_index:
                 return col
         raise IndexError
@@ -509,17 +526,17 @@ class _BaseCtrlWithColumnsMixin(object):
     def all_columns(self):
         """Every column, shown or hidden, in their display order: the
         view's own list."""
-        return self.__allColumns
+        return self.__all_columns
 
-    def _getColumnHeader(self, column_index):
-        """The currently displayed column header in the column with index
-        columnIndex."""
+    def _get_column_header(self, column_index):
+        """The currently displayed column header in the column with
+        index column_index."""
         return self.GetColumn(column_index).GetText()
 
-    def _getColumnIndex(self, column):
+    def _get_column_index(self, column):
         """The current column index of the column 'column'."""
         try:
-            return self.__allColumns.index(column)  # Uses overriden __eq__
+            return self.__all_columns.index(column)  # Uses overriden __eq__
         except ValueError:
             raise ValueError("%s: unknown column" % column.name())
 
@@ -527,56 +544,57 @@ class _BaseCtrlWithColumnsMixin(object):
 class _CtrlWithHideableColumnsMixin(_BaseCtrlWithColumnsMixin):
     """This class supports hiding columns."""
 
-    def showColumn(self, column, show=True):
-        """showColumn shows or hides the column for column.
-        The column is actually removed or inserted into the control because
-        although TreeListCtrl supports hiding columns, ListCtrl does not.
-        """
-        column_index = self._getColumnIndex(column)
-        if show and not self.isColumnVisible(column):
-            self._insertColumn(column_index, column)
-        elif not show and self.isColumnVisible(column):
-            self._deleteColumn(column_index)
+    def show_column(self, column, show=True):
+        """show_column shows or hides the column for column.
+        The column is actually removed or inserted into the control
+        because although TreeListCtrl supports hiding columns, ListCtrl
+        does not."""
+        column_index = self._get_column_index(column)
+        if show and not self.is_column_visible(column):
+            self._insert_column(column_index, column)
+        elif not show and self.is_column_visible(column):
+            self._delete_column(column_index)
 
-    def isColumnVisible(self, column):
-        return column in self._visibleColumns()
+    def is_column_visible(self, column):
+        return column in self._visible_columns()
 
     def move_column(self, column, slot):
         """Move a shown column to slot, a place between the shown
         columns (0 before the first, their count after the last), and in
         the order of all columns with it; return whether it moved."""
-        shown = self._visibleColumns()
+        shown = self._visible_columns()
         index = shown.index(column)
         if slot in (index, index + 1):
             return False
-        column.setWidth(self.GetColumnWidth(index))
+        column.set_width(self.GetColumnWidth(index))
         columns = self.all_columns()
         columns.remove(column)
         if slot < len(shown):
             columns.insert(columns.index(shown[slot]), column)
         else:
             columns.insert(columns.index(shown[-1]) + 1, column)
-        self._deleteColumn(index)
-        self._insertColumn(self._getColumnIndex(column), column)
+        self._delete_column(index)
+        self._insert_column(self._get_column_index(column), column)
         return True
 
-    def _getColumnIndex(self, column):
-        """_getColumnIndex returns the actual columnIndex of the column if it
-        is visible, or the position it would have if it were visible."""
-        column_index_when_all_columns_visible = super(
-            _CtrlWithHideableColumnsMixin, self
-        )._getColumnIndex(column)
-        for column_index, visible_column in enumerate(self._visibleColumns()):
+    def _get_column_index(self, column):
+        """_get_column_index returns the actual column_index of the
+        column if it is visible, or the position it would have if it
+        were visible."""
+        column_index_when_all_columns_visible = super()._get_column_index(
+            column
+        )
+        for column_index, visible_column in enumerate(self._visible_columns()):
             if (
-                super()._getColumnIndex(visible_column)
+                super()._get_column_index(visible_column)
                 >= column_index_when_all_columns_visible
             ):
                 return column_index
         return self.GetColumnCount()  # Column header not found
 
-    def _visibleColumns(self):
+    def _visible_columns(self):
         return [
-            self._getColumn(column_index)
+            self._get_column(column_index)
             for column_index in range(self.GetColumnCount())
         ]
 
@@ -588,8 +606,8 @@ class _CtrlWithSortableColumnsMixin(_BaseCtrlWithColumnsMixin):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.Bind(wx.EVT_LIST_COL_CLICK, self.on_column_click)
-        self.__currentSortColumn = self._getColumn(0)
-        self.__currentSortImageIndex = -1
+        self.__current_sort_column = self._get_column(0)
+        self.__current_sort_image_index = -1
 
     def on_column_click(self, event):
         event.Skip(False)
@@ -601,13 +619,14 @@ class _CtrlWithSortableColumnsMixin(_BaseCtrlWithColumnsMixin):
         window.SetFocus()
         column_index = event.GetColumn()
         if 0 <= column_index < self.GetColumnCount():
-            column = self._getColumn(column_index)
+            column = self._get_column(column_index)
             # Later, to make sure the window this control is in is
             # activated before we process the column click:
-            patterns.later.soon(self, self.__safeColumnSort, column, event)
+            patterns.later.soon(self, self.__safe_column_sort, column, event)
 
-    def __safeColumnSort(self, column, event):
-        """Safely call column.sort, guarding against deleted C++ objects."""
+    def __safe_column_sort(self, column, event):
+        """Safely call column.sort, guarding against deleted C++
+        objects."""
         try:
             if self:
                 column.sort(event)
@@ -616,29 +635,31 @@ class _CtrlWithSortableColumnsMixin(_BaseCtrlWithColumnsMixin):
             pass
 
     def show_sort_column(self, column):
-        if column != self.__currentSortColumn:
-            self._clearSortImage()
-        self.__currentSortColumn = column
-        self._showSortImage()
+        if column != self.__current_sort_column:
+            self._clear_sort_image()
+        self.__current_sort_column = column
+        self._show_sort_image()
 
     def show_sort_order(self, image_index):
-        self.__currentSortImageIndex = image_index
-        self._showSortImage()
+        self.__current_sort_image_index = image_index
+        self._show_sort_image()
 
-    def _clearSortImage(self):
-        self.__setSortColumnImage(-1)
+    def _clear_sort_image(self):
+        self.__set_sort_column_image(-1)
 
-    def _showSortImage(self):
-        self.__setSortColumnImage(self.__currentSortImageIndex)
+    def _show_sort_image(self):
+        self.__set_sort_column_image(self.__current_sort_image_index)
 
-    def _currentSortColumn(self):
-        return self.__currentSortColumn
+    def _current_sort_column(self):
+        return self.__current_sort_column
 
-    def __setSortColumnImage(self, image_index):
-        column_index = self._getColumnIndex(self.__currentSortColumn)
+    def __set_sort_column_image(self, image_index):
+        column_index = self._get_column_index(self.__current_sort_column)
         column_info = self.GetColumn(column_index)
         if column_info.GetImage() == image_index:
-            pass  # The column is already showing the right image, so we're done
+            # The column is already showing the right image, so we're
+            # done
+            pass
         else:
             column_info.SetImage(image_index)
             self.SetColumn(column_index, column_info)
@@ -647,9 +668,9 @@ class _CtrlWithSortableColumnsMixin(_BaseCtrlWithColumnsMixin):
 class _CtrlWithAutoResizedColumnsMixin(autowidth.AutoColumnWidthMixin):
     """Mixin that provides auto-column-resizing and saves column widths.
 
-    When auto-resize is enabled, one column (typically subject/tree column)
-    automatically fills remaining window space. When disabled, columns use
-    standard wxWidgets resize behavior.
+    When auto-resize is enabled, one column (typically subject/tree
+    column) automatically fills remaining window space. When disabled,
+    columns use standard wxWidgets resize behavior.
     """
 
     def __init__(self, *args, **kwargs):
@@ -658,8 +679,8 @@ class _CtrlWithAutoResizedColumnsMixin(autowidth.AutoColumnWidthMixin):
 
     def on_end_column_resize(self, event):
         """Save the column widths after the user did a resize."""
-        for index, column in enumerate(self._visibleColumns()):
-            column.setWidth(self.GetColumnWidth(index))
+        for index, column in enumerate(self._visible_columns()):
+            column.set_width(self.GetColumnWidth(index))
         event.Skip()
 
 
@@ -669,7 +690,7 @@ _BORDER = 3
 _LIST_SCROLL_UNIT = 15
 
 
-class _CtrlWithMovableColumnsMixin(object):
+class _CtrlWithMovableColumnsMixin:
     """A column moves when its header is dragged: a line shows where it
     lands, before the first column, between two or after the last
     (docs/LIST_MANAGEMENT.md, Moving Columns). The headers sort at the
@@ -768,11 +789,11 @@ class _CtrlWithMovableColumnsMixin(object):
         slot = self.__slot_at(event.GetX())
         self.__end(event.GetEventObject())
         if dragging:
-            self.__column_dropped(self._getColumn(index), slot)
+            self.__column_dropped(self._get_column(index), slot)
         else:
             self.__click(index)
 
-    def __on_capture_lost(self, event):  # pylint: disable=W0613
+    def __on_capture_lost(self, event):
         self.__end(event.GetEventObject())
 
     def __on_key(self, event):
@@ -824,24 +845,25 @@ class CtrlWithColumnsMixin(
     of columns, hideable columns, columns with sort indicators, and
     column popup menu's."""
 
-    def showColumn(self, column, show=True):
-        super().showColumn(column, show)
-        # Show sort indicator if the column that was just made visible is being sorted on
-        if show and column == self._currentSortColumn():
-            self._showSortImage()
+    def show_column(self, column, show=True):
+        super().show_column(column, show)
+        # Show sort indicator if the column that was just made visible
+        # is being sorted on
+        if show and column == self._current_sort_column():
+            self._show_sort_image()
 
     def move_column(self, column, slot):
         moved = super().move_column(column, slot)
-        if moved and column == self._currentSortColumn():
-            self._showSortImage()  # Inserted again without it
+        if moved and column == self._current_sort_column():
+            self._show_sort_image()  # Inserted again without it
         return moved
 
-    def _clearSortImage(self):
+    def _clear_sort_image(self):
         # Only clear the sort image if the column in question is visible
-        if self.isColumnVisible(self._currentSortColumn()):
-            super()._clearSortImage()
+        if self.is_column_visible(self._current_sort_column()):
+            super()._clear_sort_image()
 
-    def _showSortImage(self):
+    def _show_sort_image(self):
         # Only show the sort image if the column in question is visible
-        if self.isColumnVisible(self._currentSortColumn()):
-            super()._showSortImage()
+        if self.is_column_visible(self._current_sort_column()):
+            super()._show_sort_image()

@@ -39,7 +39,7 @@ class ChangedOnDiskError(Exception):
     (docs/PERSISTENCE_XML.md, Saving)."""
 
 
-def _isCloud(path):
+def _is_cloud(path):
     path = os.path.abspath(path)
     while True:
         for name in [".dropbox.cache", ".csync_journal.db"]:
@@ -51,16 +51,16 @@ def _isCloud(path):
 
 
 class TaskCoachFilesystemNotifier(FilesystemNotifier):
-    def __init__(self, taskFile):
-        self.__taskFile = taskFile
+    def __init__(self, task_file):
+        self.__task_file = task_file
         super().__init__()
 
     def on_file_changed(self):
-        self.__taskFile.on_file_changed()
+        self.__task_file.on_file_changed()
 
 
 def _discard(fd):
-    """Close a file from _openForWrite after a failed write, so a
+    """Close a file from _open_for_write after a failed write, so a
     partial write never replaces the file on disk."""
     getattr(fd, "discard", fd.close)()
 
@@ -90,7 +90,7 @@ def _remove(path):
         os.remove(path)
 
 
-class SafeWriteFile(object):
+class SafeWriteFile:
     """Write to a temporary file and move it over the file on close(),
     so a failed write leaves the file intact."""
 
@@ -100,7 +100,7 @@ class SafeWriteFile(object):
             filename = os.path.realpath(filename)
         self.__filename = filename
         # Decided once: it must not change between open and close
-        self.__cloud = self._isCloud()
+        self.__cloud = self._is_cloud()
         if self.__cloud:
             # A temporary file would be synced too, so write in place,
             # but only on close(): buffering in memory means a failure
@@ -109,7 +109,7 @@ class SafeWriteFile(object):
             # truncates it.
             self.__fd = io.BytesIO()
         else:
-            self.__tempFilename, self.__fd = self._create_temporary_file(
+            self.__temp_filename, self.__fd = self._create_temporary_file(
                 os.path.dirname(self.__filename)
             )
 
@@ -149,7 +149,7 @@ class SafeWriteFile(object):
             # carry.
             if os.name != "nt" and os.path.exists(self.__filename):
                 try:
-                    shutil.copymode(self.__filename, self.__tempFilename)
+                    shutil.copymode(self.__filename, self.__temp_filename)
                 except OSError:
                     log_step(
                         "cannot copy the mode of %s" % self.__filename,
@@ -157,7 +157,7 @@ class SafeWriteFile(object):
                         exc=True,
                     )
             # One step, so the file is never missing
-            os.replace(self.__tempFilename, self.__filename)
+            os.replace(self.__temp_filename, self.__filename)
         except BaseException:
             self.__remove_temporary_file()
             raise
@@ -165,7 +165,7 @@ class SafeWriteFile(object):
 
     def __remove_temporary_file(self):
         try:
-            os.remove(self.__tempFilename)
+            os.remove(self.__temp_filename)
         except OSError:
             pass
 
@@ -187,8 +187,8 @@ class SafeWriteFile(object):
                 continue
             return name, os.fdopen(fd, "wb")
 
-    def _isCloud(self):
-        return _isCloud(os.path.dirname(self.__filename))
+    def _is_cloud(self):
+        return _is_cloud(os.path.dirname(self.__filename))
 
 
 # The saved state can no longer be reached by undo or redo
@@ -210,27 +210,27 @@ def _saved_event_types():
         yield cls.modification_datetime_changed_event_type()
         yield cls.preview_shown_changed_event_type()
     for cls in composites:
-        yield cls.addChildEventType()
-        yield cls.removeChildEventType()
-        yield cls.expansionChangedEventType()
+        yield cls.add_child_event_type()
+        yield cls.remove_child_event_type()
+        yield cls.expansion_changed_event_type()
     for cls in (task.Task, category.Category) + _ATTACHMENT_CLASSES:
-        yield cls.notesChangedEventType()
+        yield cls.notes_changed_event_type()
     for cls in composites:
-        yield cls.attachmentsChangedEventType()
-    yield task.Task.effortsChangedEventType()
-    yield category.Category.filterChangedEventType()
+        yield cls.attachments_changed_event_type()
+    yield task.Task.efforts_changed_event_type()
+    yield category.Category.filter_changed_event_type()
 
 
 class TaskFile(patterns.Observer):
     def __init__(self, *args, **kwargs):
-        self.__filename = self.__lastFilename = ""
-        self.__needSave = self.__loading = False
+        self.__filename = self.__last_filename = ""
+        self.__need_save = self.__loading = False
         self.__tasks = task.TaskList()
         self.__categories = category.CategoryList()
         self.__notes = note.NoteContainer()
         self.__efforts = effort.EffortList(self.tasks())
         self.__corrected_ids = {}
-        self.__changedOnDisk = False
+        self.__changed_on_disk = False
         # The file's (mtime, size) when last loaded or saved
         self.__saved_stat = None
         # A read-only task file (merge) sends no messages about itself
@@ -247,16 +247,16 @@ class TaskFile(patterns.Observer):
         # (every change sets its modification date), an item added or
         # removed, saved view state (docs/PERSISTENCE_XML.md, Saving)
         for container in self.tasks(), self.categories(), self.notes():
-            for eventType in container.modificationEventTypes():
-                self.registerObserver(
-                    self.onDomainObjectAddedOrRemoved,
-                    eventType,
-                    eventSource=container,
+            for event_type in container.modification_event_types():
+                self.register_observer(
+                    self.on_domain_object_added_or_removed,
+                    event_type,
+                    event_source=container,
                 )
         for event_type in _saved_event_types():
-            self.registerObserver(self.on_saved_data_changed, event_type)
+            self.register_observer(self.on_saved_data_changed, event_type)
         self.__saved_at = None
-        self.registerObserver(
+        self.register_observer(
             self.on_command_history_changed, "commandhistory.changed"
         )
 
@@ -318,7 +318,7 @@ class TaskFile(patterns.Observer):
         (type, path), the first kept the ID."""
         return self.__corrected_ids
 
-    def isEmpty(self):
+    def is_empty(self):
         return (
             0
             == len(self.categories())
@@ -326,7 +326,7 @@ class TaskFile(patterns.Observer):
             == len(self.notes())
         )
 
-    def onDomainObjectAddedOrRemoved(self, event):  # pylint: disable=W0613
+    def on_domain_object_added_or_removed(self, event):
         if self.__loading or self.__saving:
             return
         self.mark_dirty(event)
@@ -348,10 +348,10 @@ class TaskFile(patterns.Observer):
             return item.task() in self.tasks()
         return True
 
-    def setFilename(self, filename):
+    def set_filename(self, filename):
         if filename == self.__filename:
             return
-        self.__lastFilename = filename or self.__filename
+        self.__last_filename = filename or self.__filename
         self.__filename = filename
         self.__notifier.set_filename(filename)
         self._publish("taskfile.filenameChanged", filename)
@@ -367,11 +367,11 @@ class TaskFile(patterns.Observer):
     def filename(self):
         return self.__filename
 
-    def lastFilename(self):
-        return self.__lastFilename
+    def last_filename(self):
+        return self.__last_filename
 
     def is_dirty(self):
-        return self.__needSave
+        return self.__need_save
 
     def mark_dirty(self, event=None, force=False):
         if not patterns.CommandHistory().is_running():
@@ -385,15 +385,15 @@ class TaskFile(patterns.Observer):
                     ", ".join(sorted(event.types())),
                     prefix="UNDO",
                 )
-        if force or not self.__needSave:
-            self.__needSave = True
+        if force or not self.__need_save:
+            self.__need_save = True
             self._publish("taskfile.dirty")
 
     def mark_clean(self):
         # The saved state is where undo and redo lead to this command
         self.__saved_at = patterns.CommandHistory().current()
-        if self.__needSave:
-            self.__needSave = False
+        if self.__need_save:
+            self.__need_save = False
             self._publish("taskfile.clean")
 
     def on_command_history_changed(self, event):
@@ -401,7 +401,7 @@ class TaskFile(patterns.Observer):
         save. A command that changed nothing (a copy) leaves the file
         as saved: the saved state moves along with it."""
         current = patterns.CommandHistory().current()
-        if not self.__needSave:
+        if not self.__need_save:
             self.__saved_at = current
         elif (
             self.__saved_at is not _UNREACHABLE and current is self.__saved_at
@@ -416,14 +416,14 @@ class TaskFile(patterns.Observer):
         """Notice a change by another program: the file differs from
         what was last loaded or saved. Without notify, the caller tells
         the user itself."""
-        if self.__saving or self.__read_only or self.__changedOnDisk:
+        if self.__saving or self.__read_only or self.__changed_on_disk:
             return
         if self.__saved_stat is None:
             return  # Neither loaded nor saved yet
         stat = self.__disk_stat()
         if stat is None or stat == self.__saved_stat:
             return
-        self.__changedOnDisk = True
+        self.__changed_on_disk = True
         log_step("%s changed on disk" % self.__filename, prefix="FILE")
         if notify:
             self._publish("taskfile.changed")
@@ -435,7 +435,7 @@ class TaskFile(patterns.Observer):
             return None
         return stat.st_mtime_ns, stat.st_size
 
-    @patterns.eventSource
+    @patterns.event_source
     def clear(self, event=None):
         self._publish("taskfile.aboutToClear")
         try:
@@ -446,10 +446,10 @@ class TaskFile(patterns.Observer):
             self._publish("taskfile.justCleared")
 
     def close(self):
-        self.setFilename("")
+        self.set_filename("")
         self.clear()
         self.mark_clean()
-        self.__changedOnDisk = False
+        self.__changed_on_disk = False
         self.__saved_stat = None
 
     def stop(self):
@@ -461,7 +461,7 @@ class TaskFile(patterns.Observer):
         belong to the open file (Save selection). Otherwise it gets
         dirty, and autosaved, whenever they change later."""
         self.stop()
-        self.removeInstance()
+        self.remove_instance()
 
     def _read(self, fd):
         reader = xml.XMLReader(fd)
@@ -498,17 +498,17 @@ class TaskFile(patterns.Observer):
     def exists(self):
         return os.path.isfile(self.__filename)
 
-    def _openForWrite(self, suffix=""):
+    def _open_for_write(self, suffix=""):
         return SafeWriteFile(self.__filename + suffix)
 
-    def _openForRead(self):
+    def _open_for_read(self):
         return open(self.__filename, "r", encoding="utf-8")
 
     def load(self, filename=None):
         self._publish("taskfile.aboutToRead")
         self.__loading = True
         if filename:
-            self.setFilename(filename)
+            self.set_filename(filename)
         # Before reading: a change during the read is noticed later
         stat = self.__disk_stat()
         duplicate_ids = None
@@ -516,7 +516,7 @@ class TaskFile(patterns.Observer):
         self.__rewrite = 0
         try:
             if self.exists():
-                fd = self._openForRead()
+                fd = self._open_for_read()
                 try:
                     (tasks, categories, notes), duplicate_ids = self._read(fd)
                 finally:
@@ -534,7 +534,7 @@ class TaskFile(patterns.Observer):
             self.tasks().extend(tasks)
             self.notes().extend(notes)
         except Exception:
-            self.setFilename("")
+            self.set_filename("")
             raise
         finally:
             self.__loading = False
@@ -550,7 +550,7 @@ class TaskFile(patterns.Observer):
                     prefix="FILE",
                 )
                 self.mark_dirty()
-            self.__changedOnDisk = False
+            self.__changed_on_disk = False
             self.__saved_stat = stat
             # Two notices, as the observers of one run in no fixed
             # order: what is computed from the file settles first (the
@@ -563,7 +563,7 @@ class TaskFile(patterns.Observer):
         # Also when the watcher did not report it (yet); callers check
         # first, to ask the user
         self.check_disk(notify=False)
-        if self.__changedOnDisk:
+        if self.__changed_on_disk:
             raise ChangedOnDiskError(self.__filename)
         try:
             self._publish("taskfile.aboutToSave")
@@ -575,8 +575,8 @@ class TaskFile(patterns.Observer):
         # everything went OK.
         self.__saving = True
         try:
-            if self.__needSave or not os.path.exists(self.__filename):
-                fd = self._openForWrite()
+            if self.__need_save or not os.path.exists(self.__filename):
+                fd = self._open_for_write()
                 try:
                     xml.XMLWriter(fd).write(
                         self.tasks(),
@@ -598,14 +598,14 @@ class TaskFile(patterns.Observer):
         """Merge the file as another program changed it: the newest
         copy of each item (docs/PERSISTENCE_XML.md, Merging). Saving is
         allowed again."""
-        disk_state = self.__changedOnDisk, self.__saved_stat
+        disk_state = self.__changed_on_disk, self.__saved_stat
         # Before merging: the merge marks the file unsaved, which starts
         # an autosave. The stat is taken before reading, as in load().
-        self.__changedOnDisk, self.__saved_stat = False, self.__disk_stat()
+        self.__changed_on_disk, self.__saved_stat = False, self.__disk_stat()
         try:
             self.merge(self.__filename)
         except BaseException:
-            self.__changedOnDisk, self.__saved_stat = disk_state
+            self.__changed_on_disk, self.__saved_stat = disk_state
             raise
         log_step(
             "merged the changes on disk of %s" % self.__filename,
@@ -617,16 +617,16 @@ class TaskFile(patterns.Observer):
         # a failed save puts it back, also where the file is written in
         # place (cloud folders).
         moved = []
-        disk_state = self.__changedOnDisk, self.__saved_stat
+        disk_state = self.__changed_on_disk, self.__saved_stat
         try:
             if os.path.exists(filename):
                 moved.append((_move_aside(filename), filename))
-            self.setFilename(filename)
+            self.set_filename(filename)
             # Another program's changes to the previous file stay there
-            self.__changedOnDisk, self.__saved_stat = False, None
+            self.__changed_on_disk, self.__saved_stat = False, None
             self.save()
         except BaseException:
-            self.__changedOnDisk, self.__saved_stat = disk_state
+            self.__changed_on_disk, self.__saved_stat = disk_state
             for aside, path in moved:
                 try:
                     os.replace(aside, path)
@@ -664,10 +664,10 @@ class TaskFile(patterns.Observer):
         self._publish("taskfile.merged")
 
     def need_save(self):
-        return not self.__loading and self.__needSave
+        return not self.__loading and self.__need_save
 
     def changed_on_disk(self):
-        return self.__changedOnDisk
+        return self.__changed_on_disk
 
 
 class LockedTaskFile(TaskFile):
@@ -687,8 +687,8 @@ class LockedTaskFile(TaskFile):
         return self.__lock is not None
 
     def acquire_lock(self, filename):
-        """Lock filename. Raises resourcelock.LockInUse when another
-        running Task Coach has it open."""
+        """Lock filename. Raises resourcelock.LockInUseError when
+        another running Task Coach has it open."""
         lock = resourcelock.acquire(filename, "task file")
         if self.__lock is not None and self.__lock is not lock:
             self.__lock.release()
@@ -713,7 +713,7 @@ class LockedTaskFile(TaskFile):
     def holds_lock(self, lock):
         return self.__lock is lock
 
-    def load(self, filename=None, lock=True):  # pylint: disable=W0221
+    def load(self, filename=None, lock=True):
         """Lock the file and keep it locked until close() is called."""
         filename = filename or self.filename()
         if lock and filename:
@@ -738,7 +738,7 @@ class LockedTaskFile(TaskFile):
         except BaseException:
             # The previous lock is kept, so keep the previous name too
             if self.filename() != previous_filename:
-                self.setFilename(previous_filename)
+                self.set_filename(previous_filename)
             raise
 
     def __with_lock_of(self, filename, action, *args, **kwargs):

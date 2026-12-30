@@ -28,24 +28,28 @@ ICONS_DIR = "/home/user/Downloads/taskcoach/taskcoachlib/gui/icons"
 # Final parameters - edit these after reviewing test versions
 # Use line centers for Y alignment (visually aligns checkboxes with lines)
 FINAL_PARAMS = {
-    'checkbox_size': 0.14,      # As fraction of image width
-    'line_thickness': 0.025,    # As fraction of image width
-    'left_margin': 0.158,       # X position for checkbox
-    'y_positions': [0.217, 0.498, 0.779],  # Line center positions from analysis
-    'corner_radius': 0.025,     # Rounded corner radius as fraction of image width
+    "checkbox_size": 0.14,  # As fraction of image width
+    "line_thickness": 0.025,  # As fraction of image width
+    "left_margin": 0.158,  # X position for checkbox
+    "y_positions": [
+        0.217,
+        0.498,
+        0.779,
+    ],  # Line center positions from analysis
+    "corner_radius": 0.025,  # Rounded corner radius as fraction of image width
 }
 
 
 def analyze_image():
     """Analyze the original image to find checkmark and line positions."""
-    img = Image.open(SRC_PATH).convert('RGBA')
+    img = Image.open(SRC_PATH).convert("RGBA")
     width, height = img.size
     pixels = img.load()
 
     print(f"Image size: {width}x{height}")
-    print("\n" + "="*50)
+    print("\n" + "=" * 50)
     print("ANALYZING GREEN PIXELS (CHECKMARKS)")
-    print("="*50)
+    print("=" * 50)
 
     # Find green pixel regions (checkmarks)
     green_pixels = []
@@ -70,8 +74,12 @@ def analyze_image():
     in_green = False
     start_y = 0
     for y in range(height):
-        has_green = any(pixels[x, y][1] > 100 and pixels[x, y][1] > pixels[x, y][0] * 1.5
-                        and pixels[x, y][3] > 50 for x in range(width))
+        has_green = any(
+            pixels[x, y][1] > 100
+            and pixels[x, y][1] > pixels[x, y][0] * 1.5
+            and pixels[x, y][3] > 50
+            for x in range(width)
+        )
         if has_green and not in_green:
             start_y = y
             in_green = True
@@ -85,11 +93,13 @@ def analyze_image():
     for i, (y1, y2) in enumerate(y_ranges):
         center_y = (y1 + y2) // 2
         checkmark_centers.append(center_y)
-        print(f"  Checkmark {i+1}: Y range {y1}-{y2}, center at {center_y} ({center_y/height:.3f})")
+        print(
+            f"  Checkmark {i+1}: Y range {y1}-{y2}, center at {center_y} ({center_y/height:.3f})"
+        )
 
-    print("\n" + "="*50)
+    print("\n" + "=" * 50)
     print("ANALYZING BLACK PIXELS (LINES)")
-    print("="*50)
+    print("=" * 50)
 
     # Find black line positions (right side only)
     print("\nIndividual line positions:")
@@ -97,8 +107,13 @@ def analyze_image():
     in_black = False
     start_y = 0
     for y in range(height):
-        has_black = any(pixels[x, y][0] < 50 and pixels[x, y][1] < 50 and pixels[x, y][2] < 50
-                        and pixels[x, y][3] > 200 for x in range(width//2, width))
+        has_black = any(
+            pixels[x, y][0] < 50
+            and pixels[x, y][1] < 50
+            and pixels[x, y][2] < 50
+            and pixels[x, y][3] > 200
+            for x in range(width // 2, width)
+        )
         if has_black and not in_black:
             start_y = y
             in_black = True
@@ -112,30 +127,36 @@ def analyze_image():
     for i, (y1, y2) in enumerate(y_ranges_black):
         center_y = (y1 + y2) // 2
         line_centers.append(center_y)
-        print(f"  Line {i+1}: Y range {y1}-{y2}, center at {center_y} ({center_y/height:.3f})")
+        print(
+            f"  Line {i+1}: Y range {y1}-{y2}, center at {center_y} ({center_y/height:.3f})"
+        )
 
-    print("\n" + "="*50)
+    print("\n" + "=" * 50)
     print("SUGGESTED PARAMETERS")
-    print("="*50)
+    print("=" * 50)
     if line_centers:
         print(f"y_positions = {[round(y/height, 3) for y in line_centers]}")
     if green_pixels:
         # Estimate checkbox size from checkmark width
         checkmark_width = max_x - min_x
-        print(f"checkbox_size = {checkmark_width/width:.3f}  # based on checkmark width")
-        print(f"left_margin = {min_x/width:.3f}  # based on checkmark left edge")
+        print(
+            f"checkbox_size = {checkmark_width/width:.3f}  # based on checkmark width"
+        )
+        print(
+            f"left_margin = {min_x/width:.3f}  # based on checkmark left edge"
+        )
 
     return line_centers, checkmark_centers
 
 
 def create_uncheckall_icon(params, output_name):
     """Create an uncheckall icon with given parameters."""
-    img = Image.open(SRC_PATH).convert('RGBA')
+    img = Image.open(SRC_PATH).convert("RGBA")
     width, height = img.size
     pixels = img.load()
 
     # Create result image - start by copying and removing green
-    result = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    result = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     result_pixels = result.load()
 
     for y in range(height):
@@ -150,12 +171,12 @@ def create_uncheckall_icon(params, output_name):
     # Draw empty checkboxes with rounded corners
     draw = ImageDraw.Draw(result)
 
-    checkbox_size = int(width * params['checkbox_size'])
-    line_thickness = max(int(width * params['line_thickness']), 2)
-    left_margin = int(width * params['left_margin'])
-    corner_radius = int(width * params.get('corner_radius', 0.03))
+    checkbox_size = int(width * params["checkbox_size"])
+    line_thickness = max(int(width * params["line_thickness"]), 2)
+    left_margin = int(width * params["left_margin"])
+    corner_radius = int(width * params.get("corner_radius", 0.03))
 
-    for y_frac in params['y_positions']:
+    for y_frac in params["y_positions"]:
         y_center = int(height * y_frac)
         x1 = left_margin
         y1 = y_center - checkbox_size // 2
@@ -168,16 +189,20 @@ def create_uncheckall_icon(params, output_name):
             [x1, y1, x2, y2],
             radius=corner_radius,
             outline=None,
-            fill=(0, 0, 0, 255)
+            fill=(0, 0, 0, 255),
         )
         # Draw white interior (smaller by line_thickness)
         inner_radius = max(corner_radius - line_thickness, 1)
         draw.rounded_rectangle(
-            [x1 + line_thickness, y1 + line_thickness,
-             x2 - line_thickness, y2 - line_thickness],
+            [
+                x1 + line_thickness,
+                y1 + line_thickness,
+                x2 - line_thickness,
+                y2 - line_thickness,
+            ],
             radius=inner_radius,
             outline=None,
-            fill=(255, 255, 255, 0)  # Transparent interior
+            fill=(255, 255, 255, 0),  # Transparent interior
         )
 
     output_path = os.path.join(OUTPUT_DIR, output_name)
@@ -188,9 +213,9 @@ def create_uncheckall_icon(params, output_name):
 
 def generate_test_versions():
     """Generate multiple test versions with different parameters."""
-    print("\n" + "="*50)
+    print("\n" + "=" * 50)
     print("GENERATING TEST VERSIONS")
-    print("="*50)
+    print("=" * 50)
 
     # Line centers from analysis for Y alignment
     line_y = [0.217, 0.498, 0.779]
@@ -204,11 +229,11 @@ def generate_test_versions():
 
     for name, cb_size, thickness, margin, y_pos, radius in test_configs:
         params = {
-            'checkbox_size': cb_size,
-            'line_thickness': thickness,
-            'left_margin': margin,
-            'y_positions': y_pos,
-            'corner_radius': radius,
+            "checkbox_size": cb_size,
+            "line_thickness": thickness,
+            "left_margin": margin,
+            "y_positions": y_pos,
+            "corner_radius": radius,
         }
         print(f"\n{name}: size={cb_size}, thick={thickness}, radius={radius}")
         create_uncheckall_icon(params, f"{name}.png")
@@ -216,9 +241,9 @@ def generate_test_versions():
 
 def generate_final():
     """Generate the final icon with FINAL_PARAMS and all sizes."""
-    print("\n" + "="*50)
+    print("\n" + "=" * 50)
     print("GENERATING FINAL ICON")
-    print("="*50)
+    print("=" * 50)
     print(f"Parameters: {FINAL_PARAMS}")
 
     result = create_uncheckall_icon(FINAL_PARAMS, "list2_uncheckall.png")
@@ -241,19 +266,19 @@ def main():
         # Run all steps
         analyze_image()
         generate_test_versions()
-        print("\n" + "="*50)
+        print("\n" + "=" * 50)
         print("Review the test versions in:")
         print(f"  {OUTPUT_DIR}")
         print("Then edit FINAL_PARAMS in this script and run with --final")
         return
 
-    if '--analyze' in args:
+    if "--analyze" in args:
         analyze_image()
 
-    if '--generate' in args:
+    if "--generate" in args:
         generate_test_versions()
 
-    if '--final' in args:
+    if "--final" in args:
         generate_final()
 
 

@@ -27,19 +27,19 @@ wxEVT_EVENT_DATES_CHANGED = wx.NewEventType()
 EVT_EVENT_DATES_CHANGED = wx.PyEventBinder(wxEVT_EVENT_DATES_CHANGED)
 
 
-class _HitResult(object):
+class _HitResult:
     HIT_START = 0
     HIT_IN = 1
     HIT_END = 2
 
-    def __init__(self, x, y, event, dateTime):
+    def __init__(self, x, y, event, date_time):
         self.x, self.y = x, y
         self.event = event
-        self.dateTime = dateTime
+        self.date_time = date_time
         self.position = self.HIT_IN
 
 
-class _Watermark(object):
+class _Watermark:
     def __init__(self):
         self.__values = []
 
@@ -90,9 +90,9 @@ class CalendarCanvas(wx.Panel):
         self._end = end or self._start + datetime.timedelta(days=7)
         super().__init__(parent, wx.ID_ANY, style=wx.FULL_REPAINT_ON_RESIZE)
 
-        self._coords = (
-            dict()
-        )  # Event => (startIdx, endIdx, startIdxRecursive, endIdxRecursive, yMin, yMax)
+        # Event => (startIdx, endIdx, startIdxRecursive,
+        # endIdxRecursive, yMin, yMax)
+        self._coords = dict()
         self._max_index = 0
         self._min_size = (0, 0)
 
@@ -133,22 +133,22 @@ class CalendarCanvas(wx.Panel):
 
     # Methods to override
 
-    def IsWorked(self, date):
+    def is_worked(self, date):
         return not date.isoweekday() in [6, 7]
 
-    def FormatDateTime(self, dateTime):
-        return dateTime.strftime("%A")
+    def format_date_time(self, date_time):
+        return date_time.strftime("%A")
 
-    def GetRootEvents(self):
+    def get_root_events(self):
         return list()
 
-    def GetStart(self, event):
+    def get_start(self, event):
         raise NotImplementedError
 
-    def GetEnd(self, event):
+    def get_end(self, event):
         raise NotImplementedError
 
-    def GetText(self, event):
+    def get_text(self, event):
         raise NotImplementedError
 
     def child_events(self, event):
@@ -156,34 +156,34 @@ class CalendarCanvas(wx.Panel):
         # and code walking a window's children calls it with no event
         raise NotImplementedError
 
-    def GetBackgroundColor(self, event):
+    def get_background_color(self, event):
         raise NotImplementedError
 
-    def GetForegroundColor(self, event):
+    def get_foreground_color(self, event):
         raise NotImplementedError
 
-    def GetProgress(self, event):
+    def get_progress(self, event):
         raise NotImplementedError
 
-    def GetIcons(self, event):
+    def get_icons(self, event):
         raise NotImplementedError
 
-    def GetFont(self, event):
+    def get_font(self, event):
         raise NotImplementedError
 
     # Get/Set
 
-    def TodayColor(self):
+    def today_color(self):
         return self._today_color
 
-    def SetTodayColor(self, color):
+    def set_today_color(self, color):
         self._today_color = color
         self.Refresh()
 
-    def ViewSpan(self):
+    def view_span(self):
         return (self._start, self._end)
 
-    def SetViewSpan(self, start, end):
+    def set_view_span(self, start, end):
         self._start = start
         self._end = end
         self._invalidate()
@@ -234,7 +234,7 @@ class CalendarCanvas(wx.Panel):
             end_index_recursive,
             y_min,
             y_max,
-        ) in list(self._coords.items()):
+        ) in self._coords.items():
             if (
                 x_index >= start_index_recursive
                 and x_index < end_index_recursive
@@ -360,7 +360,7 @@ class CalendarCanvas(wx.Panel):
         try:
             gc.Translate(-dx, -dy)
             gc.Clip(0, self._margin_top + dy, vw, vh)
-            for event in self.GetRootEvents():
+            for event in self.get_root_events():
                 self._draw_event(gc, event)
             self._draw_now(gc, vh + dy)
             self._draw_drag_image(gc)
@@ -382,7 +382,7 @@ class CalendarCanvas(wx.Panel):
                         gc, self._today_color, x0, self._margin_top, x1 - x0, h
                     )
                 )
-            elif self.IsWorked(date):
+            elif self.is_worked(date):
                 gc.SetBrush(wx.WHITE_BRUSH)
             else:
                 gc.SetBrush(
@@ -415,7 +415,7 @@ class CalendarCanvas(wx.Panel):
             gc.DrawRectangle(x0, 0, x1 - x0, self._margin_top - 2)
             text = shorten_text(
                 gc,
-                self.FormatDateTime(
+                self.format_date_time(
                     self._start
                     + datetime.timedelta(minutes=self._precision * start_index)
                 ),
@@ -455,9 +455,9 @@ class CalendarCanvas(wx.Panel):
             if self._mouse_state in [self.MS_DRAG_LEFT, self.MS_DRAG_RIGHT]:
                 d1 = self._mouse_drag_pos
                 d2 = (
-                    self.GetEnd(self._mouse_origin.event)
+                    self.get_end(self._mouse_origin.event)
                     if self._mouse_state == self.MS_DRAG_LEFT
-                    else self.GetStart(self._mouse_origin.event)
+                    else self.get_start(self._mouse_origin.event)
                 )
                 d1, d2 = min(d1, d2), max(d1, d2)
 
@@ -515,8 +515,8 @@ class CalendarCanvas(wx.Panel):
                         (
                             self._mouse_drag_pos
                             + (
-                                self.GetEnd(self._mouse_origin.event)
-                                - self.GetStart(self._mouse_origin.event)
+                                self.get_end(self._mouse_origin.event)
+                                - self.get_start(self._mouse_origin.event)
                             )
                             - self._start
                         ).total_seconds()
@@ -546,8 +546,8 @@ class CalendarCanvas(wx.Panel):
                     (
                         self._mouse_drag_pos
                         + (
-                            self.GetEnd(self._mouse_origin.event)
-                            - self.GetStart(self._mouse_origin.event)
+                            self.get_end(self._mouse_origin.event)
+                            - self.get_start(self._mouse_origin.event)
                         )
                     ).strftime("%c"),
                 )
@@ -667,12 +667,12 @@ class CalendarCanvas(wx.Panel):
             e.start = (
                 self._mouse_drag_pos
                 if self._mouse_state == self.MS_DRAG_LEFT
-                else self.GetStart(self._mouse_origin.event)
+                else self.get_start(self._mouse_origin.event)
             )
             e.end = (
                 self._mouse_drag_pos
                 if self._mouse_state == self.MS_DRAG_RIGHT
-                else self.GetEnd(self._mouse_origin.event)
+                else self.get_end(self._mouse_origin.event)
             )
             e.SetEventObject(self)
             self.ProcessEvent(e)
@@ -684,8 +684,8 @@ class CalendarCanvas(wx.Panel):
             e.event = self._mouse_origin.event
             e.start = self._mouse_drag_pos
             e.end = e.start + (
-                self.GetEnd(self._mouse_origin.event)
-                - self.GetStart(self._mouse_origin.event)
+                self.get_end(self._mouse_origin.event)
+                - self.get_start(self._mouse_origin.event)
             )
             e.SetEventObject(self)
             self.ProcessEvent(e)
@@ -784,7 +784,7 @@ class CalendarCanvas(wx.Panel):
                     * 60
                 )
                 date_time = min(
-                    self.GetEnd(self._mouse_origin.event)
+                    self.get_end(self._mouse_origin.event)
                     - datetime.timedelta(minutes=precision),
                     date_time,
                 )
@@ -799,7 +799,7 @@ class CalendarCanvas(wx.Panel):
                     * 60
                 )
                 date_time = max(
-                    self.GetStart(self._mouse_origin.event)
+                    self.get_start(self._mouse_origin.event)
                     + datetime.timedelta(minutes=precision),
                     date_time,
                 )
@@ -808,8 +808,8 @@ class CalendarCanvas(wx.Panel):
             self.Refresh()
         elif self._mouse_state == self.MS_DRAG_START:
             if (
-                self.GetStart(self._mouse_origin.event) is not None
-                and self.GetEnd(self._mouse_origin.event) is not None
+                self.get_start(self._mouse_origin.event) is not None
+                and self.get_end(self._mouse_origin.event) is not None
             ):
                 dx = abs(event.GetX() - self._mouse_origin.x)
                 dy = abs(event.GetY() - self._mouse_origin.y)
@@ -833,7 +833,7 @@ class CalendarCanvas(wx.Panel):
                 * precision
             )
             self._mouse_drag_pos = (
-                self.GetStart(self._mouse_origin.event) + delta
+                self.get_start(self._mouse_origin.event) + delta
             )
             self.Refresh()
 
@@ -879,7 +879,7 @@ class CalendarCanvas(wx.Panel):
             + self._margin_top
             - self._margin
         )
-        color = self.GetBackgroundColor(event)
+        color = self.get_background_color(event)
 
         # Overall box
         self._draw_box(
@@ -944,7 +944,7 @@ class CalendarCanvas(wx.Panel):
 
         # Box
         self._draw_box(
-            gc, event, x0, y0, x1, y1, self.GetBackgroundColor(event)
+            gc, event, x0, y0, x1, y1, self.get_background_color(event)
         )
 
         x0 = max(0.0, x0)
@@ -973,7 +973,7 @@ class CalendarCanvas(wx.Panel):
         gc.DrawPath(path)
 
     def _draw_progress(self, gc, event, x0, y0, x1, y1):
-        p = self.GetProgress(event)
+        p = self.get_progress(event)
         if p is not None:
             px0 = x0 + self._event_height / 2
             px1 = x1 - self._event_height / 2
@@ -995,15 +995,15 @@ class CalendarCanvas(wx.Panel):
 
     def _draw_text(self, gc, event, x0, y0, x1, y1):
         gc.SetFont(
-            self.GetFont(event),
+            self.get_font(event),
             (
                 wx.SystemSettings.GetColour(wx.SYS_COLOUR_HIGHLIGHTTEXT)
                 if event in self._selection
-                else self.GetForegroundColor(event)
+                else self.get_foreground_color(event)
             ),
         )
         text = shorten_text(
-            gc, self.GetText(event), x1 - x0 - self._margin * 2
+            gc, self.get_text(event), x1 - x0 - self._margin * 2
         )
         w, h = gc.GetTextExtent(text)
         gc.DrawText(
@@ -1016,7 +1016,7 @@ class CalendarCanvas(wx.Panel):
 
     def _draw_icons(self, gc, event, x0, y0, x1, y1):
         cx = x0
-        wx_icons = self.GetIcons(event)
+        wx_icons = self.get_icons(event)
         if wx_icons:
             cx += self._margin
             for wx_icon in wx_icons:
@@ -1027,7 +1027,7 @@ class CalendarCanvas(wx.Panel):
         return cx, y0, x1, y1
 
     def _get_start_recursive(self, event):
-        dt = self.GetStart(event)
+        dt = self.get_start(event)
         ls = [] if dt is None else [dt]
         for child in self.child_events(event):
             dt = self._get_start_recursive(child)
@@ -1036,7 +1036,7 @@ class CalendarCanvas(wx.Panel):
         return min(ls) if ls else None
 
     def _get_end_recursive(self, event):
-        dt = self.GetEnd(event)
+        dt = self.get_end(event)
         ls = [] if dt is None else [dt]
         for child in self.child_events(event):
             dt = self._get_end_recursive(child)
@@ -1052,8 +1052,8 @@ class CalendarCanvas(wx.Panel):
         )
 
         def compute_event(event):
-            event_start = self.GetStart(event)
-            event_end = self.GetEnd(event)
+            event_start = self.get_start(event)
+            event_end = self.get_end(event)
             event_r_start = self._get_start_recursive(event)
             event_r_end = self._get_end_recursive(event)
 
@@ -1111,7 +1111,7 @@ class CalendarCanvas(wx.Panel):
                     self._coords[event] = (start, end, rstart, rend, y, y_max)
                     return y_max
 
-        for root_event in self.GetRootEvents():
+        for root_event in self.get_root_events():
             compute_event(root_event)
 
         bmp = wx.Bitmap(10, 10)  # Don't care
@@ -1125,14 +1125,14 @@ class CalendarCanvas(wx.Panel):
             self._day_spans = []
             start_idx_header = 0
             start_idx_day = 0
-            current_fmt = self.FormatDateTime(self._start)
+            current_fmt = self.format_date_time(self._start)
             current_day = self._start.date()
             header_width = gc.GetTextExtent(current_fmt)[0]
             for idx in range(1, self._max_index):
                 date_time = self._start + datetime.timedelta(
                     minutes=self._precision * idx
                 )
-                fmt = self.FormatDateTime(date_time)
+                fmt = self.format_date_time(date_time)
                 if fmt != current_fmt:
                     header_width += gc.GetTextExtent(fmt)[0]
                     self._header_spans.append((start_idx_header, idx))
@@ -1163,7 +1163,6 @@ class CalendarPrintout(wx.Printout):
     def __init__(self, calendar, settings, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._calendar = calendar
-        self._settings = settings
         self._count = None
 
     def _page_count(self):

@@ -129,8 +129,7 @@ jobs:
         run: |
           # ============================================================
           # Optional bindings, declared as Recommends here, per distro,
-          # rather than as a blanket line in debian/control, mirroring
-          # the pip-bundling step above.
+          # rather than as a blanket line in debian/control.
           #
           #   python3-pywayland  the tray's hide on KDE Plasma Wayland
           #                      (docs/DEPENDENCIES.md). Add codenames

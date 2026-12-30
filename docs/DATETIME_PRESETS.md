@@ -35,7 +35,7 @@ Default date/time values for new tasks, configured in Preferences.
    - The Attribute model (setter + callback), so all domain invariants
      (recurrence, reminder clearing, child completion) fire correctly; or
    - A new `DateTimeComboCtrl` method such as
-     `ActivateValue(value, proposed=True)` + `DeactivateValue()`, where
+     `activate_value(value, proposed=True)` + `deactivate_value()`, where
      `proposed=True` means: set the internal display value and mark the
      checkbox checked, but flag the value as "proposed" so the editor
      knows whether the user has explicitly confirmed it.
@@ -60,7 +60,7 @@ There are two modes:
 
 | Mode | Checkbox State | Value Persisted | Where Applied |
 |------|---------------|----------------|---------------|
-| **Preset** | Checked | Yes — on the domain object at creation | `uicommand.py` (before editor opens) |
+| **Preset** | Checked | Yes — on the domain object at creation | Where the task is created (before editor opens) |
 | **Propose** | Unchecked | No — display hint only, hidden behind "N/A" | Editor widget (when editor opens) |
 
 Both modes compute the same datetime using `task.Task.suggested_date_time()`.
@@ -87,20 +87,20 @@ Format: `{preset|propose}_{day}_{time}`
 **Time options:** `startofday`, `startofworkingday`, `currenttime`, `endofworkingday`, `endofday`
 
 The prefix (`preset` or `propose`) determines the mode. The `suggested_date_time()`
-method strips the prefix (`dummy_prefix` at `task.py:1944`) and computes the
+method strips the prefix (`dummy_prefix`) and computes the
 same datetime regardless of mode.
 
-**File:** `taskcoachlib/config/defaults.py:78-82`
+**File:** `taskcoachlib/config/defaults.py`
 
-**Preferences UI:** `taskcoachlib/gui/dialog/preferences.py:2038-2127`
+**Preferences UI:** `TaskDatesPage` in `taskcoachlib/gui/dialog/preferences.py`
 
 The preferences UI help text explains the distinction:
 
 > New tasks start with "Preset" dates and times filled in and checked.
 > "Proposed" dates and times are filled in, but not checked.
 
-Note: Completion date only supports propose mode (`[check_choices[1]]` at
-`preferences.py:2103`).
+Note: Completion date only supports propose mode (`[check_choices[1]]` in
+`TaskDatesPage`).
 
 ---
 
@@ -110,16 +110,20 @@ Note: Completion date only supports propose mode (`[check_choices[1]]` at
 
 When the preference starts with `"preset"`:
 
-1. **Task creation** (`TaskNew.do_command()` in `uicommand.py`):
+1. **Task creation** (`TaskNew.do_command()` in `uicommand.py`; the same in
+   `new_sub_item_command()` in `viewer/task.py` for a subtask and in
+   `_add_attachments()` in `viewer/mixin.py` for a drop):
    ```python
    def do_command(self, event, show=True):
-       kwargs = self.taskKeywords.copy()
-       if self.__shouldPresetPlannedStartDateTime():
-           kwargs["plannedStartDateTime"] = task.Task.suggestedPlannedStartDateTime()
-       if self.__shouldPresetDueDateTime():
-           kwargs["dueDateTime"] = task.Task.suggestedDueDateTime()
-       # ... same for actualStart, completion, reminder
-       newTaskCommand = command.NewTaskCommand(self.taskList, **kwargs)
+       kwargs = self.task_keywords.copy()
+       if self.__should_preset_planned_start_date_time():
+           kwargs["planned_start_date_time"] = (
+               task.Task.suggested_planned_start_date_time()
+           )
+       if self.__should_preset_due_date_time():
+           kwargs["due_date_time"] = task.Task.suggested_due_date_time()
+       # ... same for the actual start, the completion and the reminder
+       new_task_command = command.NewTaskCommand(self.task_list, ..., **kwargs)
    ```
 
 2. **Task constructor** (`task.py:84-89`): The value is stored directly
@@ -133,11 +137,13 @@ When the preference starts with `"preset"`:
 
 `Attribute.__init__()` stores the value but does **NOT** fire the callback.
 Callbacks only fire on `Attribute.set()`. This means any business logic in
-the `_on*Changed` callback is skipped when a value is set via the constructor.
+the `_on_*_changed` callback is skipped when the constructor sets a value.
 
-For most date fields this is harmless — the callbacks for planned start,
-due date, and actual start just send change events and mark dirty,
-which happen separately during task creation.
+For most date fields this is harmless. The callbacks for planned start,
+due date, and actual start update the status, which the constructor
+computes itself, and send change events, which happen separately during
+task creation. In Implicit mode those of planned start and due date also
+set the planned duration; after a preset of both, the editor sets it.
 
 For the **reminder**, the callback's event is bypassed (below).
 
@@ -157,11 +163,11 @@ See also [REMINDERS.md](REMINDERS.md) for the reminder popup, sound
 playback, and snooze configuration.
 
 When `reminder` is passed to the Task constructor, `set_reminder()` is not
-called, so the `reminderChangedEventType` event is not fired.
+called, so the `reminder_changed_event_type` event is not fired.
 
 This is **not a problem**: the master timer list takes the new task's
 reminder second from the task list's add event (`_on_tasks_added`, via
-`timer_seconds()`), and the pass calls `task.processReminder()` at
+`timer_seconds()`), and the pass calls `task.process_reminder()` at
 that second (see [SCHEDULERS.md](SCHEDULERS.md#the-master-timer-list)),
 which reads `task.reminder()` directly.
 
@@ -218,8 +224,11 @@ def __init__(self, parent, value=None, suggested_value=None, ...):
 ```
 
 The sub-controls are initialized with the suggested datetime and hold it
-while the checkbox is unchecked. In preset mode, `value` is already
-non-None, so `suggested_value` is ignored.
+while the checkbox is unchecked. When the task has the date, preset
+or its own, `value` is non-None and `suggested_value` is ignored:
+unchecked and checked again, the task's date comes back, as in 1.x.
+From 2.0.1.59 to 2.0.3.13 the control kept the suggested date and
+wrote it over the task's own.
 
 For how the sub-controls serve as the stash for DateTimeComboCtrl (retaining
 the proposed value through activate/deactivate cycles), see
@@ -229,11 +238,11 @@ the proposed value through activate/deactivate cycles), see
 
 | Date Field | suggested_value |
 |-----------|---------------|
-| Planned start | `task.Task.suggestedPlannedStartDateTime()` |
-| Due date | `task.Task.suggestedDueDateTime()` |
-| Actual start | `task.Task.suggestedActualStartDateTime()` |
-| Completion | `task.Task.suggestedCompletionDateTime()` |
-| Reminder | `task.Task.suggestedReminderDateTime()` |
+| Planned start | `task.Task.suggested_planned_start_date_time()` |
+| Due date | `task.Task.suggested_due_date_time()` |
+| Actual start | `task.Task.suggested_actual_start_date_time()` |
+| Completion | `task.Task.suggested_completion_date_time()` |
+| Reminder | `task.Task.suggested_reminder_date_time()` |
 
 ---
 
@@ -276,7 +285,7 @@ task creation time (preset mode).
 ```python
 @classmethod
 def suggested_date_time(cls, default_date_time_setting, now=date.Now):
-    default_date_time = cls.settings.get("view", default_date_time_setting)
+    default_date_time = settings.get("view", default_date_time_setting)
     dummy_prefix, default_date, default_time = default_date_time.split("_")
     date_time = now()
     # Apply day offset: today, tomorrow, dayaftertomorrow, nextfriday, nextmonday
@@ -291,11 +300,11 @@ Key points:
 - Working day hours come from `efforthourstart` / `efforthourend` settings
 
 Convenience classmethods:
-- `suggestedPlannedStartDateTime()` → reads `defaultplannedstartdatetime`
-- `suggestedDueDateTime()` → reads `defaultduedatetime`
-- `suggestedActualStartDateTime()` → reads `defaultactualstartdatetime`
-- `suggestedCompletionDateTime()` → reads `defaultcompletiondatetime`
-- `suggestedReminderDateTime()` → reads `defaultreminderdatetime`
+- `suggested_planned_start_date_time()` → reads `defaultplannedstartdatetime`
+- `suggested_due_date_time()` → reads `defaultduedatetime`
+- `suggested_actual_start_date_time()` → reads `defaultactualstartdatetime`
+- `suggested_completion_date_time()` → reads `defaultcompletiondatetime`
+- `suggested_reminder_date_time()` → reads `defaultreminderdatetime`
 
 ---
 
@@ -315,7 +324,8 @@ list's add event instead, as for a [preset reminder](#reminder-preset)
 ## Related Documentation
 
 - [DATETIME_CONTROLS.md](DATETIME_CONTROLS.md) — DateTimeComboCtrl widget API,
-  ActivateValue/DeactivateValue, suggested datetime old behavior reference
+  `activate_value()`/`deactivate_value()`, suggested datetime old behavior
+  reference
 - [ATTRIBUTE_PATTERN.md](ATTRIBUTE_PATTERN.md) — Attribute model, setter/callback
   pattern, constructor vs `.set()` behavior, three-layer relationship
 - [DURATION_CALCULATIONS.md](DURATION_CALCULATIONS.md) — Duration modes,

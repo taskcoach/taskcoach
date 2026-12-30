@@ -28,8 +28,8 @@ class CategorizableCompositeObject(base.CompositeObject):
         self.__categories = base.SetAttribute(
             kwargs.pop("categories", set()),
             self,
-            self.addCategoryEvent,
-            self.removeCategoryEvent,
+            self.add_category_event,
+            self.remove_category_event,
         )
         super().__init__(*args, **kwargs)
         # The one place that keeps the categories' member index
@@ -51,104 +51,105 @@ class CategorizableCompositeObject(base.CompositeObject):
         return result
 
     @classmethod
-    def categoryAddedEventType(cls):
+    def category_added_event_type(cls):
         return "categorizable.category.add"
 
-    def addCategory(self, *categories, **kwargs):
+    def add_category(self, *categories, **kwargs):
         return self.__categories.add(
             set(categories), event=kwargs.pop("event", None)
         )
 
-    def addCategoryEvent(self, event, *categories):
+    def add_category_event(self, event, *categories):
         for category in categories:
             category.member_joined(self, event)
-        event.addSource(
-            self, *categories, **dict(type=self.categoryAddedEventType())
+        event.add_source(
+            self, *categories, **dict(type=self.category_added_event_type())
         )
         for child in self.children(recursive=True):
-            event.addSource(
-                child, *categories, **dict(type=child.categoryAddedEventType())
+            event.add_source(
+                child,
+                *categories,
+                **dict(type=child.category_added_event_type())
             )
 
     @classmethod
-    def categoryRemovedEventType(cls):
+    def category_removed_event_type(cls):
         return "categorizable.category.remove"
 
-    def removeCategory(self, *categories, **kwargs):
+    def remove_category(self, *categories, **kwargs):
         return self.__categories.remove(
             set(categories), event=kwargs.pop("event", None)
         )
 
-    def removeCategoryEvent(self, event, *categories):
+    def remove_category_event(self, event, *categories):
         for category in categories:
             category.member_left(self, event)
-        event.addSource(
-            self, *categories, **dict(type=self.categoryRemovedEventType())
+        event.add_source(
+            self, *categories, **dict(type=self.category_removed_event_type())
         )
         for child in self.children(recursive=True):
-            event.addSource(
+            event.add_source(
                 child,
                 *categories,
-                **dict(type=child.categoryRemovedEventType())
+                **dict(type=child.category_removed_event_type())
             )
 
-    def setCategories(self, categories, event=None):
+    def set_categories(self, categories, event=None):
         return self.__categories.set(set(categories), event=event)
 
     @staticmethod
-    def categoriesSortFunction(**kwargs):
-        """Return a sort key for sorting by categories. Since a categorizable
-        can have multiple categories we first sort the categories by their
-        subjects. If the sorter is in tree mode, we also take the categories
-        of the children of the categorizable into account, after the
-        categories of the categorizable itself. If the sorter is in list
-        mode we also take the categories of the parent (recursively) into
-        account, again after the categories of the categorizable itself."""
+    def categories_sort_function(**kwargs):
+        """Return a sort key for sorting by categories. Since a
+        categorizable can have multiple categories we first sort the
+        categories by their subjects. If the sorter is in tree mode, we
+        also take the categories of the children of the categorizable
+        into account, after the categories of the categorizable itself.
+        If the sorter is in list mode we also take the categories of the
+        parent (recursively) into account, again after the categories of
+        the categorizable itself."""
 
-        def sortKeyFunction(categorizable):
-            def sortedSubjects(items):
+        def sort_key_function(categorizable):
+            def sorted_subjects(items):
                 return sorted([item.subject(recursive=True) for item in items])
 
             categories = categorizable.categories()
-            sorted_category_subjects = sortedSubjects(categories)
+            sorted_category_subjects = sorted_subjects(categories)
             is_list_mode = not kwargs.get("tree_mode", False)
             child_categories = (
                 categorizable.categories(recursive=True, upwards=is_list_mode)
                 - categories
             )
-            sorted_category_subjects.extend(sortedSubjects(child_categories))
+            sorted_category_subjects.extend(sorted_subjects(child_categories))
             return sorted_category_subjects
 
-        return sortKeyFunction
+        return sort_key_function
 
     @classmethod
-    def categoriesSortEventTypes(cls):
+    def categories_sort_event_types(cls):
         """The event types that influence the categories sort order."""
         return (
-            cls.categoryAddedEventType(),
-            cls.categoryRemovedEventType(),
+            cls.category_added_event_type(),
+            cls.category_removed_event_type(),
         )
 
     @classmethod
-    def categorySubjectChangedEventType(cls):
+    def category_subject_changed_event_type(cls):
         return "categorizable.category.subject"
 
-    def categorySubjectChangedEvent(self, event, subject):
+    def category_subject_changed_event(self, event, subject):
         for categorizable in [self] + self.children(recursive=True):
-            event.addSource(
+            event.add_source(
                 categorizable,
                 subject,
-                type=categorizable.categorySubjectChangedEventType(),
+                type=categorizable.category_subject_changed_event_type(),
             )
 
     @classmethod
-    def modificationEventTypes(cls):
-        event_types = super(
-            CategorizableCompositeObject, cls
-        ).modificationEventTypes()
+    def modification_event_types(cls):
+        event_types = super().modification_event_types()
         return event_types + [
-            cls.categoryAddedEventType(),
-            cls.categoryRemovedEventType(),
+            cls.category_added_event_type(),
+            cls.category_removed_event_type(),
         ]
 
 

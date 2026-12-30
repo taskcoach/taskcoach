@@ -42,13 +42,14 @@ class WakeFromIdleFrame(NotificationFrameBase):
         super().__init__(*args, **kwargs)
 
     def add_inner_content(self, sizer, panel):
-        idle_time_formatted = render.dateTime(self._idle_time)
+        idle_time_formatted = render.date_time(self._idle_time)
         sizer.Add(
             wx.StaticText(
                 panel,
                 wx.ID_ANY,
                 _(
-                    "No user input since %s. The following task was\nbeing tracked:"
+                    "No user input since %s. The following task was\nbeing "
+                    "tracked:"
                 )
                 % idle_time_formatted,
             )
@@ -85,14 +86,14 @@ class WakeFromIdleFrame(NotificationFrameBase):
     def do_stop_at(self, event):
         self._displayed.remove(self._effort)
         EditEffortStopDateTimeCommand(
-            newValue=self._idle_time, items=[self._effort]
+            new_value=self._idle_time, items=[self._effort]
         ).do()
         self.do_close()
 
     def do_stop_resume(self, event):
         self._displayed.remove(self._effort)
         EditEffortStopDateTimeCommand(
-            newValue=self._idle_time, items=[self._effort]
+            new_value=self._idle_time, items=[self._effort]
         ).do()
         NewEffortCommand(items=[self._effort.task()]).do()
         self.do_close()
@@ -108,26 +109,26 @@ class IdleController(Observer, IdleNotifier):
         super().__init__()
 
         self._tracker = effort.EffortListTracker(self._effort_list)
-        self.registerObserver(
+        self.register_observer(
             self._on_tracked_changed,
-            eventType=self._tracker.changed_event_type(),
-            eventSource=self._tracker,
+            event_type=self._tracker.changed_event_type(),
+            event_source=self._tracker,
         )
 
-        self.registerObserver(self._on_power_off, eventType="powermgt.off")
-        self.registerObserver(self._on_power_on, eventType="powermgt.on")
-        self.registerObserver(
+        self.register_observer(self._on_power_off, event_type="powermgt.off")
+        self.register_observer(self._on_power_on, event_type="powermgt.on")
+        self.register_observer(
             self._on_min_idle_time_changed,
-            eventType="feature.minidletime",
+            event_type="feature.minidletime",
         )
 
         self._log_backend_if_enabled()
         self._on_tracked_changed()
 
-    def _on_power_off(self, event):  # pylint: disable=W0613
+    def _on_power_off(self, event):
         self.poweroff()
 
-    def _on_power_on(self, event):  # pylint: disable=W0613
+    def _on_power_on(self, event):
         self.poweron()
 
     def _log_backend_if_enabled(self):
@@ -176,13 +177,13 @@ class IdleController(Observer, IdleNotifier):
                 prefix="IDLE",
             )
 
-    def _on_tracked_changed(self, event=None):  # pylint: disable=W0613
+    def _on_tracked_changed(self, event=None):
         if self._tracker.tracked_efforts():
             self.resume()
         else:
             self.pause()
 
-    def _on_min_idle_time_changed(self, event):  # pylint: disable=W0613
+    def _on_min_idle_time_changed(self, event):
         self._log_backend_if_enabled()
         # Through resume(), so polling that starts now does not count
         # the time since tracking started as idle.

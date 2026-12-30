@@ -28,11 +28,11 @@ from taskcoachlib.gui.icons import image_list_cache
 
 
 class _IconListCtrl(wx.ListCtrl):
-    """Virtual list control — only visible rows are rendered.
+    """Virtual list control - only visible rows are rendered.
 
     5 columns: Label (with icon), Hints, Theme, Context, Key.
-    Data lives in _items; wx asks for visible rows via OnGetItem* callbacks.
-    """
+    Data lives in _items; wx asks for visible rows via OnGetItem*
+    callbacks."""
 
     def __init__(self, parent):
         super().__init__(
@@ -100,7 +100,8 @@ class _IconListCtrl(wx.ListCtrl):
     # --- Public API ---
 
     def SetItems(self, items, current_icon_id=""):
-        """Set items: list of (icon_id, label, hints, theme, context, enabled) tuples."""
+        """Set items: list of (icon_id, label, hints, theme, context,
+        enabled) tuples."""
         self._all_items = list(items)
         self._items = list(items)
         self._enabled_ids = {item[0] for item in items if item[5]}
@@ -117,7 +118,7 @@ class _IconListCtrl(wx.ListCtrl):
                 self.EnsureVisible(i)
                 return
 
-    def FilterItems(self, filter_text):
+    def filter_items(self, filter_text):
         """Start debounced filter - waits 300ms after last keystroke."""
         self._pending_filter = filter_text
         self._filter_later()
@@ -146,11 +147,12 @@ class _IconListCtrl(wx.ListCtrl):
                 break
 
     def _matches_all_terms(self, item, terms):
-        """Return True if ALL terms are found in item's searchable fields (AND search).
+        """Return True if ALL terms are found in item's searchable
+        fields (AND search).
 
-        Searches icon_id, label, hints. Theme and context are included based on
-        iconpicker preferences (search_include_theme, search_include_context).
-        """
+        Searches icon_id, label, hints. Theme and context are included
+        based on iconpicker preferences (search_include_theme,
+        search_include_context)."""
         icon_id = item[0].lower()
         label = item[1].lower()
         hints = item[2].lower()
@@ -166,8 +168,9 @@ class _IconListCtrl(wx.ListCtrl):
 
         return all(term in searchable for term in terms)
 
-    def GetSelectedIconId(self):
-        """Return icon_id of selected row, "" if nothing selected, None if disabled."""
+    def get_selected_icon_id(self):
+        """Return icon_id of selected row, "" if nothing selected, None
+        if disabled."""
         sel = self.GetFirstSelected()
         if sel == -1:
             return ""
@@ -176,20 +179,20 @@ class _IconListCtrl(wx.ListCtrl):
             return None
         return icon_id
 
-    def SetSelectCallback(self, callback):
+    def set_select_callback(self, callback):
         """Set callback for double-click/enter selection."""
         self._on_select_callback = callback
 
     def _on_item_activated(self, event):
         """Handle double-click or enter on item."""
-        icon_id = self.GetSelectedIconId()
+        icon_id = self.get_selected_icon_id()
         if icon_id and self._on_select_callback:
             self._on_select_callback(icon_id)
 
     def _on_key_down(self, event):
         key = event.GetKeyCode()
         if key == wx.WXK_RETURN or key == wx.WXK_NUMPAD_ENTER:
-            icon_id = self.GetSelectedIconId()
+            icon_id = self.get_selected_icon_id()
             if icon_id and self._on_select_callback:
                 self._on_select_callback(icon_id)
         else:
@@ -221,7 +224,7 @@ class _IconDialog(wx.Dialog):
         items = self._load_icons()
         self._listbox = _IconListCtrl(panel)
         self._listbox.SetItems(items, current_icon_id)
-        self._listbox.SetSelectCallback(self._on_item_selected)
+        self._listbox.set_select_callback(self._on_item_selected)
         sizer.Add(
             self._listbox, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 5
         )
@@ -232,13 +235,13 @@ class _IconDialog(wx.Dialog):
         dlg_sizer = wx.BoxSizer(wx.VERTICAL)
         dlg_sizer.Add(panel, 1, wx.EXPAND)
 
-        # Button bar — created manually (not CreateStdDialogButtonSizer)
+        # Button bar - created manually (not CreateStdDialogButtonSizer)
         # so all buttons are siblings and tab order can be controlled.
-        # Tab order: list → Clear → Cancel → OK
+        # Tab order: list -> Clear -> Cancel -> OK
         btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
         if allow_clear:
-            self._clearBtn = wx.Button(self, wx.ID_CLEAR, _("Clear"))
-            btn_sizer.Add(self._clearBtn, 0, wx.LEFT | wx.RIGHT, 5)
+            self._clear_btn = wx.Button(self, wx.ID_CLEAR, _("Clear"))
+            btn_sizer.Add(self._clear_btn, 0, wx.LEFT | wx.RIGHT, 5)
             self.Bind(wx.EVT_BUTTON, self._on_clear, id=wx.ID_CLEAR)
         btn_sizer.AddStretchSpacer()
         cancel_btn = wx.Button(self, wx.ID_CANCEL)
@@ -264,7 +267,7 @@ class _IconDialog(wx.Dialog):
 
         self._search.Bind(
             wx.EVT_TEXT,
-            lambda e: self._listbox.FilterItems(self._search.GetValue()),
+            lambda e: self._listbox.filter_items(self._search.GetValue()),
         )
         self._search.Bind(wx.EVT_TEXT_ENTER, self._on_enter)
         self._search.Bind(wx.EVT_KEY_DOWN, self._on_key)
@@ -277,16 +280,16 @@ class _IconDialog(wx.Dialog):
             self._search.SetFocus()
             self._search.SetInsertionPoint(0)
 
-    def GetSelectedIconId(self):
+    def get_selected_icon_id(self):
         """Return the selected icon_id (str), or None if cancelled."""
         return self._selected_icon_id
 
     def _on_cancel(self, event):
         self._search.SetValue("")
-        self._listbox.FilterItems("")
+        self._listbox.filter_items("")
 
     def _on_enter(self, event):
-        icon_id = self._listbox.GetSelectedIconId()
+        icon_id = self._listbox.get_selected_icon_id()
         if icon_id:
             self._on_item_selected(icon_id)
 
@@ -300,14 +303,14 @@ class _IconDialog(wx.Dialog):
             event.Skip()
 
     def _on_ok(self, event):
-        """OK button — confirm the currently highlighted item."""
-        icon_id = self._listbox.GetSelectedIconId()
+        """OK button - confirm the currently highlighted item."""
+        icon_id = self._listbox.get_selected_icon_id()
         if icon_id:
             self._selected_icon_id = icon_id
             self.EndModal(wx.ID_OK)
 
     def _on_clear(self, event):
-        """Clear button — select no icon (empty icon_id)."""
+        """Clear button - select no icon (empty icon_id)."""
         self._selected_icon_id = ""
         self.EndModal(wx.ID_OK)
 
@@ -341,7 +344,7 @@ class _IconDialog(wx.Dialog):
             return excluded
         if self._exclude == "data":
             excluded = set()
-            task_file = getattr(app, "taskFile", None)
+            task_file = getattr(app, "task_file", None)
             if task_file is None:
                 return excluded
             for obj in task_file.tasks():
@@ -415,18 +418,18 @@ class _IconDialog(wx.Dialog):
 class IconPicker(buttons.ThemedGenBitmapTextButton):
     """Searchable icon picker button.
 
-    A themed button that displays the selected icon and label. Clicking opens
-    a modal dialog with a searchable list of all available icons.
+    A themed button that displays the selected icon and label. Clicking
+    opens a modal dialog with a searchable list of all available icons.
 
     The button always displays with active/enabled appearance, even when
-    "No icon" is selected. A transparent placeholder bitmap is required because
-    GenBitmapButton.SetBitmapLabel() calls bitmap.ConvertToImage() which fails
-    on wx.NullBitmap.
+    "No icon" is selected; it then holds no bitmap (see __init__).
 
     Args:
         parent: Parent window
-        current_icon_id: Currently selected icon_id (empty string for "No icon")
-        exclude: None (no exclusion), "status" (exclude status icons), "data" (exclude data icons)
+        current_icon_id: Currently selected icon_id (empty string for
+            "No icon")
+        exclude: None (no exclusion), "status" (exclude status icons),
+            "data" (exclude data icons)
         no_icon: If True, allow clearing the icon (default: True)
     """
 
@@ -450,9 +453,10 @@ class IconPicker(buttons.ThemedGenBitmapTextButton):
         self._current_label = ""
         self._current_bmp = None
 
-        # Initialize button - GenBitmapButton requires a bitmap in constructor,
-        # but we immediately clear it. For "no icon" state, bmpLabel stays None.
-        # Never call SetBitmapLabel(None) - that hits wxPython bug #2093.
+        # Initialize button - GenBitmapButton requires a bitmap in
+        # constructor, but we immediately clear it. For "no icon" state,
+        # bmpLabel stays None. Never call SetBitmapLabel(None):
+        # wxPython crashes on it.
         super().__init__(
             parent, wx.ID_ANY, wx.Bitmap(1, 1), "", style=wx.BORDER_NONE
         )
@@ -478,9 +482,9 @@ class IconPicker(buttons.ThemedGenBitmapTextButton):
     def SetBitmapLabel(self, bitmap, create_others=True):
         """Set bitmap label. Passing None/invalid bitmap is an error.
 
-        For "no icon" state, set bmpLabel=None directly instead of calling this.
-        This avoids wxPython bug #2093 where GenBitmapButton crashes on NullBitmap.
-        """
+        For "no icon" state, set bmpLabel=None directly instead of
+        calling this. wxPython's GenBitmapButton crashes on
+        NullBitmap."""
         if bitmap is None or not bitmap.IsOk():
             log_step(
                 "ERROR: SetBitmapLabel called with invalid bitmap - use "
@@ -491,7 +495,8 @@ class IconPicker(buttons.ThemedGenBitmapTextButton):
         super().SetBitmapLabel(bitmap, create_others)
 
     def _get_icon_size(self):
-        """Return (width, height) of current icon, or (0, 0) if no icon."""
+        """Return (width, height) of current icon, or (0, 0) if no
+        icon."""
         if self.bmpLabel and self.bmpLabel.IsOk():
             return self.bmpLabel.GetWidth(), self.bmpLabel.GetHeight()
         return 0, 0
@@ -501,7 +506,8 @@ class IconPicker(buttons.ThemedGenBitmapTextButton):
 
         Returns (text_start_x, non_text_width, icon_size) where:
         - text_start_x: x position where text drawing starts
-        - non_text_width: total width used by padding and icon (for width calculations)
+        - non_text_width: total width used by padding and icon (for
+          width calculations)
         - icon_size: (width, height) of icon, or (0, 0) if none
         """
         bw, bh = self._get_icon_size()
@@ -518,8 +524,9 @@ class IconPicker(buttons.ThemedGenBitmapTextButton):
         if self._current_bmp and self._current_bmp.IsOk():
             self.SetBitmapLabel(self._current_bmp)
         else:
-            # No icon - set internal state directly, never call SetBitmapLabel(None)
-            # This avoids wxPython bug #2093
+            # No icon - set internal state directly, never call
+            # SetBitmapLabel(None)
+            # wxPython crashes on it
             self.bmpLabel = None
             self.bmpDisabled = None
             self.bmpFocus = None
@@ -597,7 +604,7 @@ class IconPicker(buttons.ThemedGenBitmapTextButton):
             self._no_icon,
         )
         if dialog.ShowModal() == wx.ID_OK:
-            icon_id = dialog.GetSelectedIconId()
+            icon_id = dialog.get_selected_icon_id()
             if icon_id is not None:
                 self.SetValue(icon_id)
                 evt = wx.CommandEvent(wx.wxEVT_COMBOBOX, self.GetId())
@@ -644,5 +651,6 @@ class IconPicker(buttons.ThemedGenBitmapTextButton):
 
 
 def _(text):
-    """Placeholder for i18n - will use the actual translation function."""
+    """Placeholder for i18n - will use the actual translation
+    function."""
     return text

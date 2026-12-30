@@ -69,9 +69,9 @@ How:
 
 - Each page's `values()` lists what OK and Apply save: (section,
   option, value) for each control the `add*Setting` helpers made
-  (`_booleanSettings`, `_choiceSettings`, `_multipleChoiceSettings`,
-  `_integerSettings`, `_colorSettings`, `_fontSettings`,
-  `_iconSettings`, `_pathSettings`), and the page's own controls:
+  (`_boolean_settings`, `_choice_settings`, `_multiple_choice_settings`,
+  `_integer_settings`, `_color_settings`, `_font_settings`,
+  `_icon_settings`, `_path_settings`), and the page's own controls:
   Regional's six choices and `view.language`, Statuses' priorities,
   Features' working hours, Theme's "Other Months Days Background",
   Durations' presets. `ok()` saves that list, so Apply's state and
@@ -138,4 +138,4 @@ Until 2026-10-07 (the same in 2.0.3.0):
 | `taskcoachlib/widgets/notebook.py` | The pages' layout |
 | `taskcoachlib/config/defaults.py` | The default values |
 | `taskcoachlib/config/settings.py` | The settings store |
-| `tests/unittests/guiTests/PreferencesTest.py` | Cancel, OK, Apply and Apply's state |
+| `tests/unittests/guitests/test_preferences.py` | Cancel, OK, Apply and Apply's state |

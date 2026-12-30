@@ -158,8 +158,9 @@ copy_application() {
     # Copy TaskCoach source
     cp -r "$PROJECT_ROOT/taskcoachlib" "$APPDIR/usr/share/taskcoach/"
     cp "$PROJECT_ROOT/taskcoach.py" "$APPDIR/usr/share/taskcoach/"
-    # Default "Welcome" document. settings.pathToSystemWelcomeFile() finds it
-    # via dirname(sys.argv[0])/Welcome.tsk and opens it on first run.
+    # Default "Welcome" document, opened on first run:
+    # settings.path_to_system_welcome_file() finds it via
+    # dirname(sys.argv[0])/Welcome.tsk.
     cp "$PROJECT_ROOT/Welcome.tsk" "$APPDIR/usr/share/taskcoach/"
 
     # Copy icons
@@ -195,10 +196,10 @@ PYTHON="$APPDIR/opt/python3.13/bin/python3.13"
 
 # Set up Python environment
 export PYTHONHOME="$APPDIR/opt/python3.13"
-export PYTHONPATH="$APPDIR/usr/share/taskcoach:$APPDIR/opt/python3.13/lib/python3.13/site-packages:$PYTHONPATH"
+export PYTHONPATH="$APPDIR/usr/share/taskcoach:$APPDIR/opt/python3.13/lib/python3.13/site-packages${PYTHONPATH:+:$PYTHONPATH}"
 
 # Set up library paths
-export LD_LIBRARY_PATH="$APPDIR/opt/python3.13/lib:$APPDIR/usr/lib:$LD_LIBRARY_PATH"
+export LD_LIBRARY_PATH="$APPDIR/opt/python3.13/lib:$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # Set up PATH
 export PATH="$APPDIR/opt/python3.13/bin:$APPDIR/usr/bin:$PATH"

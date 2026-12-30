@@ -29,32 +29,34 @@ class GridCursor:
 
     def __init__(self, columns):
         self.__columns = columns
-        self.__nextPosition = (0, 0)
+        self.__next_position = (0, 0)
 
     def __update_position(self, colspan):
-        """Update the position of the cursor, taking colspan into account."""
-        row, column = self.__nextPosition
+        """Update the position of the cursor, taking colspan into
+        account."""
+        row, column = self.__next_position
         if column == self.__columns - colspan:
             row += 1
             column = 0
         else:
             column += colspan
-        self.__nextPosition = (row, column)
+        self.__next_position = (row, column)
 
     def next(self, colspan=1):
-        row, column = self.__nextPosition
+        row, column = self.__next_position
         self.__update_position(colspan)
         return row, column
 
     def max_row(self):
-        row, column = self.__nextPosition
+        row, column = self.__next_position
         return max(0, row - 1) if column == 0 else row
 
 
 class BookPage(wx.Panel):
     """A page in a notebook."""
 
-    # Outer margin around page content (modern UI best practice: 10-12px)
+    # Outer margin around page content (modern UI best practice:
+    # 10-12px)
     _outer_margin = 10
     # Grid spacing - subclasses can override
     _vgap = 0
@@ -67,20 +69,24 @@ class BookPage(wx.Panel):
         self._columns = columns
         self._position = GridCursor(columns)
         if growable_column is None:
-            self._growableColumn = columns - 1
+            self._growable_column = columns - 1
         else:
-            self._growableColumn = growable_column
+            self._growable_column = growable_column
 
     def fit(self):
-        # Wrap GridBagSizer in outer BoxSizer with margins for proper spacing
-        # Only create the outer sizer once - calling fit() multiple times is safe
-        if not hasattr(self, "_outerSizer") or self._outerSizer is None:
-            self._outerSizer = wx.BoxSizer(wx.VERTICAL)
-            self._outerSizer.Add(
+        # Wrap GridBagSizer in outer BoxSizer with margins for proper
+        # spacing
+        # Only create the outer sizer once - calling fit() multiple
+        # times is safe
+        if not hasattr(self, "_outer_sizer") or self._outer_sizer is None:
+            self._outer_sizer = wx.BoxSizer(wx.VERTICAL)
+            self._outer_sizer.Add(
                 self._sizer, 1, wx.EXPAND | wx.ALL, self._outer_margin
             )
-            self.SetSizer(self._outerSizer)
-        self.Layout()  # Force layout recalculation (needed on Windows for lazy-loaded pages)
+            self.SetSizer(self._outer_sizer)
+        # Force layout recalculation (needed on Windows for lazy-loaded
+        # pages)
+        self.Layout()
 
     def __default_flags(self, controls):
         """Return the default flags for placing a list of controls."""
@@ -107,8 +113,8 @@ class BookPage(wx.Panel):
         flags for placing the controls can be overridden by
         providing a keyword parameter 'flags'. flags should be a
         list of flags (wx.ALIGN_LEFT and the like). The list may
-        contain None for controls that should be placed using the default
-        flag. If the flags list is shorter than the number of
+        contain None for controls that should be placed using the
+        default flag. If the flags list is shorter than the number of
         controls it is extended with as much 'None's as needed.
         So, add_entry(aLabel, aTextCtrl, flags=[None, wx.ALIGN_LEFT])
         will place the label with the default flag and will place the
@@ -135,11 +141,11 @@ class BookPage(wx.Panel):
         # There are asserts to fail if the column is already
         # marked growable or if there is no column yet created
         if (
-            self._growableColumn > -1
-            and self._growableColumn >= last_column_index
+            self._growable_column > -1
+            and self._growable_column >= last_column_index
         ):
-            self._sizer.AddGrowableCol(self._growableColumn)
-            self._growableColumn = -1
+            self._sizer.AddGrowableCol(self._growable_column)
+            self._growable_column = -1
 
     def add_line(self):
         line = wx.StaticLine(self)
@@ -169,7 +175,8 @@ class BookPage(wx.Panel):
 
 
 class ScrolledBookPage(scrolledpanel.ScrolledPanel):
-    """A scrollable page in a notebook. Use for pages with lots of content."""
+    """A scrollable page in a notebook. Use for pages with lots of
+    content."""
 
     # Outer margin around page content
     _outer_margin = 10
@@ -184,18 +191,19 @@ class ScrolledBookPage(scrolledpanel.ScrolledPanel):
         self._columns = columns
         self._position = GridCursor(columns)
         if growable_column is None:
-            self._growableColumn = columns - 1
+            self._growable_column = columns - 1
         else:
-            self._growableColumn = growable_column
+            self._growable_column = growable_column
 
     def fit(self):
-        # Wrap GridBagSizer in outer BoxSizer with margins for proper spacing
-        if not hasattr(self, "_outerSizer") or self._outerSizer is None:
-            self._outerSizer = wx.BoxSizer(wx.VERTICAL)
-            self._outerSizer.Add(
+        # Wrap GridBagSizer in outer BoxSizer with margins for proper
+        # spacing
+        if not hasattr(self, "_outer_sizer") or self._outer_sizer is None:
+            self._outer_sizer = wx.BoxSizer(wx.VERTICAL)
+            self._outer_sizer.Add(
                 self._sizer, 1, wx.EXPAND | wx.ALL, self._outer_margin
             )
-            self.SetSizer(self._outerSizer)
+            self.SetSizer(self._outer_sizer)
         self.SetupScrolling(scroll_x=True, scroll_y=True)
         self.Layout()
 
@@ -237,11 +245,11 @@ class ScrolledBookPage(scrolledpanel.ScrolledPanel):
             self._sizer.AddGrowableRow(self._position.max_row())
         # Add growable column once, when first entry has been added
         if (
-            self._growableColumn >= 0
+            self._growable_column >= 0
             and self._sizer.GetItemCount() >= self._columns
         ):
-            self._sizer.AddGrowableCol(self._growableColumn)
-            self._growableColumn = -1
+            self._sizer.AddGrowableCol(self._growable_column)
+            self._growable_column = -1
 
     def add_line(self):
         line = wx.StaticLine(self)
@@ -280,7 +288,7 @@ def _paint_at_next_frame():
     has asked for the paint, at the next frame."""
 
 
-class BookMixin(object):
+class BookMixin:
     """Mixin class for *book"""
 
     _bitmap_size = (LIST_ICON_SIZE, LIST_ICON_SIZE)
@@ -291,8 +299,8 @@ class BookMixin(object):
         self.Bind(self.page_changed_event, self.on_page_changed)
 
     def __getitem__(self, index):
-        """More pythonic way to get a specific page, also useful for iterating
-        over all pages, e.g: for page in notebook: ..."""
+        """More pythonic way to get a specific page, also useful for
+        iterating over all pages, e.g: for page in notebook: ..."""
         if index < self.GetPageCount():
             return self.GetPage(index)
         else:
@@ -303,7 +311,8 @@ class BookMixin(object):
         event.Skip()
 
     def AddPage(self, page, name, icon_id=None):
-        """Override AddPage to allow for simply specifying the icon_id."""
+        """Override AddPage to allow for simply specifying the
+        icon_id."""
         bitmap = icon_catalog.get_bitmap(icon_id, self._bitmap_size[0])
         super().AddPage(page, name, bitmap=bitmap)
 
@@ -330,7 +339,8 @@ class Notebook(BookMixin, aui.AuiNotebook):
         tab_ctrl = self.GetActiveTabCtrl()
         if tab_ctrl:
             tab_ctrl.Bind(wx.EVT_MOUSEWHEEL, self.__on_tab_mouse_wheel)
-        # Disable focus on internal AUI TabFrame to prevent "lost" tab keypress
+        # Disable focus on internal AUI TabFrame to prevent "lost" tab
+        # keypress
         self.__disable_tab_frame_focus()
 
     def __queue_layout(self):
@@ -355,7 +365,7 @@ class Notebook(BookMixin, aui.AuiNotebook):
         """Load a layout SavePerspective wrote; False, the tabs
         unchanged, for one that would leave a page with no tab. AGW
         takes every tab off before it reads the layout, and a page it
-        does not find there gets none (#487)."""
+        does not find there gets none."""
         if not self.__shows_every_page(layout):
             return False
         return super().LoadPerspective(layout)
@@ -434,7 +444,8 @@ class Notebook(BookMixin, aui.AuiNotebook):
                 child.SetCanFocus(False)
 
     def __on_tab_mouse_wheel(self, event):
-        """Handle mouse wheel scrolling on the tab bar to switch tabs."""
+        """Handle mouse wheel scrolling on the tab bar to switch
+        tabs."""
         rotation = event.GetWheelRotation()
         if rotation > 0:
             self.AdvanceSelection(False)  # Previous tab

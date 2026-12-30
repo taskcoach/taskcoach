@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -36,11 +34,12 @@ from .icons.icon_library import icon_catalog, LIST_ICON_SIZE
 TRAY_ICON_SIZE_MACOS = 128
 _TRAY_THEME_PATH = os.path.join(os.path.dirname(__file__), "icons", "tray")
 
-# Flatpak app id. Under Flatpak the bundled tray theme (_TRAY_THEME_PATH) is
-# inside the sandbox, which the StatusNotifierItem host cannot read. The
-# manifest installs app-id-namespaced tray icons into the exported
-# /app/share/icons instead, so the host resolves them by name. These names
-# must match the icon files installed there (see build.in/flatpak/icons/).
+# Flatpak app id. Under Flatpak the bundled tray theme
+# (_TRAY_THEME_PATH) is inside the sandbox, which the StatusNotifierItem
+# host cannot read. The manifest installs app-id-namespaced tray icons
+# into the exported /app/share/icons instead, so the host resolves them
+# by name. These names must match the icon files installed there (see
+# build.in/flatpak/icons/).
 _FLATPAK_APP_ID = "io.github.taskcoach.TaskCoach"
 
 
@@ -50,17 +49,18 @@ def _is_flatpak():
 
 
 # Check for AppIndicator availability on Linux/GTK
-# AppIndicator is only used when wx.adv.TaskBarIcon is not available (e.g., Wayland).
-# On X11, wx.adv.TaskBarIcon is preferred because it supports left-click events.
-_APPINDICATOR_MODULE = None
+# AppIndicator is only used when wx.adv.TaskBarIcon is not available
+# (e.g., Wayland). On X11, wx.adv.TaskBarIcon is preferred because it
+# supports left-click events.
+_appindicator_module = None
 _APPINDICATOR_AVAILABLE = False
 
 # Pre-load AppIndicator module on GTK systems (for potential fallback)
-if operating_system.isGTK():
+if operating_system.is_gtk():
     try:
-        from . import appindicator as _APPINDICATOR_MODULE
+        from . import appindicator as _appindicator_module
 
-        _APPINDICATOR_AVAILABLE = _APPINDICATOR_MODULE.APPINDICATOR_AVAILABLE
+        _APPINDICATOR_AVAILABLE = _appindicator_module.APPINDICATOR_AVAILABLE
     except ImportError as e:
         logging.getLogger(__name__).debug(
             f"AppIndicator module not available: {e}"
@@ -83,8 +83,8 @@ class _OnceAfterBursts:
         self.__under_way = set()  # The begin events of the bursts
         self.__due = False
         for begin, end in self._BURSTS:
-            observer.registerObserver(self.__on_begin, eventType=begin)
-            observer.registerObserver(self.__on_end, eventType=end)
+            observer.register_observer(self.__on_begin, event_type=begin)
+            observer.register_observer(self.__on_end, event_type=end)
 
     def __call__(self):
         if self.__under_way:
@@ -129,44 +129,44 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
         self.__tick_icon_id = tick_icon_id
         self.__tack_icon_id = tack_icon_id
         self.__update_tooltip = _OnceAfterBursts(self, self.__set_tooltip_text)
-        self.registerObserver(
+        self.register_observer(
             self.on_task_list_changed,
-            eventType=task_list.addItemEventType(),
-            eventSource=task_list,
+            event_type=task_list.add_item_event_type(),
+            event_source=task_list,
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_task_list_changed,
-            eventType=task_list.removeItemEventType(),
-            eventSource=task_list,
+            event_type=task_list.remove_item_event_type(),
+            event_source=task_list,
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_tracking_changed,
-            eventType=task.Task.trackingChangedEventType(),
+            event_type=task.Task.tracking_changed_event_type(),
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_change_due_date_time,
-            eventType=task.Task.dueDateTimeChangedEventType(),
+            event_type=task.Task.due_date_time_changed_event_type(),
         )
         # The tool tip counts statuses: follow their changes, sent once
         # the tasks have changed (the due soon hours setting's own event
         # can come before the tasks change)
-        self.registerObserver(
+        self.register_observer(
             self.on_change_due_date_time,
-            eventType=task.Task.statusChangedEventType(),
+            event_type=task.Task.status_changed_event_type(),
         )
         # A read sets the statuses quietly: counted anew once read
-        self.registerObserver(
+        self.register_observer(
             self.on_task_list_changed,
-            eventType="taskfile.justRead",
-            eventSource=mainwindow.taskFile,
+            event_type="taskfile.justRead",
+            event_source=mainwindow.task_file,
         )
-        if operating_system.isGTK():
+        if operating_system.is_gtk():
             events = [wx.adv.EVT_TASKBAR_LEFT_DOWN]
             log_step(
                 "GTK: binding EVT_TASKBAR_LEFT_DOWN for left-click",
                 prefix="TRAY",
             )
-        elif operating_system.isWindows():
+        elif operating_system.is_windows():
             # See http://msdn.microsoft.com/en-us/library/windows/desktop/aa511448.aspx#interaction
             events = [
                 wx.adv.EVT_TASKBAR_LEFT_DOWN,
@@ -201,22 +201,22 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
         if event is not None:  # Unit tests
             event.Skip()
 
-    def on_task_list_changed(self, event):  # pylint: disable=W0613
+    def on_task_list_changed(self, event):
         self.__set_tooltip_text()
         self.__start_or_stop_ticking()
 
     def on_tracking_changed(self, event):
         for sender in event.sources():
             if event.value(sender):
-                self.registerObserver(
+                self.register_observer(
                     self.on_change_subject,
-                    eventType=sender.subjectChangedEventType(),
-                    eventSource=sender,
+                    event_type=sender.subject_changed_event_type(),
+                    event_source=sender,
                 )
             else:
-                self.removeObserver(
+                self.remove_observer(
                     self.on_change_subject,
-                    eventType=sender.subjectChangedEventType(),
+                    event_type=sender.subject_changed_event_type(),
                 )
         self.__set_tooltip_text()
         # The task and its ancestors, all with the same value
@@ -225,10 +225,10 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
         else:
             self.__stop_ticking()
 
-    def on_change_subject(self, event):  # pylint: disable=W0613
+    def on_change_subject(self, event):
         self.__set_tooltip_text()
 
-    def on_change_due_date_time(self, event):  # pylint: disable=W0613
+    def on_change_due_date_time(self, event):
         self.__update_tooltip()
 
     def on_every_second(self):
@@ -256,10 +256,10 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
             prefix="TRAY",
         )
         self.Bind(wx.adv.EVT_TASKBAR_RIGHT_UP, self.popup_taskbar_menu)
-        self.popupmenu = menu  # pylint: disable=W0201
+        self.popupmenu = menu
         log_step("set_popup_menu completed, menu:", menu, prefix="TRAY")
 
-    def popup_taskbar_menu(self, event):  # pylint: disable=W0613
+    def popup_taskbar_menu(self, event):
         self.__refresh_menu()
         self.PopupMenu(self.popupmenu)
 
@@ -269,7 +269,7 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
         icon did nothing. Elsewhere wx asks for it at a right click
         too; popup_taskbar_menu shows it there."""
         menu = getattr(self, "popupmenu", None)
-        if menu is None or not operating_system.isMac():
+        if menu is None or not operating_system.is_mac():
             return None
         self.__refresh_menu()
         return menu
@@ -279,8 +279,8 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
         # they follow no changes (register_for_menu_update does nothing)
         for item in self.popupmenu.GetMenuItems():
             submenu = item.GetSubMenu()
-            if submenu and hasattr(submenu, "updateMenu"):
-                submenu.updateMenu()
+            if submenu and hasattr(submenu, "update_menu"):
+                submenu.update_menu()
         # Update state-dependent labels (e.g. Hide/Restore toggle)
         for item in self.popupmenu.GetMenuItems():
             cmd = getattr(item, "_command", None)
@@ -312,8 +312,8 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
 
     def start_clock(self):
         if not getattr(self, "_clock_running", False):
-            self.registerObserver(
-                self._on_timer_second, eventType="timer.second"
+            self.register_observer(
+                self._on_timer_second, event_type="timer.second"
             )
             self._clock_running = True
 
@@ -325,16 +325,16 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
 
     def stop_clock(self):
         if getattr(self, "_clock_running", False):
-            self.removeObserver(
-                self._on_timer_second, eventType="timer.second"
+            self.remove_observer(
+                self._on_timer_second, event_type="timer.second"
             )
             self._clock_running = False
 
-    def _on_timer_second(self, event):  # pylint: disable=W0613
+    def _on_timer_second(self, event):
         """Handle second tick from global timer."""
         self.on_every_second()
 
-    tool_tip_messages = [
+    tooltip_messages = [
         (task.status.overdue, _("one task overdue"), _("%d tasks overdue")),
         (task.status.duesoon, _("one task due soon"), _("%d tasks due soon")),
     ]
@@ -354,7 +354,7 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
             text_parts.append(tracking)
         else:
             counts = self.__task_list.nr_of_tasks_per_status()
-            for status, singular, plural in self.tool_tip_messages:
+            for status, singular, plural in self.tooltip_messages:
                 count = counts[status]
                 if count == 1:
                     text_parts.append(singular)
@@ -362,7 +362,7 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
                     text_parts.append(plural % count)
 
         text_part = ", ".join(text_parts)
-        filename = os.path.basename(self.__window.taskFile.filename())
+        filename = os.path.basename(self.__window.task_file.filename())
         name_part = (
             "%s - %s" % (meta.name, filename) if filename else meta.name
         )
@@ -385,7 +385,7 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
         return super().Destroy()
 
     def __set_icon(self):
-        if operating_system.isMac():
+        if operating_system.is_mac():
             size = TRAY_ICON_SIZE_MACOS
         else:
             size = LIST_ICON_SIZE
@@ -398,7 +398,8 @@ class TaskBarIcon(patterns.Observer, wx.adv.TaskBarIcon):
         try:
             self.SetIcon(wx_icon, self.__tooltip_text)
         except Exception:
-            # wx assert errors on macOS but the icon still gets set... Whatever
+            # wx assert errors on macOS but the icon still gets set...
+            # Whatever
             pass
 
 
@@ -588,7 +589,7 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         self._clock_running = False
 
         # Create the AppIndicator
-        self.__indicator = _APPINDICATOR_MODULE.AppIndicatorIcon(
+        self.__indicator = _appindicator_module.AppIndicatorIcon(
             app_id="taskcoach",
             icon_name=default_tray_icon_id,
             icon_theme_path=theme_path,
@@ -599,38 +600,38 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         self.__indicator.on_connection_changed(self._on_connection_changed)
 
         # Set up observers
-        self.registerObserver(
+        self.register_observer(
             self.on_task_list_changed,
-            eventType=task_list.addItemEventType(),
-            eventSource=task_list,
+            event_type=task_list.add_item_event_type(),
+            event_source=task_list,
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_task_list_changed,
-            eventType=task_list.removeItemEventType(),
-            eventSource=task_list,
+            event_type=task_list.remove_item_event_type(),
+            event_source=task_list,
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_tracking_changed,
-            eventType=task.Task.trackingChangedEventType(),
+            event_type=task.Task.tracking_changed_event_type(),
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_change_due_date_time,
-            eventType=task.Task.dueDateTimeChangedEventType(),
+            event_type=task.Task.due_date_time_changed_event_type(),
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_change_due_date_time,
-            eventType=task.Task.statusChangedEventType(),
+            event_type=task.Task.status_changed_event_type(),
         )
         # The tray host shows the GTK menu, so it cannot be filled when
         # it opens: rebuild it when what it lists changes (besides adds
         # and removes above)
-        self.registerObserver(
+        self.register_observer(
             self._on_completion_changed,
-            eventType=task.Task.completionDateTimeChangedEventType(),
+            event_type=task.Task.completion_date_time_changed_event_type(),
         )
-        self.registerObserver(
+        self.register_observer(
             self._on_any_subject_changed,
-            eventType=task.Task.subjectChangedEventType(),
+            event_type=task.Task.subject_changed_event_type(),
         )
         # A task's icon follows its status, which the clock changes:
         # once after the scheduler's pass (docs/SYSTEM_TRAY.md, Menu
@@ -638,16 +639,16 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         self.__update_menu_after_bursts = _OnceAfterBursts(
             self, self._schedule_menu_update
         )
-        self.registerObserver(
+        self.register_observer(
             self._on_icon_changed,
-            eventType=task.Task.effectiveIconChangedEventType(),
+            event_type=task.Task.effective_icon_changed_event_type(),
         )
         # A read sets the statuses and icons quietly: taken anew once
         # read (docs/WINDOW_GEOMETRY.md, Opening the File)
-        self.registerObserver(
+        self.register_observer(
             self.on_task_list_changed,
-            eventType="taskfile.justRead",
-            eventSource=mainwindow.taskFile,
+            event_type="taskfile.justRead",
+            event_source=mainwindow.task_file,
         )
 
         self.__set_tooltip_text()
@@ -655,32 +656,32 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
 
     # Event handlers:
 
-    def on_task_list_changed(self, event):  # pylint: disable=W0613
+    def on_task_list_changed(self, event):
         self.__set_tooltip_text()
         self.__start_or_stop_ticking()
         self._schedule_menu_update()  # Update menu with new task list
 
-    def _on_completion_changed(self, event):  # pylint: disable=W0613
+    def _on_completion_changed(self, event):
         self._schedule_menu_update()
 
-    def _on_any_subject_changed(self, event):  # pylint: disable=W0613
+    def _on_any_subject_changed(self, event):
         self._schedule_menu_update()
 
-    def _on_icon_changed(self, event):  # pylint: disable=W0613
+    def _on_icon_changed(self, event):
         self.__update_menu_after_bursts()
 
     def on_tracking_changed(self, event):
         for sender in event.sources():
             if event.value(sender):
-                self.registerObserver(
+                self.register_observer(
                     self.on_change_subject,
-                    eventType=sender.subjectChangedEventType(),
-                    eventSource=sender,
+                    event_type=sender.subject_changed_event_type(),
+                    event_source=sender,
                 )
             else:
-                self.removeObserver(
+                self.remove_observer(
                     self.on_change_subject,
-                    eventType=sender.subjectChangedEventType(),
+                    event_type=sender.subject_changed_event_type(),
                 )
         self.__set_tooltip_text()
         # The task and its ancestors, all with the same value
@@ -690,11 +691,11 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
             self.__stop_ticking()
         self._schedule_menu_update()  # Update menu with tracking state
 
-    def on_change_subject(self, event):  # pylint: disable=W0613
+    def on_change_subject(self, event):
         self.__set_tooltip_text()
         self._schedule_menu_update()  # Update menu with new task subject
 
-    def on_change_due_date_time(self, event):  # pylint: disable=W0613
+    def on_change_due_date_time(self, event):
         self.__update_tooltip()
 
     def on_every_second(self):
@@ -758,15 +759,16 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         Updates). The first time, and after a tray host came or went,
         the menu is made and handed to the indicator."""
         self.__menu_update_pending = False
-        if not _APPINDICATOR_MODULE:
+        if not _appindicator_module:
             return
 
-        # Check if indicator still exists (may be destroyed during shutdown)
+        # Check if indicator still exists (may be destroyed during
+        # shutdown)
         if not self.__indicator:
             return
 
         # Import GTK from the appindicator module's cached reference
-        gtk = _APPINDICATOR_MODULE._Gtk
+        gtk = _appindicator_module._Gtk
         if not gtk:
             return
 
@@ -915,7 +917,7 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
             ]
         resume = [
             each
-            for each in self.__window.taskFile.efforts().tasks_to_resume()
+            for each in self.__window.task_file.efforts().tasks_to_resume()
             if not each.completed()
         ]
         if not resume:
@@ -946,8 +948,8 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         """Create a new task (called from wx main thread)."""
         from taskcoachlib.gui import uicommand
 
-        tasks = self.__window.taskFile.tasks()
-        cmd = uicommand.TaskNew(taskList=tasks)
+        tasks = self.__window.task_file.tasks()
+        cmd = uicommand.TaskNew(task_list=tasks)
         cmd.do_command(None)
 
     def _on_new_effort(self, widget):
@@ -958,9 +960,9 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         """Create a new effort (called from wx main thread)."""
         from taskcoachlib.gui import uicommand
 
-        efforts = self.__window.taskFile.efforts()
-        tasks = self.__window.taskFile.tasks()
-        cmd = uicommand.EffortNew(effortList=efforts, taskList=tasks)
+        efforts = self.__window.task_file.efforts()
+        tasks = self.__window.task_file.tasks()
+        cmd = uicommand.EffortNew(effort_list=efforts, task_list=tasks)
         cmd.do_command(None)
 
     def _on_stop_tracking(self, widget):
@@ -971,7 +973,7 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         """Stop tracking all efforts (called from wx main thread)."""
         from taskcoachlib import command
 
-        command.StopEffortCommand(self.__window.taskFile.efforts()).do()
+        command.StopEffortCommand(self.__window.task_file.efforts()).do()
 
     def _on_new_category(self, widget):
         """Handle New Category menu item."""
@@ -981,7 +983,7 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         """Create a new category (called from wx main thread)."""
         from taskcoachlib.gui import uicommand
 
-        categories = self.__window.taskFile.categories()
+        categories = self.__window.task_file.categories()
         cmd = uicommand.CategoryNew(categories=categories)
         cmd.do_command(None)
 
@@ -993,16 +995,17 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         """Create a new note (called from wx main thread)."""
         from taskcoachlib.gui import uicommand
 
-        notes = self.__window.taskFile.notes()
+        notes = self.__window.task_file.notes()
         cmd = uicommand.NoteNew(notes=notes)
         cmd.do_command(None)
 
     def _do_new_task_from_template(self, template_path):
-        """Create a new task from template (called from wx main thread)."""
+        """Create a new task from template (called from wx main
+        thread)."""
         from taskcoachlib.gui import uicommand
 
-        tasks = self.__window.taskFile.tasks()
-        cmd = uicommand.TaskNewFromTemplate(template_path, taskList=tasks)
+        tasks = self.__window.task_file.tasks()
+        cmd = uicommand.TaskNewFromTemplate(template_path, task_list=tasks)
         cmd.do_command(None)
 
     def _do_start_tracking(self, tasks_to_track):
@@ -1010,7 +1013,7 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
         thread)."""
         from taskcoachlib import command
 
-        tasks = self.__window.taskFile.tasks()
+        tasks = self.__window.task_file.tasks()
         command.StartEffortCommand(tasks, tasks_to_track).do()
 
     # Getters:
@@ -1032,8 +1035,8 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
 
     def start_clock(self):
         if not self._clock_running:
-            self.registerObserver(
-                self._on_timer_second, eventType="timer.second"
+            self.register_observer(
+                self._on_timer_second, event_type="timer.second"
             )
             self._clock_running = True
 
@@ -1045,16 +1048,16 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
 
     def stop_clock(self):
         if self._clock_running:
-            self.removeObserver(
-                self._on_timer_second, eventType="timer.second"
+            self.remove_observer(
+                self._on_timer_second, event_type="timer.second"
             )
             self._clock_running = False
 
-    def _on_timer_second(self, event):  # pylint: disable=W0613
+    def _on_timer_second(self, event):
         """Handle second tick from global timer."""
         self.on_every_second()
 
-    tool_tip_messages = [
+    tooltip_messages = [
         (task.status.overdue, _("one task overdue"), _("%d tasks overdue")),
         (task.status.duesoon, _("one task due soon"), _("%d tasks due soon")),
     ]
@@ -1072,7 +1075,7 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
             text_parts.append(tracking)
         else:
             counts = self.__task_list.nr_of_tasks_per_status()
-            for status, singular, plural in self.tool_tip_messages:
+            for status, singular, plural in self.tooltip_messages:
                 count = counts[status]
                 if count == 1:
                     text_parts.append(singular)
@@ -1080,7 +1083,7 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
                     text_parts.append(plural % count)
 
         text_part = ", ".join(text_parts)
-        filename = os.path.basename(self.__window.taskFile.filename())
+        filename = os.path.basename(self.__window.task_file.filename())
         name_part = (
             "%s - %s" % (meta.name, filename) if filename else meta.name
         )
@@ -1110,9 +1113,9 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
     def Bind(self, event, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY):
         """Stub for wx.EvtHandler.Bind compatibility.
 
-        AppIndicator uses its own GTK menu, so wx event bindings are ignored.
-        This method exists only to prevent AttributeError when TaskBarMenu
-        tries to bind events to its parent.
+        AppIndicator uses its own GTK menu, so wx event bindings are
+        ignored. This method exists only to prevent AttributeError when
+        TaskBarMenu tries to bind events to its parent.
         """
         pass
 
@@ -1121,24 +1124,24 @@ class AppIndicatorTaskBarIcon(patterns.Observer):
     ):
         """Stub for wx.EvtHandler.Unbind compatibility.
 
-        AppIndicator uses its own GTK menu, so wx event unbindings are ignored.
-        """
+        AppIndicator uses its own GTK menu, so wx event unbindings are
+        ignored."""
         return True
 
     def ProcessEvent(self, event):
         """Stub for wx.EvtHandler.ProcessEvent compatibility.
 
-        AppIndicator uses its own GTK menu, so wx event processing is ignored.
-        This method is called by Menu.invokeMenuItem() and Menu.openMenu().
-        """
+        AppIndicator uses its own GTK menu, so wx event processing is
+        ignored. This method is called by Menu.invoke_menu_item() and
+        Menu.open_menu()."""
         return False
 
     def UpdateWindowUI(self, flags=wx.UPDATE_UI_NONE):
         """Stub for wx.Window.UpdateWindowUI compatibility.
 
         AppIndicator uses its own GTK menu, so UI updates are ignored.
-        This method is called by Menu.openMenu() before processing menu events.
-        """
+        This method is called by Menu.open_menu() before processing menu
+        events."""
         pass
 
     def RemoveIcon(self):
@@ -1165,15 +1168,17 @@ def _get_desktop_environment():
 
 
 def _needs_appindicator():
-    """Check if we need to use AppIndicator instead of wx.adv.TaskBarIcon.
+    """Check if we need to use AppIndicator instead of
+    wx.adv.TaskBarIcon.
 
-    wx.adv.TaskBarIcon on Linux/GTK doesn't properly receive right-click events
-    on many desktop environments (LXDE, KDE, and possibly others). AppIndicator
-    provides reliable menu functionality across all Linux desktops.
+    wx.adv.TaskBarIcon on Linux/GTK doesn't properly receive right-click
+    events on many desktop environments (LXDE, KDE, and possibly
+    others). AppIndicator provides reliable menu functionality across
+    all Linux desktops.
     """
     # Use AppIndicator on all Linux/GTK systems when available
     # because wx.adv.TaskBarIcon right-click is broken on many desktops
-    if operating_system.isGTK():
+    if operating_system.is_gtk():
         return True
     return False
 
@@ -1181,10 +1186,11 @@ def _needs_appindicator():
 def create_taskbar_icon(mainwindow, task_list):
     """Factory function to create the appropriate taskbar icon.
 
-    Uses wx.adv.TaskBarIcon when available (preferred for full click event support).
-    Falls back to AppIndicator on Linux when:
+    Uses wx.adv.TaskBarIcon when available (preferred for full click
+    event support). Falls back to AppIndicator on Linux when:
     - wx.adv.TaskBarIcon is not available (e.g., Wayland)
-    - Desktop environment doesn't properly support right-click (e.g., LXDE)
+    - Desktop environment doesn't properly support right-click (e.g.,
+      LXDE)
 
     Args:
         mainwindow: The main application window
@@ -1221,16 +1227,17 @@ def create_taskbar_icon(mainwindow, task_list):
         return TaskBarIcon(mainwindow, task_list)
 
     # Last resort: try AppIndicator on GTK
-    if operating_system.isGTK() and _APPINDICATOR_AVAILABLE:
+    if operating_system.is_gtk() and _APPINDICATOR_AVAILABLE:
         log_step("Using AppIndicator (fallback)", prefix="TRAY")
         return AppIndicatorTaskBarIcon(mainwindow, task_list)
 
-    # No working tray backend: the native tray is unavailable (e.g. GNOME on
-    # Wayland, which has no XEmbed system tray) and the AppIndicator bindings
-    # are not present. Creating a wx.adv.TaskBarIcon here produces a
-    # non-functional icon whose every SetIcon() trips GTK 'GTK_IS_WIDGET'
-    # assertions, spamming the log once per second while tracking effort.
-    # Run without a tray icon instead.
+    # No working tray backend: the native tray is unavailable (e.g.
+    # GNOME on Wayland, which has no XEmbed system tray) and the
+    # AppIndicator bindings are not present. Creating a
+    # wx.adv.TaskBarIcon here produces a non-functional icon whose every
+    # SetIcon() trips GTK 'GTK_IS_WIDGET' assertions, spamming the log
+    # once per second while tracking effort. Run without a tray icon
+    # instead.
     log_step(
         "No working tray backend available (native tray unavailable and "
         "AppIndicator missing); running without a tray icon",

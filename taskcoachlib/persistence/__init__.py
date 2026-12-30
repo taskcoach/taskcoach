@@ -17,19 +17,19 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 # This is the persistence package. It contains classes for reading and
-# writing domain objects in different formats such as XML, HTML, iCalendar, ...
+# writing domain objects in different formats such as XML, HTML,
+# iCalendar, ...
 
 from .xml.writer import XMLWriter, TemplateXMLWriter
 from .xml.reader import XMLReader, TemplateXMLReader
-from .xml.templates import getDefaultTemplates
+from .xml.templates import get_default_templates
 from .html.writer import HTMLWriter
 from .html.generator import viewer2html
 from .csv.generator import viewer2csv
 from .csv.writer import CSVWriter
 from .csv.reader import CSVReader
-from .icalendar.writer import iCalendarWriter
+from .icalendar.writer import ICalendarWriter
 from .taskfile import TaskFile, LockedTaskFile, ChangedOnDiskError
 from .autosaver import AutoSaver
 from .autobackup import AutoBackup, BackupManifest
-from .sessiontempfile import get_temp_file
 from .templatelist import TemplateList

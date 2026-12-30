@@ -50,8 +50,11 @@ LIBS_TO_BUNDLE=(
 The AppRun script sets `LD_LIBRARY_PATH` to prioritize bundled libraries:
 
 ```bash
-export LD_LIBRARY_PATH="$PYTHONHOME/lib:$APPDIR/usr/lib:$LD_LIBRARY_PATH"
+export LD_LIBRARY_PATH="$PYTHONHOME/lib:$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ```
+
+The last part adds the caller's value only when there is one: an empty
+entry means the current folder.
 
 This means:
 1. Bundled libraries in `$APPDIR/usr/lib/` are found first

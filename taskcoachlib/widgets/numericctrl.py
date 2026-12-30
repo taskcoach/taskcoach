@@ -39,7 +39,8 @@ def _get_configured_decimal_char():
 
 
 class NumericCtrl(wx.TextCtrl):
-    """Numeric input control: free typing, blur-time validation, locale-aware.
+    """Numeric input control: free typing, blur-time validation,
+    locale-aware.
 
     Constructor params:
         value: initial float value (default 0.0)
@@ -49,7 +50,7 @@ class NumericCtrl(wx.TextCtrl):
             explicit param -> configured pref -> locale -> "."
 
     On blur: parse text as float. If valid, format and fire
-    EVT_VALUE_CHANGED. If invalid, revert display to _lastSetValue
+    EVT_VALUE_CHANGED. If invalid, revert display to _last_set_value
     (the domain value) without firing EVT_VALUE_CHANGED.
 
     API:
@@ -66,55 +67,56 @@ class NumericCtrl(wx.TextCtrl):
         decimal_char=None,
         **kwargs
     ):
-        self._decimalPlaces = decimal_places
-        self._decimalChar = decimal_char or _get_configured_decimal_char()
-        self._lastSetValue = float(value)
+        self._decimal_places = decimal_places
+        self._decimal_char = decimal_char or _get_configured_decimal_char()
+        self._last_set_value = float(value)
         super().__init__(
             parent,
             style=wx.TE_RIGHT | wx.TE_PROCESS_TAB,
             **kwargs,
         )
         # Set initial display text without firing EVT_VALUE_CHANGED
-        super().SetValue(self._format(self._lastSetValue))
-        self.Bind(wx.EVT_KILL_FOCUS, self._onKillFocus)
+        super().SetValue(self._format(self._last_set_value))
+        self.Bind(wx.EVT_KILL_FOCUS, self._on_kill_focus)
 
     def GetValue(self):
-        """Return the current value as a Python float (period decimal)."""
+        """Return the current value as a Python float (period
+        decimal)."""
         text = super().GetValue().strip()
         if not text:
             return 0.0
-        text = text.replace(self._decimalChar, ".")
+        text = text.replace(self._decimal_char, ".")
         try:
             return float(text)
         except ValueError:
-            return self._lastSetValue
+            return self._last_set_value
 
     def SetValue(self, value):
         """Set the control to display a formatted float value.
 
-        Updates _lastSetValue and fires EVT_VALUE_CHANGED.
+        Updates _last_set_value and fires EVT_VALUE_CHANGED.
         """
         if isinstance(value, (int, float)):
-            self._lastSetValue = float(value)
+            self._last_set_value = float(value)
         else:
             try:
-                self._lastSetValue = float(value)
+                self._last_set_value = float(value)
             except (ValueError, TypeError):
-                self._lastSetValue = 0.0
-        super().SetValue(self._format(self._lastSetValue))
-        self._fireValueChanged()
+                self._last_set_value = 0.0
+        super().SetValue(self._format(self._last_set_value))
+        self._fire_value_changed()
 
     def _format(self, value):
         """Format a float for display using locale decimal char."""
-        if self._decimalPlaces is not None:
-            formatted = "%.*f" % (self._decimalPlaces, value)
+        if self._decimal_places is not None:
+            formatted = "%.*f" % (self._decimal_places, value)
         else:
             formatted = "%g" % value
-        if self._decimalChar != ".":
-            formatted = formatted.replace(".", self._decimalChar)
+        if self._decimal_char != ".":
+            formatted = formatted.replace(".", self._decimal_char)
         return formatted
 
-    def _onKillFocus(self, event):
+    def _on_kill_focus(self, event):
         """Validate on blur: format if valid, revert if invalid."""
         event.Skip()
         if not self.IsEnabled():
@@ -123,19 +125,19 @@ class NumericCtrl(wx.TextCtrl):
         if not text:
             parsed = 0.0
         else:
-            normalized = text.replace(self._decimalChar, ".")
+            normalized = text.replace(self._decimal_char, ".")
             try:
                 parsed = float(normalized)
             except ValueError:
                 # Invalid input: revert to domain value, no event
-                super().SetValue(self._format(self._lastSetValue))
+                super().SetValue(self._format(self._last_set_value))
                 return
         # Valid input: format and fire
-        self._lastSetValue = parsed
+        self._last_set_value = parsed
         super().SetValue(self._format(parsed))
-        self._fireValueChanged()
+        self._fire_value_changed()
 
-    def _fireValueChanged(self):
+    def _fire_value_changed(self):
         """Fire EVT_VALUE_CHANGED to notify AttributeSync."""
         event = ValueChangedEvent(self)
         self.GetEventHandler().ProcessEvent(event)

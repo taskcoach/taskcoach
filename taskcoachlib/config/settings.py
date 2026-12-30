@@ -155,7 +155,7 @@ def _upgraded(section, option, value, options):
         except (ValueError, SyntaxError):
             column_widths = dict()
         widths = dict()
-        for column, width in list(column_widths.items()):
+        for column, width in column_widths.items():
             if column in _TASK_DATE_COLUMNS:
                 column += "Time"
             widths[column] = width
@@ -219,13 +219,13 @@ class Settings:
         """Lock the ini file so only one Task Coach uses it. Shows an
         error and exits if another instance holds it.
 
-        Note: This must be called after wxApp is created, as it may display
-        a wx.MessageBox on failure."""
+        Note: This must be called after wxApp is created, as it may
+        display a wx.MessageBox on failure."""
         from taskcoachlib.filesystem import resourcelock
 
         try:
             self.__ini_lock = resourcelock.acquire(self.filename(), "settings")
-        except resourcelock.LockInUse as in_use:
+        except resourcelock.LockInUseError as in_use:
             message = (
                 _(
                     "Another instance of %s is already running with the same "
@@ -250,7 +250,8 @@ class Settings:
             sys.exit(1)
 
     def release_ini_lock(self):
-        """Release the ini file lock. Call this on application shutdown."""
+        """Release the ini file lock. Call this on application
+        shutdown."""
         if self.__ini_lock is not None:
             self.__ini_lock.release()
             self.__ini_lock = None
@@ -287,7 +288,7 @@ class Settings:
         if not self.__load_and_save:
             self.__be_quiet()
 
-    def read_file(self, file):  # pylint: disable=W0622
+    def read_file(self, file):
         """Load the settings in an INI file object over the current
         ones, converting old values."""
         parser = _parser()
@@ -303,7 +304,7 @@ class Settings:
         self._remove_obsolete_settings()
         self.__upgrade_old_values()
 
-    def write(self, file):  # pylint: disable=W0622
+    def write(self, file):
         """Write the settings to an INI file object: the status icons
         by their old names when the legacy status icons are on."""
         parser = _parser()
@@ -343,7 +344,8 @@ class Settings:
             return template(section)[option]
 
     def _migrate_old_setting_names(self):
-        """Migrate old setting names to new names for backward compatibility."""
+        """Migrate old setting names to new names for backward
+        compatibility."""
         # Mapping of (section, old_name) -> new_name
         migrations = [
             ("feature", "sdtcspans", "task_duration_presets"),
@@ -411,7 +413,7 @@ class Settings:
         text = self.__text(section, option)
         try:
             value = _READ[kind](text)
-        except Exception as reason:  # pylint: disable=W0703
+        except Exception as reason:
             wx.MessageBox(
                 "\n".join(
                     [
@@ -477,14 +479,12 @@ class Settings:
         event = patterns.Event(
             "%s.%s" % (section, option), self, self.__text(section, option)
         )
-        event.addSource(
+        event.add_source(
             self, option, type=self.section_changed_event_type(section)
         )
         event.send()
 
-    def save(
-        self, showerror=wx.MessageBox, file=open
-    ):  # pylint: disable=W0622
+    def save(self, showerror=wx.MessageBox, file=open):
         self.__set("version", "python", sys.version)
         self.__set(
             "version",
@@ -498,7 +498,7 @@ class Settings:
             return
         try:
             self.__write(file)
-        except Exception as message:  # pylint: disable=W0703
+        except Exception as message:
             showerror(
                 _("Error while saving %s.ini:\n%s\n")
                 % (meta.filename, message),
@@ -514,14 +514,14 @@ class Settings:
             return
         try:
             self.__write(open, only_if_changed=True)
-        except Exception:  # pylint: disable=W0703
+        except Exception:
             log_step(
                 "cannot write %s" % self.filename(),
                 prefix="SETTINGS",
                 exc=True,
             )
 
-    def __write(self, file, only_if_changed=False):  # pylint: disable=W0622
+    def __write(self, file, only_if_changed=False):
         """Replace the file in one step once the new text is on disk: a
         crash or power cut leaves the old file or the new, never none
         or half of one."""
@@ -548,9 +548,7 @@ class Settings:
         else:
             return self.generated_ini_filename(force_program_dir)
 
-    def path(
-        self, force_program_dir=False, environ=os.environ
-    ):  # pylint: disable=W0102
+    def path(self, force_program_dir=False, environ=os.environ):
         if self.__ini_file_specified_on_command_line:
             return self.path_to_ini_file_specified_on_command_line()
         elif force_program_dir or self.get_typed(
@@ -562,7 +560,7 @@ class Settings:
 
     @staticmethod
     def path_to_documents_dir():
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             from win32com.shell import shell, shellcon
 
             try:
@@ -570,18 +568,19 @@ class Settings:
                     None, shellcon.CSIDL_PERSONAL
                 )
             except Exception:
-                # Yes, one of the documented ways to get this sometimes fail with "Unspecified error". Not sure
-                # this will work either.
-                # Update: There are cases when it doesn't work either; see support request #410...
+                # Yes, one of the documented ways to get this sometimes
+                # fail with "Unspecified error". Not sure this will work
+                # either.
+                # Update: There are cases when it doesn't work either.
                 try:
                     return shell.SHGetFolderPath(
                         None, shellcon.CSIDL_PERSONAL, None, 0
                     )  # SHGFP_TYPE_CURRENT not in shellcon
                 except Exception:
                     return os.getcwd()  # Last resort fallback
-        elif operating_system.isMac():
+        elif operating_system.is_mac():
             return os.path.expanduser("~/Documents")
-        elif operating_system.isGTK():
+        elif operating_system.is_gtk():
             # Check XDG_DOCUMENTS_DIR (standard on Linux)
             xdg_docs = os.environ.get("XDG_DOCUMENTS_DIR")
             if xdg_docs and os.path.isdir(xdg_docs):
@@ -594,7 +593,8 @@ class Settings:
         return os.path.expanduser("~")
 
     def _ini_file_exists(self):
-        """Check if INI file exists in either program dir or config dir."""
+        """Check if INI file exists in either program dir or config
+        dir."""
         return os.path.exists(
             self.filename(force_program_dir=True)
         ) or os.path.exists(self.filename())
@@ -603,13 +603,13 @@ class Settings:
     def path_to_system_welcome_file():
         """Find the system-installed Welcome.tsk file."""
         # Check platform-specific locations
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             # Windows: look in install directory
             candidates = [
                 os.path.join(os.path.dirname(sys.executable), "Welcome.tsk"),
                 os.path.join(os.path.dirname(sys.argv[0]), "Welcome.tsk"),
             ]
-        elif operating_system.isMac():
+        elif operating_system.is_mac():
             # macOS: look in app bundle Resources
             candidates = [
                 os.path.join(
@@ -667,11 +667,11 @@ class Settings:
 
     def path_to_config_dir(self, environ):
         try:
-            if operating_system.isGTK():
+            if operating_system.is_gtk():
                 path = _xdg_dir("XDG_CONFIG_HOME", "~/.config", 0o700)
-            elif operating_system.isMac():
+            elif operating_system.is_mac():
                 path = os.path.expanduser("~/Library/Preferences")
-            elif operating_system.isWindows():
+            elif operating_system.is_windows():
                 from win32com.shell import shell, shellcon
 
                 path = os.path.join(
@@ -688,13 +688,13 @@ class Settings:
 
     def _path_to_data_dir(self, *args, **kwargs):
         force_global = kwargs.pop("force_global", False)
-        if operating_system.isGTK():
+        if operating_system.is_gtk():
             path = _xdg_dir("XDG_DATA_HOME", "~/.local/share")
-        elif operating_system.isMac():
+        elif operating_system.is_mac():
             path = os.path.join(
                 os.path.expanduser("~/Library/Application Support"), meta.name
             )
-        elif operating_system.isWindows():
+        elif operating_system.is_windows():
             if self.__ini_file_specified_on_command_line and not force_global:
                 path = self.path_to_ini_file_specified_on_command_line()
             else:
@@ -705,7 +705,7 @@ class Settings:
         else:  # Errr...
             path = self.path()
 
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             for component in args:
                 path = _shortcut_target(os.path.join(path, component))
         else:
@@ -736,7 +736,7 @@ class Settings:
         try:
             path = os.path.join(environ["APPDATA"], meta.filename)
         except Exception:
-            path = os.path.expanduser("~")  # pylint: disable=W0702
+            path = os.path.expanduser("~")
             if path == "~":
                 # path not expanded: apparently, there is no home dir
                 path = os.getcwd()
@@ -746,12 +746,12 @@ class Settings:
     def path_to_templates_dir_deprecated(self, do_create=True):
         path = os.path.join(self.path(), "taskcoach-templates")
 
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             # Under Windows, check for a shortcut and follow it if it
             # exists.
 
             if os.path.exists(path + ".lnk"):
-                from win32com.client import Dispatch  # pylint: disable=F0401
+                from win32com.client import Dispatch
 
                 shell = Dispatch("WScript.Shell")
                 shortcut = shell.CreateShortcut(path + ".lnk")
@@ -798,7 +798,7 @@ class Settings:
         if exists:
             return
         if old_path != new_path:
-            if operating_system.isWindows() and os.path.exists(
+            if operating_system.is_windows() and os.path.exists(
                 old_path + ".lnk"
             ):
                 shutil.move(old_path + ".lnk", new_path + ".lnk")
@@ -951,7 +951,7 @@ _sections = {}
 
 def use(settings):
     """Make settings the object every module reads and writes."""
-    global _current  # pylint: disable=W0603
+    global _current
     _current = settings
 
 
@@ -974,7 +974,7 @@ def get(section_name, option):
     return getattr(section(section_name), option)
 
 
-def set(section_name, option, value):  # pylint: disable=W0622
+def set(section_name, option, value):
     """Store the value, of the option's type, for names the caller
     computes."""
     setattr(section(section_name), option, value)

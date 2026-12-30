@@ -10,3 +10,63 @@ max-doc-length = 72
 extend-ignore = E203, W503
 # _ is the gettext function i18n installs as a builtin.
 builtins = _
+
+# pep8-naming: the names kept in another style, by what holds them
+# (docs/PEP8_MIGRATION.md, "The Keep-List"). A new wx override is added
+# here; Task Coach's own names are snake_case, its classes CapWords.
+ignore-names =
+    # unittest's (the plugin's own defaults come first)
+    setUp, tearDown, setUpClass, tearDownClass, setUpModule, tearDownModule,
+    asyncSetUp, asyncTearDown, setUpTestData, failureException, longMessage,
+    maxDiff, startTest, stopTest, _makeResult,
+    # wx's and the bundled libraries': overrides, callbacks, and the
+    # methods of objects used where theirs are (test doubles included)
+    AcceptsFocusFromKeyboard, AddColumn, AddControl, AddLabelTool, AddPage,
+    Allow, Append, AppendSeparator, AppendText, Bind, CalcMin, CanRedo,
+    CanUndo, CheckItem, Clear, Close, ClosePane, Create, CreateEditCtrl,
+    CreateFloatingFrame, CreateNotebook, Delete, DeleteColumn, Destroy,
+    DestroyItem, DestroyPopup, Dismiss, DoGetBestSize, DoIdleUpdate, Draw,
+    DrawFocusIndicator, DrawIconAndLabel, DrawLabel, Enable, ExitMainLoop,
+    FilterEvent, Finish, FontForLabels, GetAdjustedSize, GetBackgroundBrush,
+    GetChildren, GetClientArea, GetClientData, GetColumn, GetControl,
+    GetCount, GetCurrentTip, GetData, GetDate, GetDateTime, GetEventObject,
+    GetFont, GetFromPoint, GetFromWindow, GetGeometry, GetId, GetIndex,
+    GetInsertionPoint, GetInt, GetItem, GetItemCount, GetKeyCode,
+    GetMainWindow, GetMax, GetMenu, GetMin, GetName, GetNativeFontInfoDesc,
+    GetPageInfo, GetPane, GetPath, GetPosition, GetRange, GetSelectedColour,
+    GetSelectedFont, GetSelections, GetSize, GetStringValue, GetTime,
+    GetTip, GetToolBitmapSize, GetToolSize, GetToolState, GetValue, HasFlag,
+    HasPage, Hide, HitTest, Iconize, Insert, InsertColumn, IsActive,
+    IsAutoResizing, IsEditable, IsEnabled, IsIconized, IsMaximized,
+    IsNotebookControl, IsNotebookPage, IsPrimary, IsReadOnly, IsShown,
+    IsToolbar, MacReopenApp, MakeDisabledBitmap, Maximize, Notify, Offset,
+    OnData, OnDismiss, OnDragOver, OnDrop, OnExceptionInMainLoop,
+    OnGetItemAttr, OnGetItemColumnImage, OnGetItemImage, OnGetItemText,
+    OnInit, OnKeyDown, OnLeave, OnLinkClicked, OnPopup, OnPrintPage,
+    OnSysColourChanged, Popup, PopupMenu, Position, ProcessEvent,
+    ProcessIdle, RecalcSizes, Redo, RefreshCaptions, RefreshItems,
+    RemoveColumn, RemoveIcon, RunWizard, Select, SelectAll, SelectItem,
+    Selection, SetAppName, SetBackgroundColour, SetBitmapLabel,
+    SetClassName, SetData, SetDate, SetDirection, SetEditable, SetEnd,
+    SetFocus, SetFont, SetForegroundColour, SetInsertionPoint, SetItems,
+    SetMargins, SetMinSize, SetPath, SetPosition, SetReadOnly,
+    SetSelectedColour, SetSelectedFont, SetSelection, SetSize, SetStart,
+    SetStatusText, SetStringValue, SetTime, SetToolBitmapSize, SetTopWindow,
+    SetValue, SetVendorName, ShiftDown, Show, Skip, StopEditing, Unbind,
+    Undo, UpdateWindowUI, Veto,
+    # wx's keyword, an AUI pane attribute, event types in wx's style
+    agwStyle, optionActive, wxEVT_*,
+    # the date module's constructors and the methods a template saved
+    # before tskversion 32 names
+    Date, Now, Today, Tomorrow, Yesterday, LastDayOfCurrentMonth,
+    startOfDay, endOfDay, startOfWeek, endOfWeek, startOfWorkWeek,
+    endOfWorkWeek, startOfMonth, endOfMonth, fromDateTime,
+    hoursMinutesSeconds, totalSeconds
+# N813, N817: an alias a library's own documentation uses. Bundled
+# library code keeps its names.
+per-file-ignores =
+    taskcoachlib/gui/appindicator.py: N813
+    taskcoachlib/persistence/autobackup.py: N817
+    taskcoachlib/persistence/xml/writer.py: N817
+    taskcoachlib/thirdparty/*: N
+    taskcoachlib/patches/*: N

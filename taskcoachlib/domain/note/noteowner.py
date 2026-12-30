@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from taskcoachlib.domain import base
 
 
-class NoteOwner(object, metaclass=base.DomainObjectOwnerMetaclass):
+class NoteOwner(metaclass=base.domain_object_owner_metaclass):
     """Mixin class for (other) domain objects that may contain notes."""
 
-    __ownedType__ = "Note"
+    __owned_type__ = "Note"

@@ -19,10 +19,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import wx
 from taskcoachlib import operating_system
 
-if operating_system.isWindows():
-    import win32api  # pylint: disable=F0401
+if operating_system.is_windows():
+    import win32api
 
-    class Display(object):
+    class Display:
         """
         This class replaces wx.Display on MSW; the original only
         enumerates the displays at app initialization so when people
@@ -53,28 +53,28 @@ if operating_system.isWindows():
             )
 
         def __init__(self, index):
-            self.hMonitor, _, (self.x, self.y, x2, y2) = (
+            self.h_monitor, _, (self.x, self.y, x2, y2) = (
                 win32api.EnumDisplayMonitors(None, None)[index]
             )
             self.w = x2 - self.x
             self.h = y2 - self.y
 
         def GetClientArea(self):
-            ns = win32api.GetMonitorInfo(self.hMonitor)
+            ns = win32api.GetMonitorInfo(self.h_monitor)
             x1, y1, x2, y2 = ns["Work"]
             return wx.Rect(x1, y1, x2 - x1, y2 - y1)
 
         def GetGeometry(self):
-            ns = win32api.GetMonitorInfo(self.hMonitor)
+            ns = win32api.GetMonitorInfo(self.h_monitor)
             x1, y1, x2, y2 = ns["Monitor"]
             return wx.Rect(x1, y1, x2 - x1, y2 - y1)
 
         def GetName(self):
-            ns = win32api.GetMonitorInfo(self.hMonitor)
+            ns = win32api.GetMonitorInfo(self.h_monitor)
             return ns["Device"]
 
         def IsPrimary(self):
-            ns = win32api.GetMonitorInfo(self.hMonitor)
+            ns = win32api.GetMonitorInfo(self.h_monitor)
             return bool(ns["Flags"] & 1)
 
     # Monkey-patching so the workaround applies to third party code as

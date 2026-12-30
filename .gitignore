@@ -4,18 +4,20 @@ dist
 i18n.in/messages.pot
 TaskCoach.egg-info
 build
+build-area
 __pycache__
 *.delta
 *.eggs
 *.egg
 *.bak
 *.log
-*.old
 .vscode
 .idea
 .venv
 venv
 Welcome.tsk.lock
+.logs
+.tmp
 
 # Profiler output (taskcoach.py --profile)
 .profile
@@ -23,6 +25,5 @@ Welcome.tsk.lock
 # Flatpak: generated pinned sources and build output (see docs/FLATPAK.md)
 build.in/flatpak/python3-sources.json
 build.in/flatpak/python3-build-deps.json
-build.in/flatpak/io.github.taskcoach.TaskCoach.offline.yaml
 build.in/flatpak/.flatpak-builder/
 *.flatpak

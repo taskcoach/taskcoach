@@ -22,7 +22,8 @@ from taskcoachlib.widgets.numericctrl import NumericCtrl
 
 
 def _get_configured_currency_decimal_places():
-    """Get currency decimal places from preferences, falling back to locale.
+    """Get currency decimal places from preferences, falling back to
+    locale.
 
     Fallback chain: configured pref -> locale frac_digits -> 2
     """
@@ -36,7 +37,8 @@ def _get_configured_currency_decimal_places():
 
 
 class CurrencyCtrl(NumericCtrl):
-    """Currency input control: NumericCtrl with decimal_places from locale.
+    """Currency input control: NumericCtrl with decimal_places from
+    locale.
 
     Gets decimal_places from locale.localeconv()["frac_digits"] (2 for
     USD/EUR, 0 for JPY, 3 for BHD). Falls back to 2 if frac_digits is

@@ -31,15 +31,15 @@ class PowerStateMixin(PowerStateMixinBase):
         super().__init__(*args, **kwargs)
 
         # Bind wxPython's native power events
-        self.Bind(wx.EVT_POWER_SUSPENDED, self.__onPowerSuspended)
-        self.Bind(wx.EVT_POWER_RESUME, self.__onPowerResume)
+        self.Bind(wx.EVT_POWER_SUSPENDED, self.__on_power_suspended)
+        self.Bind(wx.EVT_POWER_RESUME, self.__on_power_resume)
 
-    def __onPowerSuspended(self, event):
+    def __on_power_suspended(self, event):
         """Handle system suspend event."""
-        self.OnPowerState(self.POWEROFF)
+        self.on_power_state(self.POWEROFF)
         event.Skip()
 
-    def __onPowerResume(self, event):
+    def __on_power_resume(self, event):
         """Handle system resume event."""
-        self.OnPowerState(self.POWERON)
+        self.on_power_state(self.POWERON)
         event.Skip()

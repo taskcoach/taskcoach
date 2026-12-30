@@ -26,15 +26,16 @@ from . import effort
 class EffortAggregator(
     patterns.SetDecorator, effortlist.EffortUICommandNamesMixin
 ):
-    """This class observes an TaskList and aggregates the individual effort
-    records to CompositeEfforts, e.g. per day or per week. Whenever a
-    CompositeEffort becomes empty, for example because effort is deleted,
-    it sends an 'empty' event so that the aggregator can remove the
+    """This class observes an TaskList and aggregates the individual
+    effort records to CompositeEfforts, e.g. per day or per week.
+    Whenever a CompositeEffort becomes empty, for example because effort
+    is deleted, it sends an 'empty' event so that the aggregator can
+    remove the
     (now empty) CompositeEffort from itself."""
 
     def __init__(self, *args, **kwargs):
         self.__composites = {}
-        self.__trackedComposites = set()
+        self.__tracked_composites = set()
         aggregation = kwargs.pop("aggregation")
         assert aggregation in ("day", "week", "month")
         aggregation = aggregation.capitalize()
@@ -43,110 +44,113 @@ class EffortAggregator(
         )
         self.__end_of_period = getattr(date.DateTime, "endOf%s" % aggregation)
         super().__init__(*args, **kwargs)
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self.on_composite_empty,
-            composite.CompositeEffort.compositeEmptyEventType(),
+            composite.CompositeEffort.composite_empty_event_type(),
         )
-        patterns.Publisher().registerObserver(
-            self.on_task_efforts_changed, task.Task.effortsChangedEventType()
+        patterns.Publisher().register_observer(
+            self.on_task_efforts_changed,
+            task.Task.efforts_changed_event_type(),
         )
-        patterns.Publisher().registerObserver(
-            self.onChildAddedToTask, eventType=task.Task.addChildEventType()
+        patterns.Publisher().register_observer(
+            self.on_child_added_to_task,
+            event_type=task.Task.add_child_event_type(),
         )
-        patterns.Publisher().registerObserver(
-            self.onChildRemovedFromTask,
-            eventType=task.Task.removeChildEventType(),
+        patterns.Publisher().register_observer(
+            self.on_child_removed_from_task,
+            event_type=task.Task.remove_child_event_type(),
         )
-        patterns.Publisher().registerObserver(
-            self.onTaskRemoved,
-            self.observable().removeItemEventType(),
-            eventSource=self.observable(),
+        patterns.Publisher().register_observer(
+            self.on_task_removed,
+            self.observable().remove_item_event_type(),
+            event_source=self.observable(),
         )
-        patterns.Publisher().registerObserver(
-            self.on_effort_start_changed, effort.Effort.startChangedEventType()
+        patterns.Publisher().register_observer(
+            self.on_effort_start_changed,
+            effort.Effort.start_changed_event_type(),
         )
-        patterns.Publisher().registerObserver(
-            self.on_effort_stop_changed, effort.Effort.stopChangedEventType()
+        patterns.Publisher().register_observer(
+            self.on_effort_stop_changed,
+            effort.Effort.stop_changed_event_type(),
         )
-        patterns.Publisher().registerObserver(
-            self.on_hourly_fee_changed, task.Task.hourlyFeeChangedEventType()
+        patterns.Publisher().register_observer(
+            self.on_hourly_fee_changed,
+            task.Task.hourly_fee_changed_event_type(),
         )
 
     def detach(self):
         super().detach()
-        patterns.Publisher().removeObserver(self.on_composite_empty)
-        patterns.Publisher().removeObserver(self.on_task_efforts_changed)
-        patterns.Publisher().removeObserver(self.onChildAddedToTask)
-        patterns.Publisher().removeObserver(self.onChildRemovedFromTask)
-        patterns.Publisher().removeObserver(self.onTaskRemoved)
-        patterns.Publisher().removeObserver(self.on_hourly_fee_changed)
-        patterns.Publisher().removeObserver(self.on_effort_start_changed)
-        patterns.Publisher().removeObserver(self.on_effort_stop_changed)
+        patterns.Publisher().remove_observer(self.on_composite_empty)
+        patterns.Publisher().remove_observer(self.on_task_efforts_changed)
+        patterns.Publisher().remove_observer(self.on_child_added_to_task)
+        patterns.Publisher().remove_observer(self.on_child_removed_from_task)
+        patterns.Publisher().remove_observer(self.on_task_removed)
+        patterns.Publisher().remove_observer(self.on_hourly_fee_changed)
+        patterns.Publisher().remove_observer(self.on_effort_start_changed)
+        patterns.Publisher().remove_observer(self.on_effort_stop_changed)
 
-    def extend(self, efforts):  # pylint: disable=W0221
-        for effort in efforts:
-            effort.task().addEffort(effort)
+    def extend(self, efforts):
+        for each_effort in efforts:
+            each_effort.task().add_effort(each_effort)
 
-    def removeItems(self, efforts):  # pylint: disable=W0221
-        for effort in efforts:
-            effort.task().removeEffort(effort)
+    def remove_items(self, efforts):
+        for each_effort in efforts:
+            each_effort.task().remove_effort(each_effort)
 
-    @patterns.eventSource
-    def extendSelf(self, tasks, event=None):
-        """extendSelf is called when an item is added to the observed
-        list. The default behavior of extendSelf is to add the item
+    @patterns.event_source
+    def extend_self(self, tasks, event=None):
+        """extend_self is called when an item is added to the observed
+        list. The default behavior of extend_self is to add the item
         to the observing list (i.e. this list) unchanged. We override
         the default behavior to first get the efforts from the task
         and then group the efforts by time period."""
         new_composites = []
-        for task in tasks:  # pylint: disable=W0621
+        for each_task in tasks:
             new_composites.extend(
-                self.__create_composites(task, task.efforts())
+                self.__create_composites(each_task, each_task.efforts())
             )
         self.__extend_self_with_composites(new_composites, event=event)
 
-    @patterns.eventSource
+    @patterns.event_source
     def __extend_self_with_composites(self, new_composites, event=None):
         """Add composites to the aggregator."""
-        super().extendSelf(new_composites, event=event)
+        super().extend_self(new_composites, event=event)
         tracking = patterns.Event()
         for new_composite in new_composites:
-            if new_composite.isBeingTracked():
-                self.__trackedComposites.add(new_composite)
-                tracking.addSource(
+            if new_composite.is_being_tracked():
+                self.__tracked_composites.add(new_composite)
+                tracking.add_source(
                     new_composite,
                     True,
-                    type=effort.Effort.trackingChangedEventType(),
+                    type=effort.Effort.tracking_changed_event_type(),
                 )
         tracking.send()
 
-    @patterns.eventSource
-    def removeItemsFromSelf(self, tasks, event=None):
-        """removeItemsFromSelf is called when an item is removed from the
-        observed list. The default behavior of removeItemsFromSelf is to
-        remove the item from the observing list (i.e. this list)
-        unchanged. We override the default behavior to remove the
+    @patterns.event_source
+    def remove_items_from_self(self, tasks, event=None):
+        """remove_items_from_self is called when an item is removed from
+        the observed list. The default behavior of
+        remove_items_from_self is to remove the item from the observing
+        list (i.e. this list) unchanged. We override the default
+        behavior to remove the
         tasks' efforts from the CompositeEfforts they are part of."""
-        composites_to_remove = []
-        for task in tasks:  # pylint: disable=W0621
-            composites_to_remove.extend(self.__composites_to_remove(task))
-        self.__remove_composites_from_self(composites_to_remove, event=event)
+        self.__remove_composites_from_self(
+            self.__composites_to_remove(set(tasks)), event=event
+        )
 
-    @patterns.eventSource
+    @patterns.event_source
     def __remove_composites_from_self(self, composites_to_remove, event=None):
         """Remove composites from the aggregator."""
-        self.__trackedComposites.difference_update(set(composites_to_remove))
-        super().removeItemsFromSelf(composites_to_remove, event=event)
+        self.__tracked_composites.difference_update(set(composites_to_remove))
+        super().remove_items_from_self(composites_to_remove, event=event)
 
-    def onTaskRemoved(self, event):
+    def on_task_removed(self, event):
         """Whenever tasks are removed, find the composites that
         (did) contain effort of those tasks and update them."""
-        affected_composites = self.__get_composites_for_tasks(
-            list(event.values())
-        )
+        affected_composites = self.__get_composites_for_tasks(event.values())
         for affected_composite in affected_composites:
-            affected_composite._invalidateCache()
-            affected_composite.notifyObserversOfDurationOrEmpty()
+            affected_composite._invalidate_cache()
+            affected_composite.notify_observers_of_duration_or_empty()
 
     def on_task_efforts_changed(self, event):
         for sender in event.sources():
@@ -170,25 +174,30 @@ class EffortAggregator(
             self.__update_tracked(affected_composite)
             affected_composite.time_spent_changed()
 
-    def onChildAddedToTask(self, event):
+    def on_child_added_to_task(self, event):
         new_composites = []
-        for task in event.sources():  # pylint: disable=W0621
-            if task in self.observable():
-                child = event.value(task)
+        for each_task in event.sources():
+            if each_task in self.observable():
+                child = event.value(each_task)
                 new_composites.extend(
                     self.__create_composites(
-                        task, child.efforts(recursive=True)
+                        each_task, child.efforts(recursive=True)
                     )
                 )
         self.__extend_self_with_composites(new_composites)
 
-    def onChildRemovedFromTask(self, event):
+    def on_child_removed_from_task(self, event):
+        parents = event.sources()
+        ancestors = {
+            ancestor for parent in parents for ancestor in parent.ancestors()
+        }
         affected_composites = self.__get_composites_for_tasks(
-            event.sources() | set(event.values())
+            parents | ancestors | set(event.values())
         )
         for affected_composite in affected_composites:
-            affected_composite._invalidateCache()
-            affected_composite.notifyObserversOfDurationOrEmpty()
+            affected_composite._invalidate_cache()
+            self.__update_tracked(affected_composite)
+            affected_composite.notify_observers_of_duration_or_empty()
 
     def on_composite_empty(self, event):
         for empty in event.sources():
@@ -221,15 +230,15 @@ class EffortAggregator(
         ):
             self.__update_tracked(affected_composite)
             # The same efforts, another total
-            affected_composite.notifyObserversOfDurationOrEmpty()
+            affected_composite.notify_observers_of_duration_or_empty()
 
     def __update_tracked(self, composite):
-        is_tracked = composite.isBeingTracked()
-        was_tracked = composite in self.__trackedComposites
+        is_tracked = composite.is_being_tracked()
+        was_tracked = composite in self.__tracked_composites
         if is_tracked and not was_tracked:
-            self.__trackedComposites.add(composite)
+            self.__tracked_composites.add(composite)
         elif not is_tracked and was_tracked:
-            self.__trackedComposites.remove(composite)
+            self.__tracked_composites.remove(composite)
 
     def on_hourly_fee_changed(self, event):
         for affected_composite in self.__get_composites_for_tasks(
@@ -254,31 +263,29 @@ class EffortAggregator(
         return [
             each_composite
             for each_composite in self
-            if set(each_composite._getEfforts()) & efforts
+            if set(each_composite._get_efforts()) & efforts
         ]
 
-    def __create_composites(self, task, efforts):  # pylint: disable=W0621
+    def __create_composites(self, task, efforts):
         new_composites = []
-        for effort in efforts:
+        for each_effort in efforts:
             new_composites.extend(
-                self.__create_composites_for_task(effort, task)
+                self.__create_composites_for_task(each_effort, task)
             )
-            new_composites.extend(self.__create_composite_for_period(effort))
+            new_composites.extend(
+                self.__create_composite_for_period(each_effort)
+            )
         return new_composites
 
-    def __create_composites_for_task(
-        self, an_effort, task
-    ):  # pylint: disable=W0621
+    def __create_composites_for_task(self, an_effort, task):
         new_composites = []
         for each_task in [task] + task.ancestors():
             key = self.__key_for_effort(an_effort, each_task)
             if key in self.__composites:
-                self.__composites[key].addEffort(an_effort)
+                self.__composites[key].add_effort(an_effort)
                 continue
-            new_composite = composite.CompositeEffort(
-                *key
-            )  # pylint: disable=W0142
-            new_composite.addEffort(an_effort)
+            new_composite = composite.CompositeEffort(*key)
+            new_composite.add_effort(an_effort)
             self.__composites[key] = new_composite
             new_composites.append(new_composite)
         return new_composites
@@ -286,7 +293,7 @@ class EffortAggregator(
     def __create_composite_for_period(self, an_effort):
         key = self.__key_for_period(an_effort)
         if key in self.__composites:
-            self.__composites[key].addEffort(an_effort)
+            self.__composites[key].add_effort(an_effort)
             return []
         new_composite_per_period = composite.CompositeEffortPerPeriod(
             key[0], key[1], self.observable(), an_effort
@@ -294,48 +301,54 @@ class EffortAggregator(
         self.__composites[key] = new_composite_per_period
         return [new_composite_per_period]
 
-    def __composites_to_remove(self, task):  # pylint: disable=W0621
-        efforts = task.efforts()
-        task_and_ancestors = [task] + task.ancestors()
-        composites_to_remove = []
-        for effort in efforts:
-            for task in task_and_ancestors:
-                composites_to_remove.extend(
-                    self.__composite_to_remove(effort, task)
-                )
-        return composites_to_remove
+    def __composites_to_remove(self, removed_tasks):
+        """The composites of the removed tasks and of their ancestors,
+        but for an ancestor's that still has effort of another task."""
+        keys = {
+            self.__key_for_effort(each_effort, each_task)
+            for removed_task in removed_tasks
+            for each_effort in removed_task.efforts()
+            for each_task in [removed_task] + removed_task.ancestors()
+        }
+        return [
+            self.__composites.pop(key)
+            for key in keys
+            if key in self.__composites
+            and not self.__has_effort_left(
+                self.__composites[key], removed_tasks
+            )
+        ]
 
-    def __composite_to_remove(
-        self, an_effort, task
-    ):  # pylint: disable=W0613,W0621
-        key = self.__key_for_effort(an_effort, task)
-        # A composite may already have been removed, e.g. when a
-        # parent and child task have effort in the same period
-        return [self.__composites.pop(key)] if key in self.__composites else []
+    def __has_effort_left(self, composite_effort, removed_tasks):
+        return any(
+            each_effort.task() not in removed_tasks
+            and each_effort.task() in self.observable()
+            for each_effort in composite_effort
+        )
 
-    def maxDateTime(self):
+    def max_date_time(self):
         stop_times = [
-            effort.getStop()
+            effort.get_stop()
             for composite_effort in self
             for effort in composite_effort
-            if effort.getStop() is not None
+            if effort.get_stop() is not None
         ]
         return max(stop_times) if stop_times else None
 
     @staticmethod
     def __key_for_composite(composite_effort):
         if composite_effort.task().__class__.__name__ == "Total":
-            return (composite_effort.getStart(), composite_effort.getStop())
+            return (composite_effort.get_start(), composite_effort.get_stop())
         else:
             return (
                 composite_effort.task(),
-                composite_effort.getStart(),
-                composite_effort.getStop(),
+                composite_effort.get_start(),
+                composite_effort.get_stop(),
             )
 
-    def __key_for_effort(self, effort, task=None):  # pylint: disable=W0621
+    def __key_for_effort(self, effort, task=None):
         task = task or effort.task()
-        effort_start = effort.getStart()
+        effort_start = effort.get_start()
         return (
             task,
             self.__start_of_period(effort_start),
@@ -348,7 +361,7 @@ class EffortAggregator(
 
     def start_of_period(self, an_effort):
         """Return the start of the period the effort is added up in."""
-        return self.__start_of_period(an_effort.getStart())
+        return self.__start_of_period(an_effort.get_start())
 
 
 class ParentRowFilter(base.Filter):
@@ -362,18 +375,18 @@ class ParentRowFilter(base.Filter):
         super().__init__(*args, **kwargs)
         # These change what a row holds without adding or removing it
         for event_type in (
-            task.Task.effortsChangedEventType(),
-            effort.Effort.startChangedEventType(),
+            task.Task.efforts_changed_event_type(),
+            effort.Effort.start_changed_event_type(),
         ):
-            patterns.Publisher().registerObserver(
-                self.on_own_effort_changed, eventType=event_type
+            patterns.Publisher().register_observer(
+                self.on_own_effort_changed, event_type=event_type
             )
 
     def detach(self):
         super().detach()
-        patterns.Publisher().removeObserver(self.on_own_effort_changed)
+        patterns.Publisher().remove_observer(self.on_own_effort_changed)
 
-    def on_own_effort_changed(self, event):  # pylint: disable=W0613
+    def on_own_effort_changed(self, event):
         self.reset()
 
     def filter_items(self, items):
@@ -381,12 +394,12 @@ class ParentRowFilter(base.Filter):
         if self.__keep_parent_rows():
             return rows
         own_periods = self.__periods_of_own_effort(
-            {row.task() for row in rows if not row.isTotal()}
+            {row.task() for row in rows if not row.is_total()}
         )
         return [
             row
             for row in rows
-            if row.isTotal() or (row.task(), row.getStart()) in own_periods
+            if row.is_total() or (row.task(), row.get_start()) in own_periods
         ]
 
     def __periods_of_own_effort(self, tasks):

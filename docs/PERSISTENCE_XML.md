@@ -87,7 +87,7 @@ distributions' from their archives and security trackers.
 | Flatpak | the GNOME 50 runtime (freedesktop SDK 25.08) | 2.7.1, the runtime's |
 | Debian 12, 13 | the system's | 2.5.0 and 2.8.3, with backported fixes |
 | Ubuntu 22.04, 24.04 | the system's | 2.4.7 and 2.6.1, with backported fixes |
-| Fedora 43, Arch | the system's | 2.8.5 |
+| Fedora 44, 45, Arch | the system's | 2.11.0 (Fedora, 2026-12), 2.8.5 (Arch, 2026-10) |
 
 Python 3.11 has had no Windows or macOS build since 3.11.9 (April
 2024); its later releases, source only, bundle newer Expat (3.11.17:
@@ -127,7 +127,7 @@ Ways out for Windows and macOS (To Do 82 in
   3.13's last release with Windows and macOS builds (2026-10-01,
   PEP 719); Expat stays at 2.8.5 from then on.
 - Python 3.14 (3.14.8, Expat 2.8.5): builds until October 2027
-  (PEP 745). Fedora 43 and Arch run Task Coach on it already (CI
+  (PEP 745). Fedora 44 and Arch run Task Coach on it already (CI
   imports it only); the suite has not run on it.
 - A DOCTYPE refused by the reader: Task Coach never wrote one (only
   the HTML export does). It stops every entity-based attack in every
@@ -154,7 +154,7 @@ out: it bloats the file for nothing (+118% measured on a generated
 
 One list, `DEFAULTS` in `persistence/xml/defaults.py`, holds each
 field's default. The writer (`is_default()`) and the reader (`read()`)
-both use it, so they cannot disagree, and `XMLDefaultsTest` checks
+both use it, so they cannot disagree, and `test_xml_defaults.py` checks
 that a new item holds each default, so the domain agrees too.
 
 **Canon, ruled 2026-09-29:** a field's entry lists values. The first
@@ -330,6 +330,10 @@ back. A restore that cannot keep the file does not replace it.
   a minute looked alike, and a
   restore over the file lost its latest save for good (the same in
   2.0.3.0). Backups made before keep their old names.
+- **Those of 1.x**, kept next to the task file as
+  `<name>.YYYYMMDD-HHMMSS.tsk.bak`, are moved there when the file is
+  opened (`AutoBackup.move_old_backups()`): that file's own only, never
+  a link, never over a backup that is there.
 - **How many:** at least 3, then the natural log of the oldest one's
   age in minutes (about 7 after a day, 13 after a year); each save
   removes at most 3, each time the one closest in time to its

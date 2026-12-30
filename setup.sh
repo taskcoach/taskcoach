@@ -201,10 +201,10 @@ main() {
     detect_python
     echo "Using: $PYTHON_CMD (version $PYTHON_VERSION)"
 
-    if [ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -ge 11 ]; then
+    if [ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -ge 10 ]; then
         echo -e "${GREEN}✓ Python version is compatible${NC}"
     else
-        echo -e "${RED}✗ Python 3.11+ required, found $PYTHON_VERSION${NC}"
+        echo -e "${RED}✗ Python 3.10+ required, found $PYTHON_VERSION${NC}"
         exit 1
     fi
     echo

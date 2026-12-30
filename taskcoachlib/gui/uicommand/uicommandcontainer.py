@@ -18,31 +18,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 
-def _coerce_ui_command(ui_command):
-    """Convert legacy sentinel values to UICommand subclass instances."""
-    if ui_command is None:
-        from .uicommand import Separator
-        return Separator()
-    elif isinstance(ui_command, int):
-        from .uicommand import Spacer
-        return Spacer(ui_command)
-    elif isinstance(ui_command, str):
-        from .uicommand import DisabledLabel
-        return DisabledLabel(ui_command)
-    elif isinstance(ui_command, tuple):
-        from .uicommand import SubMenu
-        title = ui_command[0]
-        commands = ui_command[1:]
-        return SubMenu(title, *commands)
-    return ui_command
-
-
-class UICommandContainerMixin(object):
+class UICommandContainerMixin:
     """Mixin with wx.Menu or wx.ToolBar (sub)class."""
 
     def append_ui_commands(self, *ui_commands):
         for ui_command in ui_commands:
-            self.append_ui_command(_coerce_ui_command(ui_command))
-
-    # Keep old name as alias during transition
-    appendUICommands = append_ui_commands
+            self.append_ui_command(ui_command)

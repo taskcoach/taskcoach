@@ -58,7 +58,7 @@ def quote_string(s):
 
 # }
 
-# ==============================================================================
+# ======================================================================
 # { Generating iCalendar files.
 
 
@@ -97,7 +97,7 @@ def vcal_from_task(task, encoding=True, do_fold=True, selected_fields=None):
     quote = quote_string if encoding else lambda s: s
 
     components = []
-    components.append("BEGIN:VTODO")  # pylint: disable=W0511
+    components.append("BEGIN:VTODO")
 
     # Required fields (always exported)
     components.append("UID:%s" % task.id())
@@ -105,37 +105,37 @@ def vcal_from_task(task, encoding=True, do_fold=True, selected_fields=None):
 
     if (
         "created" in selected_fields
-        and task.creationDateTime() > date.DateTime.min
+        and task.creation_date_time() > date.DateTime.min
     ):
         components.append(
-            "CREATED:%s" % fmt_date_time(task.creationDateTime())
+            "CREATED:%s" % fmt_date_time(task.creation_date_time())
         )
 
     if (
         "lastmod" in selected_fields
-        and task.modificationDateTime() > date.DateTime.min
+        and task.modification_date_time() > date.DateTime.min
     ):
         components.append(
-            "LAST-MODIFIED:%s" % fmt_date_time(task.modificationDateTime())
+            "LAST-MODIFIED:%s" % fmt_date_time(task.modification_date_time())
         )
 
     if (
         "dtstart" in selected_fields
-        and task.plannedStartDateTime() != date.DateTime()
+        and task.planned_start_date_time() != date.DateTime()
     ):
         components.append(
-            "DTSTART:%s" % fmt_date_time(task.plannedStartDateTime())
+            "DTSTART:%s" % fmt_date_time(task.planned_start_date_time())
         )
 
-    if "due" in selected_fields and task.dueDateTime() != date.DateTime():
-        components.append("DUE:%s" % fmt_date_time(task.dueDateTime()))
+    if "due" in selected_fields and task.due_date_time() != date.DateTime():
+        components.append("DUE:%s" % fmt_date_time(task.due_date_time()))
 
     if (
         "completed" in selected_fields
-        and task.completionDateTime() != date.DateTime()
+        and task.completion_date_time() != date.DateTime()
     ):
         components.append(
-            "COMPLETED:%s" % fmt_date_time(task.completionDateTime())
+            "COMPLETED:%s" % fmt_date_time(task.completion_date_time())
         )
 
     if "categories" in selected_fields and task.categories(
@@ -150,7 +150,8 @@ def vcal_from_task(task, encoding=True, do_fold=True, selected_fields=None):
         components.append("CATEGORIES%s:%s" % (encoding_str, categories))
 
     if "status" in selected_fields:
-        # RFC 5545 VTODO STATUS: NEEDS-ACTION, IN-PROCESS, COMPLETED, CANCELLED
+        # RFC 5545 VTODO STATUS: NEEDS-ACTION, IN-PROCESS, COMPLETED,
+        # CANCELLED
         # Fixes: https://sourceforge.net/p/taskcoach/bugs/1560/
         #         https://github.com/taskcoach/taskcoach/issues/281
         if task.completed():
@@ -169,14 +170,14 @@ def vcal_from_task(task, encoding=True, do_fold=True, selected_fields=None):
         components.append("PRIORITY:%d" % min(3, task.priority() + 1))
 
     if "percent" in selected_fields:
-        components.append("PERCENT-COMPLETE:%d" % task.percentageComplete())
+        components.append("PERCENT-COMPLETE:%d" % task.percentage_complete())
 
     if "summary" in selected_fields:
         components.append(
             "SUMMARY%s:%s" % (encoding_str, quote(task.subject()))
         )
 
-    components.append("END:VTODO")  # pylint: disable=W0511
+    components.append("END:VTODO")
     if do_fold:
         return fold(components)
     return "\r\n".join(components) + "\r\n"
@@ -229,10 +230,10 @@ def vcal_from_effort(
         )
 
     if "dtstart" in selected_fields:
-        components.append("DTSTART:%s" % fmt_date_time(effort.getStart()))
+        components.append("DTSTART:%s" % fmt_date_time(effort.get_start()))
 
-    if "dtend" in selected_fields and effort.getStop():
-        components.append("DTEND:%s" % fmt_date_time(effort.getStop()))
+    if "dtend" in selected_fields and effort.get_stop():
+        components.append("DTEND:%s" % fmt_date_time(effort.get_stop()))
 
     components.append("END:VEVENT")
     if do_fold:
@@ -245,8 +246,9 @@ def vcal_from_effort(
 
 def fold(components, linewidth=75, eol="\r\n", indent=" "):
     lines = []
-    # The iCalendar standard doesn't clearly state whether the maximum line
-    # width includes the indentation or not. We keep on the safe side:
+    # The iCalendar standard doesn't clearly state whether the maximum
+    # line width includes the indentation or not. We keep on the safe
+    # side:
     indentedlinewidth = linewidth - len(indent)
     for component in components:
         component_lines = component.split("\n")

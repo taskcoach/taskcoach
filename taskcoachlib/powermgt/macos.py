@@ -18,10 +18,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 # macOS power state notifications
 #
-# Note: The original implementation used a native C extension to register
-# for IOKit power notifications. This has been replaced with the base
-# implementation as power notification callbacks require complex CFRunLoop
-# integration that's difficult to implement purely in Python.
+# Note: The original implementation used a native C extension to
+# register for IOKit power notifications. This has been replaced with
+# the base implementation as power notification callbacks require
+# complex CFRunLoop integration that's difficult to implement purely in
+# Python.
 #
 # The idle time detection (which is more important for Task Coach's
 # effort tracking feature) is still fully functional using ctypes.
@@ -32,10 +33,12 @@ from taskcoachlib.powermgt.base import PowerStateMixinBase
 class PowerStateMixin(PowerStateMixinBase):
     """macOS power state mixin.
 
-    Currently uses the base implementation (no-op). Power state notifications
-    on macOS require registering with IORegisterForSystemPower and running
-    a CFRunLoop, which is complex to implement in pure Python.
+    Currently uses the base implementation (no-op). Power state
+    notifications on macOS require registering with
+    IORegisterForSystemPower and running a CFRunLoop, which is complex
+    to implement in pure Python.
 
     The related idle time detection feature works correctly via ctypes.
     """
+
     pass

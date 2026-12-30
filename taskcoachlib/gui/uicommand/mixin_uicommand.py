@@ -21,19 +21,19 @@ from taskcoachlib.i18n import _
 import wx
 
 
-class PopupButtonMixin(object):
+class PopupButtonMixin:
     """Mix this with a UICommand for a toolbar pop-up menu."""
 
-    def do_command(self, event):  # pylint: disable=W0613
+    def do_command(self, event):
         try:
             args = [self.__menu]
         except AttributeError:
-            self.__menu = self.create_popup_menu()  # pylint: disable=W0201
+            self.__menu = self.create_popup_menu()
             args = [self.__menu]
         # Nothing else refreshes it: fill it with the current templates
         # or tasks before each popup
-        if hasattr(self.__menu, "updateMenu"):
-            self.__menu.updateMenu()
+        if hasattr(self.__menu, "update_menu"):
+            self.__menu.update_menu()
 
         # Check if menu has any items
         if self.__menu.GetMenuItemCount() == 0:
@@ -49,14 +49,16 @@ class PopupButtonMixin(object):
             return
 
         if self.toolbar:
-            args.append(self.menuXY())
-        self.main_window().PopupMenu(*args)  # pylint: disable=W0142
+            args.append(self.menu_xy())
+        self.main_window().PopupMenu(*args)
 
-    def menuXY(self):
+    def menu_xy(self):
         """Location to pop up the menu."""
-        return self.main_window().ScreenToClient((self.menuX(), self.menuY()))
+        return self.main_window().ScreenToClient(
+            (self.menu_x(), self.menu_y())
+        )
 
-    def menuX(self):
+    def menu_x(self):
         # Get the tool's position in the toolbar
         tool_rect = self.toolbar.GetToolRect(self.id)
         if tool_rect is not None:
@@ -70,10 +72,10 @@ class PopupButtonMixin(object):
             mouse_x = wx.GetMousePosition()[0]
             return mouse_x - 0.5 * button_width
 
-    def menuY(self):
+    def menu_y(self):
         toolbar_y = self.toolbar.GetScreenPosition()[1]
         toolbar_height = self.toolbar.GetSize()[1]
         return toolbar_y + toolbar_height
 
     def create_popup_menu(self):
-        raise NotImplementedError  # pragma: no cover
+        raise NotImplementedError

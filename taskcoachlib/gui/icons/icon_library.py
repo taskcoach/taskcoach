@@ -1,15 +1,13 @@
-"""Icon library — Icon + IconCatalog classes, theme loading, init().
+"""Icon library - Icon + IconCatalog classes, theme loading, init().
 
-At runtime, imports icons_parsed.py (pre-computed by generate_icons_parsed_py.py)
-which contains all icon metadata and pre-resolved file paths. No JSON or
-index.theme parsing happens at runtime.
+At runtime, reads the active themes from ICON_THEME_CATALOG.json and
+imports each one's icons_parsed.py (pre-computed by
+generate_icons_parsed_py.py), which contains all icon metadata and
+pre-resolved file paths.
 
-Legacy theme is the exception: no icons_parsed.py, icons are injected
-programmatically from hardcoded definitions until fully deprecated.
-
-The entire icon lifecycle is deferred to init(), called after wx.App exists.
-All callers use icon_catalog.get_icon(icon_id).get_bitmap(size) directly — no
-wx.ArtProvider middleman.
+The entire icon lifecycle is deferred to init(), called after wx.App
+exists. All callers use icon_catalog.get_icon(icon_id).get_bitmap(size)
+directly - no wx.ArtProvider middleman.
 """
 
 import importlib
@@ -35,7 +33,9 @@ _DEPRECATED_ICONS = {
     "clock_alarm": "nuvola_apps_kalarm",
     "clock_alarm_icon": "nuvola_apps_kalarm",
     "clock_icon": "nuvola_apps_clock",
-    "arrow_down_with_status_icon": "taskcoach_actions_arrow_down_with_status_icon",
+    "arrow_down_with_status_icon": (
+        "taskcoach_actions_arrow_down_with_status_icon"
+    ),
     "arrow_up_with_status_icon": "taskcoach_actions_arrow_up_with_status_icon",
     "clock_menu_icon": "taskcoach_actions_clock_menu_icon",
     "clock_resume_icon": "taskcoach_actions_clock_resume_icon",
@@ -70,12 +70,16 @@ _DEPRECATED_ICONS = {
     "box_in_icon": "taskcoach_actions_box_in_icon",
     "box_out_icon": "taskcoach_actions_box_out_icon",
     "checkmark_green_icon": "nuvola_actions_ok",
-    "checkmark_green_icon_multiple": "taskcoach_actions_checkmark_green_icon_multiple",
+    "checkmark_green_icon_multiple": (
+        "taskcoach_actions_checkmark_green_icon_multiple"
+    ),
     "listview": "nuvola_actions_view-list-details",
     "windows": "nuvola_apps_window_list",
     "restore": "nuvola_apps_preferences-system-windows",
     "squaremapviewer": "taskcoach_actions_squaremapviewer",
-    "magnifier_glass_dropdown_icon": "taskcoach_actions_magnifier_glass_dropdown_icon",
+    "magnifier_glass_dropdown_icon": (
+        "taskcoach_actions_magnifier_glass_dropdown_icon"
+    ),
     "fileopen_red": "taskcoach_actions_fileopen_red",
     "exportashtml": "nuvola_mimetypes_text-html",
     "exportasvcal": "nuvola_mimetypes_text-vcalendar",
@@ -110,7 +114,9 @@ _DEPRECATED_ICONS = {
     "weather_sunny_icon": "nuvola_apps_kweather",
     "tea_icon": "nuvola_apps_kteatime",
     "terminal_icon": "nuvola_apps_terminal",
-    "remote_icon": "nuvola_devices_remote",
+    "remote_icon": "nuvola_apps_remote",
+    # What 2.0.2.0 to 2.0.3.13 made of it, and saved
+    "nuvola_devices_remote": "nuvola_apps_remote",
     "run_icon": "nuvola_mimetypes_application-x-executable",
     "password_icon": "nuvola_status_dialog-password",
     "bug_icon": "nuvola_apps_kbugbuster",
@@ -239,13 +245,14 @@ _DEPRECATED_ICONS = {
 }
 
 
-# ============================================================================
+# ======================================================================
 # Icon class
-# ============================================================================
+# ======================================================================
 
 
 class Icon:
-    """A single icon with metadata, path resolution, and bitmap loading."""
+    """A single icon with metadata, path resolution, and bitmap
+    loading."""
 
     def __init__(
         self,
@@ -284,16 +291,14 @@ class Icon:
         rel = self._paths.get(size)
         if rel is None:
             return None
-        # Legacy icons store absolute paths; theme icons store relative paths
-        if os.path.isabs(rel):
-            return rel
         return os.path.join(_ICONS_DIR, self.theme, rel)
 
     def get_bitmap(self, size):
         """Load and return wx.Bitmap for the given size, or None.
 
-        If synthetic, calls _synthetic_icon_generator.render_bitmap(size);
-        otherwise loads from file.
+        If synthetic, calls
+        _synthetic_icon_generator.render_bitmap(size); otherwise loads
+        from file.
         """
         import wx
 
@@ -314,7 +319,7 @@ class Icon:
 
         Picks size from window's content scale factor. If synthetic,
         calls _synthetic_icon_generator.render_cursor(size); otherwise
-        logs error (safety guard — any icon could produce a cursor,
+        logs error (safety guard - any icon could produce a cursor,
         remove the error and open the else block when needed).
         """
         scale_factor = 1.0
@@ -323,8 +328,9 @@ class Icon:
                 scale_factor = window.GetContentScaleFactor()
             except (AttributeError, RuntimeError):
                 pass
-        # DPI-aware cursor sizing — only 16px cursors exist today.
-        # When HiDPI cursors are added, uncomment the size assignments below.
+        # DPI-aware cursor sizing - only 16px cursors exist today.
+        # When HiDPI cursors are added, uncomment the size assignments
+        # below.
         if scale_factor >= 1.75:
             log_step(
                 "WARNING: HiDPI cursor (32px) not yet available, falling "
@@ -378,9 +384,9 @@ class Icon:
         return sorted(self._paths)
 
 
-# ============================================================================
+# ======================================================================
 # IconCatalog class
-# ============================================================================
+# ======================================================================
 
 
 class IconCatalog:
@@ -393,14 +399,15 @@ class IconCatalog:
     def get_icon(self, icon_id):
         """Get Icon by id. Returns Icon or None.
 
-        Calls normalize_icon_id() as a safety net — if a deprecated or
+        Calls normalize_icon_id() as a safety net - if a deprecated or
         duplicate name slipped through, it normalizes and logs.
         """
         icon_id = self.normalize_icon_id(icon_id)
         return self._icons.get(icon_id)
 
     def _get_fallback_icon(self, icon_id):
-        """Return the fallback Icon with full logging. Returns None on failure."""
+        """Return the fallback Icon with full logging. Returns None on
+        failure."""
         if icon_id == _FALLBACK_ICON:
             log_step(
                 f"CRITICAL: Fallback icon '{_FALLBACK_ICON}' itself failed. "
@@ -418,7 +425,8 @@ class IconCatalog:
         return fallback
 
     def _fallback_bitmap(self, icon_id, size):
-        """Try to get a bitmap from the fallback icon. Logs all failures."""
+        """Try to get a bitmap from the fallback icon. Logs all
+        failures."""
         import wx
 
         fallback = self._get_fallback_icon(icon_id)
@@ -432,13 +440,15 @@ class IconCatalog:
         if bmp and bmp.IsOk():
             return bmp
         log_step(
-            f"ERROR: Fallback icon '{_FALLBACK_ICON}' also failed at size {size}.",
+            f"ERROR: Fallback icon '{_FALLBACK_ICON}' also failed at size "
+            f"{size}.",
             prefix="ICON",
         )
         return wx.NullBitmap
 
     def _fallback_wx_icon(self, icon_id, size):
-        """Try to get a wx.Icon from the fallback icon. Logs all failures."""
+        """Try to get a wx.Icon from the fallback icon. Logs all
+        failures."""
         import wx
 
         fallback = self._get_fallback_icon(icon_id)
@@ -452,7 +462,8 @@ class IconCatalog:
         if wx_icon and wx_icon.IsOk():
             return wx_icon
         log_step(
-            f"ERROR: Fallback icon '{_FALLBACK_ICON}' wx.Icon also failed at size {size}.",
+            f"ERROR: Fallback icon '{_FALLBACK_ICON}' wx.Icon also failed at "
+            f"size {size}.",
             prefix="ICON",
         )
         return wx.NullIcon
@@ -492,7 +503,8 @@ class IconCatalog:
         return result
 
     def get_icon_bundle(self, icon_id):
-        """Get IconBundle for icon_id. Returns IconBundle (empty if not found)."""
+        """Get IconBundle for icon_id. Returns IconBundle (empty if not
+        found)."""
         import wx
 
         icon = self.get_icon(icon_id)
@@ -643,9 +655,9 @@ class IconCatalog:
     def _load_theme_catalog(self):
         """Read ICON_THEME_CATALOG.json and return active theme names.
 
-        Returns theme names where active=true and icons_parsed.py exists.
-        Legacy and synthetic are not in the catalog — they are hardcoded
-        direct calls in _load_all_themes().
+        Returns theme names where active=true and icons_parsed.py
+        exists. Synthetic icons are not in the catalog:
+        _load_all_themes() calls their loader directly.
         """
         themes = []
         cat = _load_catalog()
@@ -669,8 +681,8 @@ class IconCatalog:
         """Register synthetic icons from the routing table.
 
         Creates plain Icon instances with _synthetic_icon_generator set.
-        Bitmap generation is lazy — only happens on first get_bitmap() call.
-        """
+        Bitmap generation is lazy - only happens on first get_bitmap()
+        call."""
         from taskcoachlib.gui.icons.synthetic_icon_generator import (
             get_icon_defs,
             SyntheticIconGenerator,
@@ -684,7 +696,8 @@ class IconCatalog:
     def _load_all_themes(self):
         """Load all active themes.
 
-        File-based: themes from ICON_THEME_CATALOG.json via _load_theme().
+        File-based: themes from ICON_THEME_CATALOG.json via
+        _load_theme().
         Synthetic: generated icons (e.g. composite overlays).
         """
         for theme in self._load_theme_catalog():
@@ -696,9 +709,9 @@ class IconCatalog:
 icon_catalog = IconCatalog()
 
 
-# ============================================================================
+# ======================================================================
 # Internal helpers
-# ============================================================================
+# ======================================================================
 
 
 def _load_catalog():
@@ -747,16 +760,16 @@ def _load_theme_parsed(theme):
     return _theme_parsed[theme]
 
 
-# ============================================================================
-# init() — call after wx.App exists
-# ============================================================================
+# ======================================================================
+# init() - call after wx.App exists
+# ======================================================================
 
 
 def init():
     """Initialize the icon system. Call once after wx.App exists.
 
-    Calls _load_all_themes() (legacy, file-based, synthetic), sets up
-    Windows remap option, and verifies fallback.
+    Sets up the Windows remap option and calls _load_all_themes()
+    (file-based, synthetic).
     """
     if len(icon_catalog):
         return  # Done already (a test that starts the application)
@@ -764,13 +777,13 @@ def init():
     import wx
 
     # Windows display depth optimization
-    if operating_system.isWindows() and wx.DisplayDepth() >= 32:
+    if operating_system.is_windows() and wx.DisplayDepth() >= 32:
         try:
             wx.SystemOptions.SetOption("msw.remap", "0")
         except AttributeError:
             wx.SystemOptions_SetOption("msw.remap", "0")
 
-    # Load all active themes (legacy, file-based, synthetic)
+    # Load all active themes (file-based, synthetic)
     icon_catalog._load_all_themes()
 
     log_step(

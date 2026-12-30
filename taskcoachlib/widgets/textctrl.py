@@ -89,14 +89,17 @@ class SpellCheckMixin:
 
 
 class _StyledTextCtrl(stc.StyledTextCtrl):
-    """Inner StyledTextCtrl with theme colours, URL handling, and spell check.
+    """Inner StyledTextCtrl with theme colours, URL handling, and spell
+    check.
 
-    Uses Scintilla for spell check highlighting (squiggly underlines) and
-    manual URL detection with clickable links. Theme colours (foreground,
-    background, caret, selection) are applied from system settings.
+    Uses Scintilla for spell check highlighting (squiggly underlines)
+    and manual URL detection with clickable links. Theme colours
+    (foreground, background, caret, selection) are applied from system
+    settings.
 
-    Use MultiLineTextCtrl (wrapper panel) in application code — it provides
-    the native border, padding, focus indication, and highlight.
+    Use MultiLineTextCtrl (wrapper panel) in application code - it
+    provides the native border, padding, focus indication, and
+    highlight.
 
     Args:
         single_line: If True, prevents Enter key from creating newlines.
@@ -122,16 +125,17 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         spell_check=True,
         **kwargs
     ):
-        # Filter out TextCtrl-specific kwargs that don't apply to StyledTextCtrl
+        # Filter out TextCtrl-specific kwargs that don't apply to
+        # StyledTextCtrl
         kwargs.pop("style", None)
         super().__init__(parent, style=wx.BORDER_NONE)
 
         self._single_line = single_line
         self._spell_check_requested = spell_check  # User requested spell check
-        self._spellCheckEnabled = False
-        self._spellCheckLanguage = None
-        self._misspelledRanges = []
-        self._urlRanges = []
+        self._spell_check_enabled = False
+        self._spell_check_language = None
+        self._misspelled_ranges = []
+        self._url_ranges = []
         self.__data = None
 
         # Configure text control mode
@@ -172,22 +176,22 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
             self.CmdKeyClear(stc.STC_KEY_RETURN, stc.STC_SCMOD_SHIFT)
 
         # The squiggle colour Preferences saves (OK or Apply)
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self._on_squiggle_colour_changed,
-            eventType="spellcheck.colours.changed",
+            event_type="spellcheck.colours.changed",
         )
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
 
-    def _on_squiggle_colour_changed(self, event):  # pylint: disable=W0613
+    def _on_squiggle_colour_changed(self, event):
         self.IndicatorSetForeground(
             SPELLCHECK_INDICATOR, self._get_squiggle_color()
         )
         self.Refresh()
 
     def _on_destroy(self, event):
-        patterns.Publisher().removeObserver(
+        patterns.Publisher().remove_observer(
             self._on_squiggle_colour_changed,
-            eventType="spellcheck.colours.changed",
+            event_type="spellcheck.colours.changed",
         )
         event.Skip()
 
@@ -195,14 +199,14 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         """Intercept keys for text controls.
 
         All modes:
-          Tab/Shift+Tab → navigate focus (no literal tabs)
+          Tab/Shift+Tab -> navigate focus (no literal tabs)
 
         Single-line only:
-          Enter → navigate focus forward
-          Ctrl+V → paste with newlines stripped
+          Enter -> navigate focus forward
+          Ctrl+V -> paste with newlines stripped
 
         Multiline:
-          Enter → insert newline (normal behavior)
+          Enter -> insert newline (normal behavior)
         """
         key_code = event.GetKeyCode()
         # Tab/Shift+Tab: always navigate focus (no literal tabs)
@@ -228,7 +232,8 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
                 ):
                     data = wx.TextDataObject()
                     wx.TheClipboard.GetData(data)
-                    # Insert at current position (replacing selection if any)
+                    # Insert at current position (replacing selection if
+                    # any)
                     self.ReplaceSelection(
                         tools_text.single_line(data.GetText())
                     )
@@ -279,7 +284,8 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         )
 
     def _get_squiggle_color(self):
-        """Get the squiggle color from settings, respecting light/dark theme."""
+        """Get the squiggle color from settings, respecting light/dark
+        theme."""
         try:
             section = (
                 "spellcheck_dark"
@@ -319,10 +325,10 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         if not ENCHANT_AVAILABLE or not self._spell_check_requested:
             return
 
-        self._spellCheckEnabled = settings.spellcheck.enabled
-        self._spellCheckLanguage = settings.spellcheck.language or None
+        self._spell_check_enabled = settings.spellcheck.enabled
+        self._spell_check_language = settings.spellcheck.language or None
 
-        if self._spellCheckEnabled:
+        if self._spell_check_enabled:
             self._highlight_later = patterns.later.debounced(
                 self, 300, self._perform_highlighting
             )
@@ -332,7 +338,8 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
             patterns.later.soon(self, self._perform_highlighting)
 
     def _on_text_modified(self, event):
-        """Handle text changes - schedule spell check and URL detection."""
+        """Handle text changes - schedule spell check and URL
+        detection."""
         event.Skip()
         if event.GetModificationType() & (
             stc.STC_MOD_INSERTTEXT | stc.STC_MOD_DELETETEXT
@@ -344,7 +351,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         if not ENCHANT_AVAILABLE:
             return None
 
-        language = self._spellCheckLanguage
+        language = self._spell_check_language
         if language is None:
             language = SpellCheckMixin._detect_language()
 
@@ -375,8 +382,8 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         self.IndicatorClearRange(0, len(text_bytes))
 
         # Spell check
-        self._misspelledRanges = []
-        if self._spellCheckEnabled and ENCHANT_AVAILABLE:
+        self._misspelled_ranges = []
+        if self._spell_check_enabled and ENCHANT_AVAILABLE:
             spell_dict = self._get_spell_dict()
             if spell_dict:
                 self.SetIndicatorCurrent(SPELLCHECK_INDICATOR)
@@ -385,13 +392,13 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
                     if len(word) > 1 and not spell_dict.check(word):
                         start = len(text[: match.start()].encode("utf-8"))
                         length = len(word.encode("utf-8"))
-                        self._misspelledRanges.append(
+                        self._misspelled_ranges.append(
                             (match.start(), match.end(), word)
                         )
                         self.IndicatorFillRange(start, length)
 
         # URL detection
-        self._urlRanges = []
+        self._url_ranges = []
         self.SetIndicatorCurrent(self.URL_INDICATOR)
         for match in self._url_pattern.finditer(text):
             url = match.group()
@@ -399,7 +406,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
             char_end = match.end()
             byte_start = len(text[:char_start].encode("utf-8"))
             byte_length = len(url.encode("utf-8"))
-            self._urlRanges.append((char_start, char_end, url))
+            self._url_ranges.append((char_start, char_end, url))
             self.IndicatorFillRange(byte_start, byte_length)
             # Apply link styling
             self.StartStyling(byte_start)
@@ -411,7 +418,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         byte_text = text.encode("utf-8")
         char_pos = len(byte_text[:pos].decode("utf-8", errors="replace"))
 
-        for start, end, url in self._urlRanges:
+        for start, end, url in self._url_ranges:
             if start <= char_pos < end:
                 if self.__webbrowser:
                     # Add protocol if missing
@@ -433,7 +440,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         byte_text = text.encode("utf-8")
         char_pos = len(byte_text[:pos].decode("utf-8", errors="replace"))
 
-        for start, end, url in self._urlRanges:
+        for start, end, url in self._url_ranges:
             if start <= char_pos < end:
                 if self.__webbrowser:
                     if url.lower().startswith("www."):
@@ -454,7 +461,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         byte_text = text.encode("utf-8")
         if pos <= len(byte_text):
             char_pos = len(byte_text[:pos].decode("utf-8", errors="replace"))
-            for start, end, _ in self._urlRanges:
+            for start, end, _ in self._url_ranges:
                 if start <= char_pos < end:
                     self.SetCursor(wx.Cursor(wx.CURSOR_HAND))
                     return
@@ -462,7 +469,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
 
     def _on_spell_check_context_menu(self, event):
         """Show context menu with spelling suggestions."""
-        if not self._spellCheckEnabled or not ENCHANT_AVAILABLE:
+        if not self._spell_check_enabled or not ENCHANT_AVAILABLE:
             event.Skip()
             return
 
@@ -484,7 +491,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
         word_start = None
         word_end = None
 
-        for start, end, word in self._misspelledRanges:
+        for start, end, word in self._misspelled_ranges:
             if start <= char_pos <= end:
                 misspelled_word = word
                 word_start = start
@@ -606,13 +613,13 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
 
     def set_spell_check_enabled(self, enabled):
         """Enable or disable spell checking."""
-        self._spellCheckEnabled = enabled
+        self._spell_check_enabled = enabled
         self._perform_highlighting()
 
     def set_spell_check_language(self, language):
         """Set spell check language."""
-        self._spellCheckLanguage = language or None
-        if self._spellCheckEnabled:
+        self._spell_check_language = language or None
+        if self._spell_check_enabled:
             self._perform_highlighting()
 
 
@@ -656,7 +663,7 @@ class PreviewHtmlWindow(wx.html.HtmlWindow):
         # down; horizontal as needed for long code lines
         self.ShowScrollbars(wx.SHOW_SB_DEFAULT, wx.SHOW_SB_ALWAYS)
 
-    def OnLinkClicked(self, link):  # pylint: disable=W0221
+    def OnLinkClicked(self, link):
         href = link.GetHref()
         if href.lower().startswith("www."):
             href = "http://" + href
@@ -670,15 +677,17 @@ class PreviewHtmlWindow(wx.html.HtmlWindow):
 
 
 class MultiLineTextCtrl(wx.Panel):
-    """Text control with native border, focus indication, and spell check.
+    """Text control with native border, focus indication, and spell
+    check.
 
-    Wraps _StyledTextCtrl in a panel that draws the native text control border
-    using RendererNative, providing proper focus indication on GTK3.
-    StyledTextCtrl (Scintilla) cannot display native focus borders on its own.
+    Wraps _StyledTextCtrl in a panel that draws the native text control
+    border using RendererNative, providing proper focus indication on
+    GTK3. StyledTextCtrl (Scintilla) cannot display native focus borders
+    on its own.
 
-    A Markdown preview (docs/MARKDOWN.md) swaps a read-only wx.html window
-    in for the box; the text stays as typed, only the display is converted.
-    """
+    A Markdown preview (docs/MARKDOWN.md) swaps a read-only wx.html
+    window in for the box; the text stays as typed, only the display is
+    converted."""
 
     _native_padding = None  # Cached native padding value
 
@@ -689,7 +698,7 @@ class MultiLineTextCtrl(wx.Panel):
             return cls._native_padding
 
         # Try to get padding from GTK directly via PyGObject
-        if operating_system.isGTK():
+        if operating_system.is_gtk():
             try:
                 import gi
 
@@ -742,7 +751,7 @@ class MultiLineTextCtrl(wx.Panel):
         self._padding = self._get_native_padding(parent)
 
         # Create the inner text control
-        self._textCtrl = _StyledTextCtrl(
+        self._text_ctrl = _StyledTextCtrl(
             self,
             text,
             *args,
@@ -755,12 +764,12 @@ class MultiLineTextCtrl(wx.Panel):
         self._is_preview = False
         self._preview_in_box = True  # Set at each render
 
-        # Don't set explicit bg — inherit from parent so corners
+        # Don't set explicit bg - inherit from parent so corners
         # auto-update on theme change (explicit bg prevents inheritance)
 
         # Use sizer to add padding
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(self._textCtrl, 1, wx.EXPAND | wx.ALL, self._padding)
+        sizer.Add(self._text_ctrl, 1, wx.EXPAND | wx.ALL, self._padding)
         self.SetSizer(sizer)
         self._sizer = sizer
 
@@ -775,12 +784,12 @@ class MultiLineTextCtrl(wx.Panel):
             self.SetMaxSize((-1, total_height))
 
         # Bind focus events to update focus state and repaint
-        self._textCtrl.Bind(wx.EVT_SET_FOCUS, self._on_focus)
-        self._textCtrl.Bind(wx.EVT_KILL_FOCUS, self._on_kill_focus)
+        self._text_ctrl.Bind(wx.EVT_SET_FOCUS, self._on_focus)
+        self._text_ctrl.Bind(wx.EVT_KILL_FOCUS, self._on_kill_focus)
         # F2 swaps the Markdown preview and the edit box, in
         # either mode (docs/MARKDOWN.md). Bound after the inner
         # box's own key handler so a plain F2 never reaches it.
-        self._textCtrl.Bind(wx.EVT_KEY_DOWN, self._on_preview_key)
+        self._text_ctrl.Bind(wx.EVT_KEY_DOWN, self._on_preview_key)
 
         # Bind paint event to draw native border
         self.Bind(wx.EVT_PAINT, self._on_paint)
@@ -813,7 +822,7 @@ class MultiLineTextCtrl(wx.Panel):
         if self._last_window_bg != window_bg:
             self._last_window_bg = window_bg
             patterns.later.soon(
-                self._textCtrl, self._textCtrl._apply_theme_colours
+                self._text_ctrl, self._text_ctrl._apply_theme_colours
             )
             if self._is_preview and self._preview_ctrl is not None:
                 patterns.later.soon(self, self._render_preview)
@@ -885,11 +894,13 @@ class MultiLineTextCtrl(wx.Panel):
         )
 
     def is_preview(self):
-        """Whether the read-only Markdown preview shows instead of the box."""
+        """Whether the read-only Markdown preview shows instead of the
+        box."""
         return self._is_preview
 
     def set_preview(self, show=True):
-        """Show the Markdown preview (True) or go back to editing (False)."""
+        """Show the Markdown preview (True) or go back to editing
+        (False)."""
         if self._single_line or show == self._is_preview:
             return
         if show:
@@ -907,15 +918,15 @@ class MultiLineTextCtrl(wx.Panel):
                     self._preview_ctrl,
                     1,
                     wx.EXPAND | wx.LEFT,
-                    self._textCtrl.GetMarginLeft(),
+                    self._text_ctrl.GetMarginLeft(),
                 )
                 self._sizer.Add(row, 1, wx.EXPAND | wx.ALL, self._padding)
             self._render_preview()
-            self._textCtrl.Hide()
+            self._text_ctrl.Hide()
             self._preview_ctrl.Show()
         else:
             self._preview_ctrl.Hide()
-            self._textCtrl.Show()
+            self._text_ctrl.Show()
         self._is_preview = show
         self._sizer.Layout()
         self.Refresh()
@@ -943,7 +954,7 @@ class MultiLineTextCtrl(wx.Panel):
                 if self._preview_ctrl is not None:
                     self._preview_ctrl.SetFocus()
             else:
-                self._textCtrl.SetFocus()
+                self._text_ctrl.SetFocus()
             wx.PostEvent(self, PreviewToggledEvent(self, self._is_preview))
             return
         event.Skip()
@@ -1001,62 +1012,62 @@ class MultiLineTextCtrl(wx.Panel):
 
     # Proxy common TextCtrl methods to the inner control
     def GetValue(self, *args, **kwargs):
-        return self._textCtrl.GetValue(*args, **kwargs)
+        return self._text_ctrl.GetValue(*args, **kwargs)
 
     def SetValue(self, *args, **kwargs):
-        result = self._textCtrl.SetValue(*args, **kwargs)
+        result = self._text_ctrl.SetValue(*args, **kwargs)
         if self._is_preview and self._preview_ctrl is not None:
             self._render_preview()
         return result
 
     def AppendText(self, *args, **kwargs):
-        return self._textCtrl.AppendText(*args, **kwargs)
+        return self._text_ctrl.AppendText(*args, **kwargs)
 
     def SetFont(self, *args, **kwargs):
-        return self._textCtrl.SetFont(*args, **kwargs)
+        return self._text_ctrl.SetFont(*args, **kwargs)
 
     def GetFont(self, *args, **kwargs):
-        return self._textCtrl.GetFont(*args, **kwargs)
+        return self._text_ctrl.GetFont(*args, **kwargs)
 
     def SetForegroundColour(self, *args, **kwargs):
-        return self._textCtrl.SetForegroundColour(*args, **kwargs)
+        return self._text_ctrl.SetForegroundColour(*args, **kwargs)
 
     def SetBackgroundColour(self, colour):
         super().SetBackgroundColour(colour)
-        if hasattr(self, "_textCtrl"):
-            self._textCtrl.SetBackgroundColour(colour)
+        if hasattr(self, "_text_ctrl"):
+            self._text_ctrl.SetBackgroundColour(colour)
 
     def SetData(self, data):
-        return self._textCtrl.SetData(data)
+        return self._text_ctrl.SetData(data)
 
     def GetData(self):
-        return self._textCtrl.GetData()
+        return self._text_ctrl.GetData()
 
     def CanUndo(self):
-        return self._textCtrl.CanUndo()
+        return self._text_ctrl.CanUndo()
 
     def Undo(self):
-        return self._textCtrl.Undo()
+        return self._text_ctrl.Undo()
 
     def CanRedo(self):
-        return self._textCtrl.CanRedo()
+        return self._text_ctrl.CanRedo()
 
     def Redo(self):
-        return self._textCtrl.Redo()
+        return self._text_ctrl.Redo()
 
     def SetInsertionPoint(self, *args, **kwargs):
-        return self._textCtrl.SetInsertionPoint(*args, **kwargs)
+        return self._text_ctrl.SetInsertionPoint(*args, **kwargs)
 
     def GetInsertionPoint(self):
-        return self._textCtrl.GetInsertionPoint()
+        return self._text_ctrl.GetInsertionPoint()
 
     def GetRange(self, *args, **kwargs):
-        return self._textCtrl.GetRange(*args, **kwargs)
+        return self._text_ctrl.GetRange(*args, **kwargs)
 
     def SetFocus(self):
         if self._is_preview and self._preview_ctrl is not None:
             return self._preview_ctrl.SetFocus()
-        return self._textCtrl.SetFocus()
+        return self._text_ctrl.SetFocus()
 
     def Bind(self, event, handler, *args, **kwargs):
         # Text and focus events go to inner control; others to panel
@@ -1066,23 +1077,23 @@ class MultiLineTextCtrl(wx.Panel):
             wx.EVT_SET_FOCUS,
             wx.EVT_KILL_FOCUS,
         ):
-            return self._textCtrl.Bind(event, handler, *args, **kwargs)
+            return self._text_ctrl.Bind(event, handler, *args, **kwargs)
         return super().Bind(event, handler, *args, **kwargs)
 
     def SetSelection(self, from_pos, to_pos):
         # wx.TextCtrl convention: (-1, -1) means "select all"
         if from_pos == -1 and to_pos == -1:
-            return self._textCtrl.SelectAll()
-        return self._textCtrl.SetSelection(from_pos, to_pos)
+            return self._text_ctrl.SelectAll()
+        return self._text_ctrl.SetSelection(from_pos, to_pos)
 
     def SelectAll(self):
-        return self._textCtrl.SelectAll()
+        return self._text_ctrl.SelectAll()
 
     def set_spell_check_enabled(self, enabled):
-        return self._textCtrl.set_spell_check_enabled(enabled)
+        return self._text_ctrl.set_spell_check_enabled(enabled)
 
     def set_spell_check_language(self, language):
-        return self._textCtrl.set_spell_check_language(language)
+        return self._text_ctrl.set_spell_check_language(language)
 
 
 def single_line_text_ctrl(parent, value="", spell_check=True, **kwargs):
