@@ -18,8 +18,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-""" This module provides classes that implement refreshing strategies for
-    viewers. """  # pylint: disable=W0105
+# This module provides classes that implement refreshing strategies for
+# viewers.
 
 
 from taskcoachlib import patterns
@@ -38,16 +38,16 @@ class MinuteRefresher(patterns.Observer):
     # Registration is idempotent, so no running flag is needed.
 
     def start_clock(self):
-        self.registerObserver(
-            self._on_minute_changed, eventType="scheduler.minute"
+        self.register_observer(
+            self._on_minute_changed, event_type="scheduler.minute"
         )
 
     def stop_clock(self):
-        self.removeObserver(
-            self._on_minute_changed, eventType="scheduler.minute"
+        self.remove_observer(
+            self._on_minute_changed, event_type="scheduler.minute"
         )
 
-    def _on_minute_changed(self, event):  # pylint: disable=W0613
+    def _on_minute_changed(self, event):
         """Handle the minute change the scheduler sends after its
         tick's processing."""
         self.on_every_minute()
@@ -70,26 +70,26 @@ class SecondRefresher(patterns.Observer):
         self.__viewer = viewer
         self.__presentation = viewer.presentation()
         self.__tracked_items = set()
-        self.registerObserver(
-            self.on_tracking_changed, eventType=tracking_changed_event_type
+        self.register_observer(
+            self.on_tracking_changed, event_type=tracking_changed_event_type
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_item_added,
-            eventType=self.__presentation.addItemEventType(),
-            eventSource=self.__presentation,
+            event_type=self.__presentation.add_item_event_type(),
+            event_source=self.__presentation,
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_item_removed,
-            eventType=self.__presentation.removeItemEventType(),
-            eventSource=self.__presentation,
+            event_type=self.__presentation.remove_item_event_type(),
+            event_source=self.__presentation,
         )
         self.set_tracked_items(self.tracked_items(self.__presentation))
 
     def on_item_added(self, event):
-        self.add_tracked_items(self.tracked_items(list(event.values())))
+        self.add_tracked_items(self.tracked_items(event.values()))
 
     def on_item_removed(self, event):
-        self.remove_tracked_items(self.tracked_items(list(event.values())))
+        self.remove_tracked_items(self.tracked_items(event.values()))
 
     def on_tracking_changed(self, event):
         senders = event.sources()
@@ -103,14 +103,14 @@ class SecondRefresher(patterns.Observer):
                 self.remove_tracked_items([sender])
         self.refresh_items(senders)
 
-    def on_every_second(self, event=None):  # pylint: disable=W0613
+    def on_every_second(self, event=None):
         if self.__viewer and not self.__viewer.needs_second_refresh():
             return
         self.refresh_items(self.__tracked_items)
 
     def refresh_items(self, items):
         if self.__viewer:
-            self.__viewer.refreshItems(*items)  # pylint: disable=W0142
+            self.__viewer.refresh_items(*items)
         else:
             self.stop_clock()
 
@@ -140,14 +140,14 @@ class SecondRefresher(patterns.Observer):
 
     def start_clock(self):
         # Registration is idempotent, so no running flag is needed.
-        self.registerObserver(self.on_every_second, eventType="timer.second")
+        self.register_observer(self.on_every_second, event_type="timer.second")
 
     def stop_clock(self):
-        self.removeObserver(self.on_every_second, eventType="timer.second")
+        self.remove_observer(self.on_every_second, event_type="timer.second")
 
     def is_clock_started(self):  # Unit tests
         return self.on_every_second in patterns.Publisher().observers(
-            eventType="timer.second"
+            event_type="timer.second"
         )
 
     def currently_tracked_items(self):
@@ -155,4 +155,6 @@ class SecondRefresher(patterns.Observer):
 
     @staticmethod
     def tracked_items(items):
-        return [item for item in items if item.isBeingTracked(recursive=True)]
+        return [
+            item for item in items if item.is_being_tracked(recursive=True)
+        ]

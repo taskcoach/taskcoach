@@ -21,8 +21,8 @@ from . import task
 
 
 class Sorter(base.TreeSorter):
-    DomainObjectClass = task.Task  # What are we sorting
-    TaskStatusAttributes = (
+    domain_object_class = task.Task  # What are we sorting
+    task_status_attributes = (
         "prerequisites",
         "dueDateTime",
         "plannedStartDateTime",
@@ -33,47 +33,47 @@ class Sorter(base.TreeSorter):
     def __init__(self, *args, **kwargs):
         self.__tree_mode = kwargs.pop("tree_mode", False)
         self.__sort_by_task_status_first = kwargs.pop(
-            "sortByTaskStatusFirst", True
+            "sort_by_task_status_first", True
         )
         super().__init__(*args, **kwargs)
         for event_type in (
-            task.Task.prerequisitesChangedEventType(),
-            task.Task.dueDateTimeChangedEventType(),
-            task.Task.plannedStartDateTimeChangedEventType(),
-            task.Task.actualStartDateTimeChangedEventType(),
-            task.Task.completionDateTimeChangedEventType(),
+            task.Task.prerequisites_changed_event_type(),
+            task.Task.due_date_time_changed_event_type(),
+            task.Task.planned_start_date_time_changed_event_type(),
+            task.Task.actual_start_date_time_changed_event_type(),
+            task.Task.completion_date_time_changed_event_type(),
         ):
-            self.registerObserver(
-                self.on_attribute_changed, eventType=event_type
+            self.register_observer(
+                self.on_attribute_changed, event_type=event_type
             )
         # Sent once after Preferences saved all the priorities
-        self.registerObserver(
+        self.register_observer(
             self._on_status_sort_priority_changed,
-            eventType="settings.statussortpriority.changed",
+            event_type="settings.statussortpriority.changed",
         )
         # The clock changes statuses without a date event: re-sort once
         # after the loop's pass, not for each task
-        self.registerObserver(
+        self.register_observer(
             self.__on_status_changed,
-            eventType=task.Task.statusChangedEventType(),
+            event_type=task.Task.status_changed_event_type(),
         )
-        self.registerObserver(self.__on_pass, eventType="scheduler.pass")
+        self.register_observer(self.__on_pass, event_type="scheduler.pass")
 
-    def _on_status_sort_priority_changed(self, event):  # pylint: disable=W0613
+    def _on_status_sort_priority_changed(self, event):
         """Re-sort when status sort priorities change in settings."""
         self.reset()
 
-    def __on_status_changed(self, event):  # pylint: disable=W0613
+    def __on_status_changed(self, event):
         self.__status_changed = True
 
-    def __on_pass(self, event):  # pylint: disable=W0613
+    def __on_pass(self, event):
         if self.__status_changed and (
             self.__sort_by_task_status_first
             or any(key.lstrip("-") == "status" for key in self.sort_keys())
         ):
             self.reset()
 
-    def reset(self, *args, **kwargs):  # pylint: disable=W0221
+    def reset(self, *args, **kwargs):
         self.__status_changed = False
         return super().reset(*args, **kwargs)
 
@@ -97,8 +97,9 @@ class Sorter(base.TreeSorter):
 
     def sort_by_task_status_first(self, sort_by_status_first):
         self.__sort_by_task_status_first = sort_by_status_first
-        # We don't need to invoke self.reset() here since when this property is
-        # changed, the sort order also changes which in turn will cause
+        # We don't need to invoke self.reset() here since when this
+        # property is changed, the sort order also changes which in turn
+        # will cause
         # self.reset() to be called.
 
     def create_sort_key_function(self, sort_key):
@@ -109,24 +110,29 @@ class Sorter(base.TreeSorter):
     def __create_status_sort_key(self):
         if self.__sort_by_task_status_first:
             if self.is_ascending():
-                # Negate priority so higher priority (more urgent) sorts first
+                # Negate priority so higher priority (more urgent) sorts
+                # first
                 return lambda task: [
-                    -task.computedStatus().get_sort_priority()
+                    -task.computed_status().get_sort_priority()
                 ]
             else:
-                # For descending, use priority directly (higher sorts first)
-                return lambda task: [task.computedStatus().get_sort_priority()]
+                # For descending, use priority directly (higher sorts
+                # first)
+                return lambda task: [
+                    task.computed_status().get_sort_priority()
+                ]
         else:
             return lambda task: []
 
     def _register_observer_for_attribute(self, attribute):
-        # Sorter is always observing task dates and prerequisites because
-        # sorting by status depends on those attributes. Hence we don't need
-        # to subscribe to these attributes when they become the sort key.
-        if attribute not in self.TaskStatusAttributes:
+        # Sorter is always observing task dates and prerequisites
+        # because sorting by status depends on those attributes. Hence
+        # we don't need to subscribe to these attributes when they
+        # become the sort key.
+        if attribute not in self.task_status_attributes:
             super()._register_observer_for_attribute(attribute)
 
     def _remove_observer_for_attribute(self, attribute):
         # See comment at _register_observer_for_attribute.
-        if attribute not in self.TaskStatusAttributes:
+        if attribute not in self.task_status_attributes:
             super()._remove_observer_for_attribute(attribute)

@@ -26,8 +26,8 @@ import os
 def _read_metadata():
     """Read metadata from data.py without importing the module.
 
-    This is necessary for PEP 517 builds where the package isn't installed yet.
-    """
+    This is necessary for PEP 517 builds where the package isn't
+    installed yet."""
     data_path = os.path.join(
         os.path.dirname(__file__), "taskcoachlib", "meta", "data.py"
     )
@@ -65,8 +65,8 @@ _meta = _read_metadata()
 
 # Dependency Installation Strategy
 # ================================
-# On Linux distros: Use distro packages where available, pip fallback for missing.
-# On Windows/macOS: Use pip for all dependencies.
+# On Linux distros: Use distro packages where available, pip fallback
+# for missing. On Windows/macOS: Use pip for all dependencies.
 #
 # Optional dependencies (in extras_require):
 # - squaremap: Hierarchic data visualization (not in Fedora/Arch repos)
@@ -88,15 +88,17 @@ extras_require = {
 # Long description for PyPI
 long_description = (
     "Task Coach is a free open source todo manager. It grew "
-    "out of frustration about other programs not handling composite tasks well. "
+    "out of frustration about other programs not handling composite tasks "
+    "well. "
     "In addition to flexible composite tasks, Task Coach has grown to include "
     "prerequisites, prioritizing, effort tracking, category tags, budgets, "
     "notes, and many other features. However, users are not forced to use all "
-    "these features; Task Coach can be as simple or complex as you need it to be. "
+    "these features; Task Coach can be as simple or complex as you need it to "
+    "be. "
     "Task Coach is available for Windows, Mac OS X, and GNU/Linux."
 )
 
-setupOptions = {
+setup_options = {
     "name": _meta["filename"],
     "author": _meta["author"],
     "author_email": _meta["author_email"],
@@ -139,4 +141,4 @@ setupOptions = {
 }
 
 if __name__ == "__main__":
-    setup(**setupOptions)  # pylint: disable=W0142
+    setup(**setup_options)

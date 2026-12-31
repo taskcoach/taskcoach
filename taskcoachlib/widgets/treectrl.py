@@ -48,8 +48,6 @@ _MODIFIER_KEYS = {
     wx.WXK_WINDOWS_RIGHT,
 }
 
-# pylint: disable=E1101,E1103
-
 
 class BaseHyperTreeList(hypertreelist.HyperTreeList):
     def __init__(
@@ -69,25 +67,26 @@ class BaseHyperTreeList(hypertreelist.HyperTreeList):
             parent, id, pos, size, style, agwStyle, validator, name
         )
         # Bind our own size handler to fix scrollbar issues on Windows.
-        # The base HyperTreeList.OnSize only calls DoHeaderLayout() which
-        # repositions child windows but doesn't recalculate scrollbars.
+        # The base HyperTreeList.OnSize only calls DoHeaderLayout()
+        # which repositions child windows but doesn't recalculate
+        # scrollbars.
         self.Bind(wx.EVT_SIZE, self.__on_size)
 
     def __on_size(self, event):
         """Handle size events to ensure scrollbars are recalculated.
 
-        On Windows, side-docked AUI panes don't get scrollbars when the content
-        exceeds the visible area because HyperTreeList's OnSize handler only
-        repositions child windows without recalculating scrollbars. We fix this
-        by calling AdjustMyScrollbars() after the base OnSize handler runs.
-        """
+        On Windows, side-docked AUI panes don't get scrollbars when the
+        content exceeds the visible area because HyperTreeList's OnSize
+        handler only repositions child windows without recalculating
+        scrollbars. We fix this by calling AdjustMyScrollbars() after
+        the base OnSize handler runs."""
         event.Skip()  # Let base class handle layout first
         # Schedule scrollbar adjustment after the layout is complete
         patterns.later.soon(self, self.__safe_adjust_scrollbars)
 
     def __safe_adjust_scrollbars(self):
-        """Safely adjust scrollbars, guarding against deleted C++ objects.
-        Also re-centers on selected item after resize."""
+        """Safely adjust scrollbars, guarding against deleted C++
+        objects. Also re-centers on selected item after resize."""
         try:
             main_win = self.GetMainWindow()
             if main_win:
@@ -104,15 +103,17 @@ class BaseHyperTreeList(hypertreelist.HyperTreeList):
             )
 
     def _schedule_scrollbar_adjustment(self):
-        """Schedule scrollbar adjustment for after event processing completes.
+        """Schedule scrollbar adjustment for after event processing
+        completes.
 
-        On Windows, content changes (expand/collapse/add/delete) that don't
-        trigger window resize don't update scrollbars. The adjustment
-        waits until the event cycle completes. Other platforms
-        handle this automatically through their event processing, but the
-        deferred call is harmless and ensures consistency.
+        On Windows, content changes (expand/collapse/add/delete) that
+        don't trigger window resize don't update scrollbars. The
+        adjustment waits until the event cycle completes. Other
+        platforms
+        handle this automatically through their event processing, but
+        the deferred call is harmless and ensures consistency.
         """
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             patterns.later.soon(
                 self, self.__safe_adjust_scrollbars_content_change
             )
@@ -136,20 +137,20 @@ class BaseHyperTreeList(hypertreelist.HyperTreeList):
 
 
 class HyperTreeList(draganddrop.TreeCtrlDragAndDropMixin, BaseHyperTreeList):
-    # pylint: disable=W0223
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         BaseHyperTreeList.__init__(self, *args, **kwargs)
 
-        if operating_system.isGTK():
+        if operating_system.is_gtk():
             self.Bind(wx.EVT_TREE_ITEM_COLLAPSED, self.__on_item_collapsed)
 
     def __on_item_collapsed(self, event):
         event.Skip()
-        # On Ubuntu, when the user has scrolled to the bottom of the tree
-        # and collapses an item, the tree is not redrawn correctly. Refreshing
-        # solves this. See http://trac.wxwidgets.org/ticket/11704
+        # On Ubuntu, when the user has scrolled to the bottom of the
+        # tree and collapses an item, the tree is not redrawn correctly.
+        # Refreshing solves this. See
+        # http://trac.wxwidgets.org/ticket/11704
         patterns.later.soon(self, self.__safe_refresh)
 
     def __safe_refresh(self):
@@ -167,7 +168,7 @@ class HyperTreeList(draganddrop.TreeCtrlDragAndDropMixin, BaseHyperTreeList):
                 prefix="DEAD-OBJ",
             )
 
-    def GetSelections(self):  # pylint: disable=C0103
+    def GetSelections(self):
         """If the root item is hidden, it should never be selected.
         Unfortunately, CustomTreeCtrl and HyperTreeList allow it to be
         selected. Override GetSelections to fix that."""
@@ -178,16 +179,16 @@ class HyperTreeList(draganddrop.TreeCtrlDragAndDropMixin, BaseHyperTreeList):
                 selections.remove(root_item)
         return selections
 
-    def GetMainWindow(self, *args, **kwargs):  # pylint: disable=C0103
+    def GetMainWindow(self, *args, **kwargs):
         """Have a local GetMainWindow so we can create a MainWindow
         property."""
         return super().GetMainWindow(*args, **kwargs)
 
     MainWindow = property(fget=GetMainWindow)
 
-    def HitTest(self, point):  # pylint: disable=W0221, C0103
+    def HitTest(self, point):
         """Always return a three-tuple (item, flags, column)."""
-        if type(point) == type(()):
+        if type(point) is tuple:
             point = wx.Point(point[0], point[1])
         hit_test_result = super().HitTest(point)
         if len(hit_test_result) == 2:
@@ -197,8 +198,8 @@ class HyperTreeList(draganddrop.TreeCtrlDragAndDropMixin, BaseHyperTreeList):
         return hit_test_result
 
     def is_clickable_part_of_node_clicked(self, event):
-        """Return whether the user double clicked some part of the node that
-        can also receive regular mouse clicks."""
+        """Return whether the user double clicked some part of the node
+        that can also receive regular mouse clicks."""
         return self.__is_collapse_expand_button_clicked(event)
 
     def __is_collapse_expand_button_clicked(self, event):
@@ -227,12 +228,12 @@ class HyperTreeList(draganddrop.TreeCtrlDragAndDropMixin, BaseHyperTreeList):
 
     def clear_selection(self):
         self.UnselectAll()
-        self.selectCommand()
+        self.select_command()
 
     def select_all(self):
         if self.GetItemCount() > 0:
             self.SelectAll()
-        self.selectCommand()
+        self.select_command()
 
     def _recalculated_main_window(self):
         """Return the main window with item positions up to date.
@@ -314,15 +315,15 @@ class HyperTreeList(draganddrop.TreeCtrlDragAndDropMixin, BaseHyperTreeList):
             item = self.GetItemParent(item)
         return None
 
-    def IsLabelBeingEdited(self):
-        return bool(self.GetLabelTextCtrl())
+    def is_label_being_edited(self):
+        return bool(self.get_label_text_ctrl())
 
     def StopEditing(self):
-        if self.IsLabelBeingEdited():
-            self.GetLabelTextCtrl().StopEditing()
+        if self.is_label_being_edited():
+            self.get_label_text_ctrl().StopEditing()
 
-    def GetLabelTextCtrl(self):
-        return self.GetMainWindow()._editCtrl  # pylint: disable=W0212
+    def get_label_text_ctrl(self):
+        return self.GetMainWindow()._editCtrl
 
     def GetItemCount(self):
         root_item = self.GetRootItem()
@@ -355,11 +356,11 @@ class TreeListCtrl(
         self,
         parent,
         columns,
-        selectCommand,
+        select_command,
         edit_command,
-        dragAndDropCommand,
-        itemPopupMenu=None,
-        columnPopupMenu=None,
+        drag_and_drop_command,
+        item_popup_menu=None,
+        column_popup_menu=None,
         *args,
         **kwargs,
     ):
@@ -379,19 +380,19 @@ class TreeListCtrl(
         self.__default_font = wx.NORMAL_FONT
         self.__refreshing = False
         self.__following_pointer = False
-        kwargs.setdefault("resizeableColumn", 0)
+        kwargs.setdefault("resizeable_column", 0)
         super().__init__(
             parent,
             style=self.__get_style(),
             agwStyle=self.__get_agw_style(),
             columns=columns,
-            itemPopupMenu=itemPopupMenu,
-            columnPopupMenu=columnPopupMenu,
+            item_popup_menu=item_popup_menu,
+            column_popup_menu=column_popup_menu,
             *args,
             **kwargs,
         )
         self.bind_event_handlers(
-            selectCommand, edit_command, dragAndDropCommand
+            select_command, edit_command, drag_and_drop_command
         )
         self.GetMainWindow().Bind(wx.EVT_LEAVE_WINDOW, self._on_hover_leave)
         # Rows move under a pointer at rest
@@ -408,12 +409,11 @@ class TreeListCtrl(
         main.Bind(wx.EVT_KILL_FOCUS, self.__on_kill_focus)
 
     def bind_event_handlers(
-        self, selectCommand, edit_command, dragAndDropCommand
+        self, select_command, edit_command, drag_and_drop_command
     ):
-        # pylint: disable=W0201
-        self.selectCommand = selectCommand
-        self.editCommand = edit_command
-        self.dragAndDropCommand = dragAndDropCommand
+        self.select_command = select_command
+        self.edit_command = edit_command
+        self.drag_and_drop_command = drag_and_drop_command
         self.Bind(wx.EVT_TREE_SEL_CHANGED, self.on_select)
         self.Bind(wx.EVT_TREE_KEY_DOWN, self.on_key_down)
         self.Bind(wx.EVT_TREE_ITEM_ACTIVATED, self.on_item_activated)
@@ -425,9 +425,9 @@ class TreeListCtrl(
         self.Bind(wx.EVT_TREE_ITEM_EXPANDING, self.on_item_expanding)
         self.Bind(wx.EVT_SET_FOCUS, self.on_set_focus)
 
-    def on_set_focus(self, event):  # pylint: disable=W0613
-        # Send a child focus event to let the AuiManager know we received focus
-        # so it will activate our pane
+    def on_set_focus(self, event):
+        # Send a child focus event to let the AuiManager know we
+        # received focus so it will activate our pane
         wx.PostEvent(self, wx.ChildFocusEvent(self))
         event.Skip()
 
@@ -451,7 +451,7 @@ class TreeListCtrl(
     def __follow_pointer(self):
         self.__following_pointer = False
         main = self._recalculated_main_window()
-        if main._isDragging:  # pylint: disable=W0212
+        if main._isDragging:
             return  # The drag shows its drop target instead
         self.cancel_tip()
         point = main.ScreenToClient(wx.GetMousePosition())
@@ -460,10 +460,10 @@ class TreeListCtrl(
             item = main.HitTest(point)[0]
         main.SetHoverItem(item)
 
-    def getItemTooltipData(self, item):
-        return self.__adapter.getItemTooltipData(item)
+    def get_item_tooltip_data(self, item):
+        return self.__adapter.get_item_tooltip_data(item)
 
-    def get_item_ct_type(self, item):  # pylint: disable=W0613
+    def get_item_ct_type(self, item):
         return self.ct_type
 
     @property
@@ -492,7 +492,8 @@ class TreeListCtrl(
             return []
 
     def _snapshot_tree(self, parent_item):
-        """Return list of object IDs in depth-first order for current tree."""
+        """Return list of object IDs in depth-first order for current
+        tree."""
         result = []
         child_item, cookie = self.GetFirstChild(parent_item)
         while child_item:
@@ -503,7 +504,8 @@ class TreeListCtrl(
         return result
 
     def _snapshot_adapter(self, parent_object=None):
-        """Return list of object IDs in depth-first order from adapter."""
+        """Return list of object IDs in depth-first order from
+        adapter."""
         result = []
         for child_object in self.__adapter.children(parent_object):
             result.append(child_object.id())
@@ -511,12 +513,12 @@ class TreeListCtrl(
                 result.extend(self._snapshot_adapter(child_object))
         return result
 
-    def RefreshAllItems(self, count=0):  # pylint: disable=W0613
+    def refresh_all_items(self, count=0):
         # A column shown or hidden since the last refresh changes them
         self.__columns_with_images = [
             index
             for index in range(self.GetColumnCount())
-            if self.__adapter.hasColumnImages(index)
+            if self.__adapter.has_column_images(index)
         ]
         # Check if tree structure actually changed before rebuilding
         root_item = self.GetRootItem()
@@ -579,7 +581,7 @@ class TreeListCtrl(
         saved_view = None if auto_scroll else main.GetViewStart()
         for rows, order in orders:
             rows.sort(key=lambda row: order[self.GetItemPyData(row).id()])
-        main._dirty = True  # pylint: disable=W0212
+        main._dirty = True
         main = self._recalculated_main_window()
         # As after a rebuild (_do_full_rebuild())
         if auto_scroll:
@@ -592,7 +594,8 @@ class TreeListCtrl(
         return True
 
     def _refresh_all_items_in_place(self, parent_item):
-        """Refresh text, colors, font for all items without rebuilding."""
+        """Refresh text, colors, font for all items without
+        rebuilding."""
         child_item, cookie = self.GetFirstChild(parent_item)
         while child_item:
             obj = self.GetItemPyData(child_item)
@@ -600,8 +603,9 @@ class TreeListCtrl(
                 self._refresh_object_completely(child_item, obj)
             self._refresh_all_items_in_place(child_item)
             child_item, cookie = self.GetNextChild(parent_item, cookie)
-        # After refreshing all items, ensure scrollbars reflect current content
-        # on Windows where content changes may not trigger scrollbar updates
+        # After refreshing all items, ensure scrollbars reflect current
+        # content on Windows where content changes may not trigger
+        # scrollbar updates
         if parent_item == self.GetRootItem():
             self._schedule_scrollbar_adjustment()
 
@@ -634,7 +638,8 @@ class TreeListCtrl(
         self._add_object_recursively(root_item)
         self.Thaw()
         self.__refreshing = False
-        # Restore selection AFTER Thaw - SelectItem doesn't work while Frozen
+        # Restore selection AFTER Thaw - SelectItem doesn't work while
+        # Frozen
         if self.__selection:
             self.select(self.__selection)
         if auto_scroll:
@@ -777,22 +782,22 @@ class TreeListCtrl(
         )
 
     def _refresh_text(self, item, domain_object, column_index, check=False):
-        text = self.__adapter.getItemText(domain_object, column_index)
+        text = self.__adapter.get_item_text(domain_object, column_index)
         if text.count("\n") > 3:
             text = "\n".join(text.split("\n")[:4]) + " ..."
         if not check or (check and text != item.GetText(column_index)):
             item.SetText(column_index, text)
 
     def _refresh_image(self, item, domain_object, column_index, check=False):
-        if self.__adapter.hasColumnMultiImages(column_index):
-            images = self.__adapter.getItemMultiImages(
+        if self.__adapter.has_column_multi_images(column_index):
+            images = self.__adapter.get_item_multi_images(
                 domain_object, column_index
             )
             if not check or (check and images != item.GetImages(column_index)):
                 item.SetImages(column_index, images)
             return
-        images = self.__adapter.getItemImages(domain_object, column_index)
-        for which, image in list(images.items()):
+        images = self.__adapter.get_item_images(domain_object, column_index)
+        for which, image in images.items():
             image = image if image >= 0 else -1
             if not check or (
                 check and image != item.GetImage(which, column_index)
@@ -803,10 +808,11 @@ class TreeListCtrl(
         bg_color = domain_object.shown_bg_color()
         fg_color = domain_object.shown_fg_color()
         if bg_color is None:
-            # wx.NullColour doesn't work correctly on Windows - it renders as
-            # black instead of transparent. Use system listbox color to match
-            # HyperTreeList's GetClassDefaultAttributes (SYS_COLOUR_LISTBOX).
-            if operating_system.isWindows():
+            # wx.NullColour doesn't work correctly on Windows - it
+            # renders as black instead of transparent. Use system
+            # listbox color to match HyperTreeList's
+            # GetClassDefaultAttributes (SYS_COLOUR_LISTBOX).
+            if operating_system.is_windows():
                 bg_color = wx.SystemSettings.GetColour(wx.SYS_COLOUR_LISTBOX)
             else:
                 bg_color = wx.NullColour
@@ -815,7 +821,7 @@ class TreeListCtrl(
         ):
             self.SetItemBackgroundColour(item, bg_color)
         if fg_color is None:
-            if operating_system.isWindows():
+            if operating_system.is_windows():
                 fg_color = wx.SystemSettings.GetColour(
                     wx.SYS_COLOUR_WINDOWTEXT
                 )
@@ -849,16 +855,17 @@ class TreeListCtrl(
         event.Skip()
 
     def __safe_select_command(self):
-        """Safely call selectCommand, guarding against deleted C++ objects."""
+        """Safely call select_command, guarding against deleted C++
+        objects."""
         try:
             if self:
-                self.selectCommand()
+                self.select_command()
         except RuntimeError:
             # wrapped C/C++ object has been deleted
             from taskcoachlib.meta.debug import log_step
 
             log_step(
-                "selectCommand() failed - widget already destroyed",
+                "select_command() failed - widget already destroyed",
                 prefix="DEAD-OBJ",
             )
 
@@ -880,7 +887,7 @@ class TreeListCtrl(
             # click
             self.__forget_clicks()
         if event.GetKeyCode() == wx.WXK_RETURN and plain:
-            self.editCommand(event)
+            self.edit_command(event)
         else:
             event.Skip()
 
@@ -905,11 +912,11 @@ class TreeListCtrl(
     def __safe_drag_and_drop_command(
         self, drop_item, drag_items, part, column
     ):
-        """Safely call dragAndDropCommand, guarding against deleted
+        """Safely call drag_and_drop_command, guarding against deleted
         C++ objects."""
         try:
             if self:
-                self.dragAndDropCommand(drop_item, drag_items, part, column)
+                self.drag_and_drop_command(drop_item, drag_items, part, column)
                 # Expand the drop target if items were dropped on it
                 if drop_item is not None:
                     self._expand_drop_target(drop_item)
@@ -919,7 +926,7 @@ class TreeListCtrl(
             from taskcoachlib.meta.debug import log_step
 
             log_step(
-                "dragAndDropCommand failed - widget already destroyed",
+                "drag_and_drop_command failed - widget already destroyed",
                 prefix="DEAD-OBJ",
             )
 
@@ -935,7 +942,8 @@ class TreeListCtrl(
             self.scroll_to_selection_centered()
 
     def _expand_drop_target(self, drop_item):
-        """Expand the drop target item so the dropped children are visible."""
+        """Expand the drop target item so the dropped children are
+        visible."""
         # Find the tree item for the drop target
         for item in self.get_item_children(recursively=True):
             if self.GetItemPyData(item) == drop_item:
@@ -969,8 +977,8 @@ class TreeListCtrl(
         elsewhere."""
         column_index = self.__column_under_mouse()
         if column_index >= 0:
-            event.columnName = self._getColumn(column_index).name()
-        self.editCommand(event)
+            event.column_name = self._get_column(column_index).name()
+        self.edit_command(event)
         event.Skip(False)
 
     def __column_under_mouse(self):
@@ -980,9 +988,11 @@ class TreeListCtrl(
         item, _, column = self.HitTest(mouse_position)
         if item:
             # Only get the column name if the hittest returned an item,
-            # otherwise the item was activated from the menu or by double
-            # clicking on a portion of the tree view not containing an item.
-            return max(0, column)  # FIXME: Why can the column be -1?
+            # otherwise the item was activated from the menu or by
+            # double clicking on a portion of the tree view not
+            # containing an item. Beside the label of the first column,
+            # the tree's own, the column is -1.
+            return max(0, column)
         else:
             return -1
 
@@ -1007,7 +1017,7 @@ class TreeListCtrl(
             # longer selected
             self.UnselectAll()
             self.SelectItem(item, True)
-            self.selectCommand()
+            self.select_command()
         self.__explicit_edit = True
         try:
             self.GetMainWindow().EditLabel(*cell)
@@ -1099,9 +1109,10 @@ class TreeListCtrl(
         if self.__user_double_clicked:
             event.Veto()
             self.__user_double_clicked = False
-        elif self.IsLabelBeingEdited():
-            # Don't start editing another label when the user is still editing
-            # a label. This prevents left-over text controls in the tree.
+        elif self.is_label_being_edited():
+            # Don't start editing another label when the user is still
+            # editing a label. This prevents left-over text controls in
+            # the tree.
             event.Veto()
         elif self.__explicit_edit or self.__slow_double_click_edit(event):
             event.Skip()
@@ -1122,30 +1133,31 @@ class TreeListCtrl(
         )
 
     def on_end_edit(self, event):
-        if event._editCancelled:  # pylint: disable=W0212
+        if event._editCancelled:
             event.Skip()
             return
         event.Veto()  # Let us update the tree
         domain_object = self.GetItemPyData(event.GetItem())
         new_value = event.GetLabel()
-        column = self._getColumn(event.GetInt())
-        column.onEndEdit(domain_object, new_value)
+        column = self._get_column(event.GetInt())
+        column.on_end_edit(domain_object, new_value)
 
     def CreateEditCtrl(self, item, column_index):
-        column = self._getColumn(column_index)
+        column = self._get_column(column_index)
         domain_object = self.GetItemPyData(item)
-        return column.editControl(
+        return column.edit_control(
             self.GetMainWindow(), item, column_index, domain_object
         )
 
-    # Override CtrlWithColumnsMixin with TreeListCtrl specific behaviour:
+    # Override CtrlWithColumnsMixin with TreeListCtrl specific
+    # behaviour:
 
-    def _setColumns(self, *args, **kwargs):
-        super()._setColumns(*args, **kwargs)
+    def _set_columns(self, *args, **kwargs):
+        super()._set_columns(*args, **kwargs)
         self.SetMainColumn(0)
         for column_index in range(self.GetColumnCount()):
             self.SetColumnEditable(
-                column_index, self._getColumn(column_index).isEditable()
+                column_index, self._get_column(column_index).is_editable()
             )
 
     # Extend TreeMixin with TreeListCtrl specific behaviour:
@@ -1154,8 +1166,8 @@ class TreeListCtrl(
     def __get_style():
         # No wx.HSCROLL here: the inner main window owns horizontal
         # scrolling (it forces wx.HSCROLL itself). An outer scrollbar
-        # draws a second native bar under the tree's own on macOS
-        # (issue #461). No border of its own: wxGTK 3 draws a theme
+        # draws a second native bar under the tree's own on macOS.
+        # No border of its own: wxGTK 3 draws a theme
         # border in a text entry's style, rounded, inside the pane's
         # square one
         return wx.WANTS_CHARS | wx.BORDER_NONE
@@ -1171,7 +1183,7 @@ class TreeListCtrl(
             | wx.TR_FULL_ROW_HIGHLIGHT
             | customtree.TR_HAS_VARIABLE_ROW_HEIGHT
         )
-        if operating_system.isMac():
+        if operating_system.is_mac():
             agw_style |= wx.TR_NO_LINES
         agw_style &= ~hypertreelist.TR_NO_HEADER
         return agw_style
@@ -1189,8 +1201,6 @@ class TreeListCtrl(
             self.SetAGWWindowStyleFlag(new_style)
             self.Refresh()
 
-    # pylint: disable=W0221
-
     def DeleteColumn(self, column_index):
         self.RemoveColumn(column_index)
         self.__move_row_columns(column_index, inserted=False)
@@ -1206,7 +1216,7 @@ class TreeListCtrl(
         self.__move_row_columns(column_index, inserted=True)
         self.SetColumnAlignment(column_index, alignment)
         self.SetColumnEditable(
-            column_index, self._getColumn(column_index).isEditable()
+            column_index, self._get_column(column_index).is_editable()
         )
 
     def __move_row_columns(self, column_index, inserted):
@@ -1215,7 +1225,6 @@ class TreeListCtrl(
         windows and background colours by column position, and would
         draw them under the wrong columns (docs/BUNDLED_TREE_WIDGET.md,
         Changing the Copy)."""
-        # pylint: disable=W0212
         root_item = self.GetRootItem()
         pending = [root_item] if root_item else []
         while pending:
@@ -1243,11 +1252,11 @@ class TreeListCtrl(
             item.SetDirty(True, clear_extents=True)
             pending.extend(item.GetChildren())
 
-    def showColumn(self, *args, **kwargs):
-        """Stop editing before we hide or show a column to prevent problems
-        redrawing the tree list control contents."""
+    def show_column(self, *args, **kwargs):
+        """Stop editing before we hide or show a column to prevent
+        problems redrawing the tree list control contents."""
         self.StopEditing()
-        super().showColumn(*args, **kwargs)
+        super().show_column(*args, **kwargs)
 
     def move_column(self, *args, **kwargs):
         """Stop editing first, as for showing or hiding a column."""
@@ -1260,11 +1269,11 @@ class CheckTreeCtrl(TreeListCtrl):
         self,
         parent,
         columns,
-        selectCommand,
+        select_command,
         check_command,
         edit_command,
-        dragAndDropCommand,
-        itemPopupMenu=None,
+        drag_and_drop_command,
+        item_popup_menu=None,
         *args,
         **kwargs,
     ):
@@ -1272,19 +1281,19 @@ class CheckTreeCtrl(TreeListCtrl):
         super().__init__(
             parent,
             columns,
-            selectCommand,
+            select_command,
             edit_command,
-            dragAndDropCommand,
-            itemPopupMenu,
+            drag_and_drop_command,
+            item_popup_menu,
             *args,
             **kwargs,
         )
-        self.checkCommand = check_command
+        self.check_command = check_command
         self.Bind(customtree.EVT_TREE_ITEM_CHECKED, self.on_item_checked)
         self.GetMainWindow().Bind(wx.EVT_LEFT_DOWN, self.on_mouse_left_down)
-        self.getIsItemCheckable = (
-            parent.getIsItemCheckable
-            if hasattr(parent, "getIsItemCheckable")
+        self.get_is_item_checkable = (
+            parent.get_is_item_checkable
+            if hasattr(parent, "get_is_item_checkable")
             else lambda item: True
         )
         self.get_is_item_checked = parent.get_is_item_checked
@@ -1293,10 +1302,10 @@ class CheckTreeCtrl(TreeListCtrl):
         )
 
     def get_item_ct_type(self, domain_object):
-        """Use radio buttons (ct_type == 2) when the object has "exclusive"
-        children, meaning that only one child can be checked at a time. Use
-        check boxes (ct_type == 1) otherwise."""
-        if self.getIsItemCheckable(domain_object):
+        """Use radio buttons (ct_type == 2) when the object has
+        "exclusive" children, meaning that only one child can be checked
+        at a time. Use check boxes (ct_type == 1) otherwise."""
+        if self.get_is_item_checkable(domain_object):
             return (
                 2
                 if self.get_item_parent_has_exclusive_children(domain_object)
@@ -1307,18 +1316,18 @@ class CheckTreeCtrl(TreeListCtrl):
 
     def CheckItem(self, item, checked=True):
         if self.GetItemType(item) == 2:
-            # Use UnCheckRadioParent because CheckItem always keeps at least
-            # one item selected, which we don't want to enforce
+            # Use UnCheckRadioParent because CheckItem always keeps at
+            # least one item selected, which we don't want to enforce
             self.UnCheckRadioParent(item, checked)
         else:
             super().CheckItem(item, checked)
 
     def on_mouse_left_down(self, event):
-        """By default, the HyperTreeList widget doesn't allow for unchecking
-        a radio item. Since we do want to support unchecking a radio
-        item, we look for mouse left down and uncheck the item and all of
-        its children if the user clicks on an already selected radio
-        item."""
+        """By default, the HyperTreeList widget doesn't allow for
+        unchecking a radio item. Since we do want to support unchecking
+        a radio item, we look for mouse left down and uncheck the item
+        and all of its children if the user clicks on an already
+        selected radio item."""
         position = self.GetMainWindow().CalcUnscrolledPosition(
             event.GetPosition()
         )
@@ -1387,7 +1396,8 @@ class CheckTreeCtrl(TreeListCtrl):
             parent = parent.GetParent()
 
     def refresh_all_check_states(self):
-        """Refresh the check state of all items without rebuilding the tree."""
+        """Refresh the check state of all items without rebuilding the
+        tree."""
         for item in self.get_item_children(recursively=True):
             domain_object = self.GetItemPyData(item)
             if domain_object is not None:
@@ -1395,9 +1405,9 @@ class CheckTreeCtrl(TreeListCtrl):
 
     def on_item_checked(self, event):
         if self.__checking:
-            # Ignore checked events while we're making the tree consistent,
-            # only invoke the callback:
-            self.checkCommand(event, final=False)
+            # Ignore checked events while we're making the tree
+            # consistent, only invoke the callback:
+            self.check_command(event, final=False)
             return
         self.__checking = True
         item = event.GetItem()
@@ -1405,13 +1415,14 @@ class CheckTreeCtrl(TreeListCtrl):
         for child in self.get_item_children(item):
             if self.GetItemType(child) == 2:
                 self.CheckItem(child, False)
-                # Recursively uncheck children of mutually exclusive children:
+                # Recursively uncheck children of mutually exclusive
+                # children:
                 for grandchild in self.get_item_children(
                     child, recursively=True
                 ):
                     self.CheckItem(grandchild, False)
-        # If this item is mutually exclusive, recursively uncheck siblings
-        # and parent:
+        # If this item is mutually exclusive, recursively uncheck
+        # siblings and parent:
         parent = item.GetParent()
         if parent and self.GetItemType(item) == 2:
             for child in self.get_item_children(parent):
@@ -1425,14 +1436,15 @@ class CheckTreeCtrl(TreeListCtrl):
             if self.GetItemType(parent) != 2:
                 self.CheckItem(parent, False)
         self.__checking = False
-        self.checkCommand(event, final=True)
+        self.check_command(event, final=True)
 
     def on_item_activated(self, event):
         if self.__is_double_clicked(event):
             # Invoke super.on_item_activated to edit the item
             super().on_item_activated(event)
         else:
-            # Item is activated, let another event handler deal with the event
+            # Item is activated, let another event handler deal with the
+            # event
             event.Skip()
 
     @staticmethod

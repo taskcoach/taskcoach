@@ -15,7 +15,8 @@ A caller missed by a rename fails only when its line runs. Checks:
   R5  keyword argument in a self.method() call that no method of that
       name accepts
   R6  string key spelling a parameter's old mixedCase name: keyword
-      arguments passed through a dict
+      arguments passed through a dict (STORED: the names the settings
+      and task files keep)
   R7  keyword argument read from **kwargs that no caller passes, while
       callers pass another spelling of it
 
@@ -62,31 +63,44 @@ ALLOWED = {
     ("taskcoachlib/gui/mainwindow.py", "R4", "_action"): (
         "AuiManager private attribute"
     ),
-    ("taskcoachlib/gui/dialog/editor.py", "R4", "_foregroundColorEntry"): (
+    ("taskcoachlib/gui/dialog/editor.py", "R4", "_foreground_color_entry"): (
         "set with setattr and a format"
     ),
-    ("taskcoachlib/gui/dialog/editor.py", "R4", "_backgroundColorEntry"): (
+    ("taskcoachlib/gui/dialog/editor.py", "R4", "_background_color_entry"): (
         "set with setattr and a format"
-    ),
-    ("taskcoachlib/gui/dialog/editor.py", "R4", "effectiveIconDefault"): (
-        "optional domain method, not defined yet"
-    ),
-    ("taskcoachlib/persistence/xml/defaults.py", "R6", "fromName"): (
-        "task file attribute"
-    ),
-    ("taskcoachlib/persistence/xml/defaults.py", "R6", "fromAddress"): (
-        "task file attribute"
-    ),
-    ("taskcoachlib/persistence/xml/defaults.py", "R6", "noIcon"): (
-        "task file attribute"
-    ),
-    ("taskcoachlib/persistence/xml/writer.py", "R6", "selectedIcon"): (
-        "task file attribute"
-    ),
-    ("taskcoachlib/gui/uicommand/uicommand.py", "R6", "effortList"): (
-        "the UI commands' keyword, read from **kwargs by EffortListCommand"
     ),
 }
+
+# Names the settings and the task files hold as older releases wrote
+# them (docs/PEP8_MIGRATION.md): column names, sort keys, choices and
+# task file attributes. A string key spelling one is not a keyword a
+# rename missed (R6).
+STORED = frozenset(
+    (
+        "actualStartDateTime",
+        "completionDateTime",
+        "dueDateTime",
+        "entryMode",
+        "exclusiveSubcategories",
+        "fixedFee",
+        "fromAddress",
+        "fromName",
+        "hourlyFee",
+        "noIcon",
+        "percentageComplete",
+        "plannedDuration",
+        "plannedDurationMode",
+        "plannedStartDateTime",
+        "recurBasedOnCompletion",
+        "reminderBeforeSnooze",
+        "sameWeekday",
+        "selectedIcon",
+        "shouldMarkCompletedWhenAllChildrenCompleted",
+        "stylePriority",
+        "timeLeft",
+        "timeSpent",
+    )
+)
 
 MIXED = re.compile(r"^_{0,2}[a-z][a-z0-9]*[A-Z]\w*$")
 PRIVATE_CAPITALIZED = re.compile(r"^_+[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$")
@@ -275,6 +289,7 @@ def check(path, tree, index):
         for key in string_keys(node):
             if (
                 MIXED.match(key)
+                and key not in STORED
                 and key not in index.parameters
                 and snake_case(key) in index.parameters
             ):

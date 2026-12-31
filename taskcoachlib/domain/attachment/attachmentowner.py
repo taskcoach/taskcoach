@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from taskcoachlib.domain import base
 
 
-class AttachmentOwner(object, metaclass=base.DomainObjectOwnerMetaclass):
+class AttachmentOwner(metaclass=base.domain_object_owner_metaclass):
     """Mixin class for other domain objects that may have attachments"""
 
-    __ownedType__ = "Attachment"
+    __owned_type__ = "Attachment"

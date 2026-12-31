@@ -4,6 +4,59 @@ What changes for users in each release, newest first. A release's
 section is the text of its GitHub release page
 ([PACKAGING.md](docs/PACKAGING.md#release-notes)).
 
+## 2.0.4.0
+
+- This release tidies the code throughout. Beyond the fixes below,
+  nothing changes in how Task Coach works or looks, and anything
+  else that behaves differently from 2.0.3.13 is a bug to report.
+
+### Editors
+
+- A task's date comes back when its check box is cleared and ticked
+  again; the default date of Preferences replaced it.
+
+### Tasks and views
+
+- A view's Mark task buttons follow the selected task as its status
+  changes; they stayed as they were until another row was selected.
+- Items with the "remote" icon of older versions show it again; since
+  2.0.2.0 they showed the icon for a missing one.
+- With the Task statistics view active, menu entries that need a
+  selection are greyed; they stayed as they were, and each opening of
+  a menu logged errors.
+- A hint balloon goes away with its view; it stayed on the screen when
+  the view was closed.
+- Around New Year the week number comes with the year it belongs to, in
+  the hierarchical calendar and in effort per week: 1 January 2027 is
+  in 2026-53, not 2027-53.
+
+### Efforts
+
+- The status bar counts each effort once when efforts are added up per
+  day, week or month; the "visible" time was twice the real one, and
+  so was the "selected" one with every row selected.
+- Deleting a subtask keeps its parent's row in effort per day, week or
+  month; the row went although the parent has effort of its own, and
+  undoing the deletion brought it back with too low a total.
+
+### Files
+
+- Opening a task file moves only its own backups of 1.x to the backups
+  folder; it took those of every task file next to it, and of two made
+  in the same second one was lost.
+
+### Anonymize
+
+- Help > Anonymize blanks the sender of an attached mail and leaves out
+  its date; both stayed readable in the copy.
+
+### Packages
+
+- Fedora 44 and 45 have a package; Fedora 43, out of support since
+  2 December 2026, no longer has one.
+- The AppImage no longer loads libraries from the folder it is started
+  in.
+
 ## 2.0.3.13
 
 ### Lists

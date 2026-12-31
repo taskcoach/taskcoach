@@ -116,7 +116,7 @@ its destroy event.
 7. Checked: the spell check case 0 times out of 5 after the change; in
    the app the search, tooltips, drag hover-expand, the reminder
    dialog, the notification popups and quitting; the unit tests
-   (`tests/unittests/patternsTests/DeferredTest.py`) and the full
+   (`tests/unittests/patternstests/test_deferred.py`) and the full
    suite, unchanged from the baseline.
 8. An integrated review then found, and the service fixed, each with a
    test that fails on the earlier version: timed calls stalled for
@@ -203,12 +203,12 @@ exceptions: the service itself, the master scheduler's own 1 s clock
   once their windows are gone; a cancelled quit has nothing to undo.
 - **Memory:** a done, cancelled or skipped call lets go of its owner,
   callback and arguments at once. A call whose owner is gone holds it
-  until due, at most its delay (the longest, the status bar's 3 s).
+  until due, at most its delay (the longest, the settings save's 30 s).
 - **Threads:** `soon`, `call`, `every` and a handle's `cancel()` may be
   called from any thread; the queue is only touched on the GUI thread.
   After `close()` they return at once, with no hop to the ended event
   loop. A debounced object is for the GUI thread, and so are settings
-  (a debounced refresh): a thread changes them through `soon`.
+  (a debounced save): a thread changes them through `soon`.
 
 ## End of Life
 
@@ -235,19 +235,16 @@ those windows go, as on master.
 | `every` | 4 | 4 timers |
 
 - Debounces: the spell check (0.3 s), the search box (0.5 s), the icon
-  picker filter, the settings refresh (1 s,
-  [SETTINGS.md](SETTINGS.md)), the tooltip delay, the status bar's
-  two, drag hover-expand.
+  picker filter, the tooltip delay, the status bar's two, drag
+  hover-expand.
 - Delays: the reminder dialog's click freeze, a date popup's destroy,
-  the mouse filter release after a layout rebuild, the speech retry,
-  the window placement's quiet period
-  ([WINDOW_GEOMETRY.md](WINDOW_GEOMETRY.md)).
+  the mouse filter release after a tree's rebuild, the window
+  placement's quiet period ([WINDOW_GEOMETRY.md](WINDOW_GEOMETRY.md)).
 - Repeats: the notification fade-in, slide and timeouts, the geometry
   trace.
 - Every `wx.CallAfter`, each with its owner, including those from
-  worker threads (the version check, the file watcher, the dependency
-  graph's plotting) and the tray menu's Quit
-  ([SYSTEM_TRAY.md](SYSTEM_TRAY.md)).
+  worker threads (the version check, the file watcher) and the tray
+  menu's Quit ([SYSTEM_TRAY.md](SYSTEM_TRAY.md)).
 - The date control's change event, posted with `wx.PostEvent` on an
   event handler that outlived its widgets (P36,
   [DATETIME_CONTROLS.md](DATETIME_CONTROLS.md#datetimecomboctrl-event-ownership)).

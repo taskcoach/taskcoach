@@ -20,7 +20,7 @@ import wx
 from taskcoachlib import persistence, gui
 
 
-class Event(object):
+class Event:
     def Skip(self):
         pass
 
@@ -45,7 +45,7 @@ class DummyWidget(wx.Frame):
     def GetItemCount(self):
         return len(self.viewer.presentation())
 
-    def RefreshAllItems(self, *args, **kwargs):
+    def refresh_all_items(self, *args, **kwargs):
         pass
 
     def IsAutoResizing(self):
@@ -58,35 +58,35 @@ class DummyWidget(wx.Frame):
         pass
 
 
-class DummyUICommand(gui.uicommand.UICommand):  # pylint: disable=W0223
+class DummyUICommand(gui.uicommand.UICommand):
     bitmap = "undo"
     section = "view"
     setting = "setting"
 
     def on_command_activate(self, event):
-        self.activated = True  # pylint: disable=W0201
+        self.activated = True
 
 
-class ViewerWithDummyWidget(gui.viewer.base.Viewer):  # pylint: disable=W0223
-    defaultTitle = "ViewerWithDummyWidget"
-    defaultBitmap = ""
+class ViewerWithDummyWidget(gui.viewer.base.Viewer):
+    default_title = "ViewerWithDummyWidget"
+    default_bitmap = ""
 
-    def domainObjectsToView(self):
-        return self.taskFile.tasks()
+    def domain_objects_to_view(self):
+        return self.task_file.tasks()
 
     def create_widget(self):
-        self._columns = self._createColumns()  # pylint: disable=W0201
+        self._columns = self._create_columns()
         return DummyWidget(self)
 
-    def _createColumns(self):
+    def _create_columns(self):
         return []
 
 
 class TaskFile(persistence.TaskFile):
-    raiseError = None
+    raise_error = None
 
-    def load(self, *args, **kwargs):  # pylint: disable=W0613
-        if self.raiseError:
-            raise self.raiseError  # pylint: disable=E0702
+    def load(self, *args, **kwargs):
+        if self.raise_error:
+            raise self.raise_error
 
     merge = save = saveas = load

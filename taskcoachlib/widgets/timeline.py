@@ -16,7 +16,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import wx, operator
+import wx
+import operator
 from taskcoachlib.thirdparty.timeline import timeline
 from . import tooltip
 from functools import reduce
@@ -26,23 +27,23 @@ from taskcoachlib import patterns
 class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
     def __init__(self, parent, root_node, on_select, on_edit, popup_menu):
         self.__selection = []
-        self.getItemTooltipData = parent.getItemTooltipData
+        self.get_item_tooltip_data = parent.get_item_tooltip_data
         super().__init__(parent, model=root_node, adapter=parent)
         self.__tip = tooltip.SimpleToolTip(self)
-        self.selectCommand = on_select
-        self.Bind(timeline.EVT_TIMELINE_SELECTED, self.onSelect)
-        self.editCommand = on_edit
-        self.Bind(timeline.EVT_TIMELINE_ACTIVATED, self.onEdit)
-        self.popupMenu = popup_menu
-        self.Bind(wx.EVT_RIGHT_DOWN, self.onPopup)
+        self.select_command = on_select
+        self.Bind(timeline.EVT_TIMELINE_SELECTED, self.on_select)
+        self.edit_command = on_edit
+        self.Bind(timeline.EVT_TIMELINE_ACTIVATED, self.on_edit)
+        self.popup_menu = popup_menu
+        self.Bind(wx.EVT_RIGHT_DOWN, self.on_popup)
 
-    def RefreshAllItems(self, count):
+    def refresh_all_items(self, count):
         self.Refresh()
 
     def RefreshItems(self, *args):
         self.Refresh()
 
-    def onSelect(self, event):
+    def on_select(self, event):
         if event.node == self.model:
             self.__selection = []
         else:
@@ -51,10 +52,11 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
         event.Skip()
 
     def __safe_select_command(self):
-        """Safely call selectCommand, guarding against deleted C++ objects."""
+        """Safely call select_command, guarding against deleted C++
+        objects."""
         try:
             if self:
-                self.selectCommand()
+                self.select_command()
         except RuntimeError:
             # wrapped C/C++ object has been deleted
             pass
@@ -62,15 +64,15 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
     def select(self, items):
         pass
 
-    def onEdit(self, event):
-        self.editCommand(event.node)
+    def on_edit(self, event):
+        self.edit_command(event.node)
         event.Skip()
 
     def on_before_show_tooltip(self, x, y):
         item = self.hot_map.find_node_at_position((x, y))
         if item is None or item == self.model:
             return None
-        tooltip_data = self.getItemTooltipData(item)
+        tooltip_data = self.get_item_tooltip_data(item)
         do_show = reduce(
             operator.__or__,
             list(map(bool, [data[1] for data in tooltip_data])),
@@ -82,7 +84,7 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
         else:
             return None
 
-    def onPopup(self, event):
+    def on_popup(self, event):
         self.OnClickRelease(event)  # Make sure the node is selected
         self.SetFocus()
         patterns.later.soon(
@@ -90,10 +92,11 @@ class Timeline(tooltip.ToolTipMixin, timeline.TimeLine):
         )  # Make sure the select event has been processed
 
     def __safe_popup_menu(self):
-        """Safely show popup menu, guarding against deleted C++ objects."""
+        """Safely show popup menu, guarding against deleted C++
+        objects."""
         try:
             if self:
-                self.PopupMenu(self.popupMenu)
+                self.PopupMenu(self.popup_menu)
         except RuntimeError:
             # wrapped C/C++ object has been deleted
             pass

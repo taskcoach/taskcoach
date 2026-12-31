@@ -35,8 +35,16 @@ change `CERTIFIED` and the table above in the same commit.
 From `tests/`, one file:
 
 ```
-../.venv/bin/python test.py unittests/domainTests/TaskTest.py
+../.venv/bin/python test.py unittests/domaintests/test_task.py
 ```
+
+A test file is named `test_<what it tests>.py`; the catalog takes no
+other. The files and folders had other names before 2.0.4.0
+(`domainTests/TaskTest.py`). A checkout from before on macOS or
+Windows, where `domainTests` and `domaintests` are one folder, keeps
+the old name while bytecode is left in it, and Python then finds no
+`domaintests`: delete the old folders under `tests/unittests` before
+updating.
 
 Each run starts its own X display, a private Xvfb, and stops it at the
 end (`start_display()`): the tests never use the desktop's, and need
@@ -73,7 +81,7 @@ the report covers them together (`--help` lists its sort and limit
 options). A failing test exits 1 with no report, as a run without it.
 
 An error raised inside an event handler fails the test it happens in
-(`TestCase.run()`, `HarnessTest`). wx prints such an error and goes
+(`TestCase.run()`, `test_harness.py`). wx prints such an error and goes
 on, so without this the test passes, as the app shows nothing: P252
 and P254 in
 [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#found-2026-10-09).
@@ -111,7 +119,7 @@ on one platform only (the tray's minimize, a popup's position on
 Wayland) will form that platform's part, in a directory of its own,
 with its own certified versions, when work is done there; how the
 parts are chosen is decided then. The existing branches for Windows
-and macOS in the shared tests (`test.skipOnPlatform()`,
+and macOS in the shared tests (`test.skip_on_platform()`,
 `operating_system` checks) never run under this entry point.
 
 ## Editor Check

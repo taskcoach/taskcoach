@@ -47,7 +47,8 @@ class _ToolBarEditorInterior(wx.Panel):
 
         hsizer = wx.BoxSizer(wx.HORIZONTAL)
 
-        # Data storage for remaining list items (visible uses self.__visible)
+        # Data storage for remaining list items (visible uses
+        # self.__visible)
         self.__remaining_data = []
 
         # Remaining commands list
@@ -184,12 +185,13 @@ class _ToolBarEditorInterior(wx.Panel):
 
         patterns.later.soon(
             wx.GetTopLevelParent(self),
-            wx.GetTopLevelParent(self).AddBalloonTip,
+            wx.GetTopLevelParent(self).add_balloon_tip,
             "customizabletoolbars_dnd",
             self.__visible_commands,
             title=_("Drag and drop"),
             message=_(
-                """Reorder toolbar buttons by drag and dropping them in this list."""
+                "Reorder toolbar buttons by drag and dropping them in this "
+                "list."
             ),
         )
 
@@ -432,12 +434,12 @@ class _ToolBarEditorInterior(wx.Panel):
 
         drop_source.DoDragDrop(wx.Drag_DefaultMove)
 
-        self.ClearDropLine()
+        self.clear_drop_line()
         self.__visible_commands.SetDropTarget(None)
         self.__remaining_commands.SetDropTarget(None)
         self.__dragged_index = -1
 
-    def ClearDropLine(self):
+    def clear_drop_line(self):
         """Clear the drop indicator line."""
         if self.__drop_line:
             self.__drop_line.Destroy()
@@ -459,7 +461,7 @@ class _ToolBarEditorInterior(wx.Panel):
         self.__drop_line.Show()
         self.__drop_line.Raise()
 
-    def HandleDragOver(self, x, y):
+    def handle_drag_over(self, x, y):
         """Handle drag over visible commands - show insertion line."""
         idx, flags = self.__visible_commands.HitTest((x, y))
 
@@ -481,10 +483,10 @@ class _ToolBarEditorInterior(wx.Panel):
                 self._show_drop_line(rect.bottom)
                 return idx + 1
 
-    def HandleDrop(self, x, y):
+    def handle_drop(self, x, y):
         """Handle drop on visible commands."""
-        target_idx = self.HandleDragOver(x, y)
-        self.ClearDropLine()
+        target_idx = self.handle_drag_over(x, y)
+        self.clear_drop_line()
 
         if self.__dragged_index < 0:
             return False
@@ -525,9 +527,9 @@ class _ToolBarEditorInterior(wx.Panel):
         self._hack_preview()
         return True
 
-    def HandleDropOnRemaining(self, x, y):
+    def handle_drop_on_remaining(self, x, y):
         """Handle drop on remaining commands (remove from visible)."""
-        self.ClearDropLine()
+        self.clear_drop_line()
 
         if self.__dragged_index < 0:
             return False
@@ -598,14 +600,8 @@ class _ToolBarEditorInterior(wx.Panel):
             names.append(item.unique_name())
         return ",".join(names)
 
-    # Keep old name as alias
-    getToolBarPerspective = get_toolbar_perspective
-
     def create_toolbar_ui_commands(self):
-        return self.__toolbar.uiCommands(cache=False)
-
-    # Keep old name as alias
-    createToolBarUICommands = create_toolbar_ui_commands
+        return self.__toolbar.ui_commands(cache=False)
 
 
 class _ListDropTarget(wx.DropTarget):
@@ -620,7 +616,7 @@ class _ListDropTarget(wx.DropTarget):
 
     def OnDragOver(self, x, y, def_result):
         if self.__is_visible:
-            self.__interior.HandleDragOver(x, y)
+            self.__interior.handle_drag_over(x, y)
         return wx.DragMove
 
     def OnDrop(self, x, y):
@@ -629,13 +625,13 @@ class _ListDropTarget(wx.DropTarget):
     def OnData(self, x, y, def_result):
         if self.GetData():
             if self.__is_visible:
-                self.__interior.HandleDrop(x, y)
+                self.__interior.handle_drop(x, y)
             else:
-                self.__interior.HandleDropOnRemaining(x, y)
+                self.__interior.handle_drop_on_remaining(x, y)
         return def_result
 
     def OnLeave(self):
-        self.__interior.ClearDropLine()
+        self.__interior.clear_drop_line()
 
 
 class ToolBarEditor(BalloonTipManager, widgets.Dialog):
@@ -645,10 +641,10 @@ class ToolBarEditor(BalloonTipManager, widgets.Dialog):
         self.SetClientSize(wx.Size(900, 700))
         self.place()
 
-    def createInterior(self):
+    def create_interior(self):
         return _ToolBarEditorInterior(self.__toolbar, self._panel)
 
-    def createButtons(self):
+    def create_buttons(self):
         # Create buttons with dialog as parent
         reset_button = wx.Button(self, wx.ID_ANY, _("Reset to Default"))
         reset_button.SetToolTip(

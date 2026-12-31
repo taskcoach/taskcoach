@@ -1,7 +1,7 @@
 """
-Custom ColourPickerCtrl that uses wx.ColourDialog on Linux/GTK instead of
-the native GtkColorChooserDialog which has a bug where custom colours don't
-open to the currently set colour.
+Custom ColourPickerCtrl that uses wx.ColourDialog on Linux/GTK instead
+of the native GtkColorChooserDialog which has a bug where custom colours
+don't open to the currently set colour.
 
 On Windows/macOS, the native picker works correctly and is used as-is.
 
@@ -16,17 +16,17 @@ from taskcoachlib.widgets import skipfocus
 # wxWidgets' own picker. On macOS wxPython 4.3.0 and 4.3.1 put one of
 # their own in its place, which calls PickerBase.SetPickerCtrl(), gone
 # in wxWidgets 3.3: no picker could be made there, so no editor with an
-# Appearance tab opened (#487). wxPython 4.3.2 dropped theirs (wxPython
-# #2937, docs/COLOUR_PICKER.md).
-_WX_PICKER = wx._core.ColourPickerCtrl  # pylint: disable=protected-access
+# Appearance tab opened. wxPython 4.3.2 dropped theirs
+# (docs/COLOUR_PICKER.md).
+_WX_PICKER = wx._core.ColourPickerCtrl
 
 
 class ColourPickerCtrl(_WX_PICKER):
     """Drop-in replacement for wx.ColourPickerCtrl.
 
-    On Linux/GTK: intercepts all activation methods (mouse click, keyboard
-    Enter/Space, double-click) and opens wx.ColourDialog instead of the
-    native GtkColorChooserDialog.
+    On Linux/GTK: intercepts all activation methods (mouse click,
+    keyboard Enter/Space, double-click) and opens wx.ColourDialog
+    instead of the native GtkColorChooserDialog.
 
     On Windows/macOS: behaves identically to wx.ColourPickerCtrl.
 

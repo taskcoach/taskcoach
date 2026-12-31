@@ -41,8 +41,8 @@ def log_message(msg):
 def _log_environment():
     """Log environment info early, before wxApp is created.
 
-    This logs version info and environment variables that don't require wx.
-    """
+    This logs version info and environment variables that don't require
+    wx."""
     from taskcoachlib import meta
     import platform
 
@@ -230,7 +230,7 @@ def detect_system_dark_theme():
     """Whether the system setting is dark. On Windows this can differ
     from detect_dark_theme(), which there follows the Mode applied to
     the native controls at startup, as Task Coach's own colours must."""
-    if operating_system.isWindows() and wx.GetApp() is not None:
+    if operating_system.is_windows() and wx.GetApp() is not None:
         appearance = wx.SystemSettings.GetAppearance()
         if hasattr(appearance, "AreAppsDark"):
             return appearance.AreAppsDark()
@@ -244,14 +244,15 @@ def apply_native_appearance(wx_app, theme):
     in the system appearance, but on Windows dark controls are opt-in
     (wxWidgets 3.3, wxPython 4.3+) and must be requested before the
     first window exists. A theme change therefore applies on the next
-    start. Older wxPython lacks SetAppearance() and keeps light controls.
+    start. Older wxPython lacks SetAppearance() and keeps light
+    controls.
 
     When the request is made, the theme is stored on the app as
     native_appearance_theme so the Theme preferences page can tell the
     user when a Mode change needs a restart.
     """
     wx_app.native_appearance_theme = None
-    if not operating_system.isWindows():
+    if not operating_system.is_windows():
         return
     from taskcoachlib.meta.debug import log_step
 
@@ -282,11 +283,12 @@ def apply_native_appearance(wx_app, theme):
 def _log_linux_tray_diagnostics():
     """Log system-tray / AppIndicator diagnostics (Linux only).
 
-    The tray icon is painted by a StatusNotifierItem host running OUTSIDE the
-    process (and, under Flatpak, outside the sandbox), so a generic/wrong tray
-    icon almost always means the host could not resolve our icon name. These
-    lines capture what the host needs. Call only after wxApp exists: importing
-    gi's Gtk before wxApp breaks GTK init (see _log_wx_info).
+    The tray icon is painted by a StatusNotifierItem host running
+    OUTSIDE the process (and, under Flatpak, outside the sandbox), so a
+    generic/wrong tray icon almost always means the host could not
+    resolve our icon name. These lines capture what the host needs. Call
+    only after wxApp exists: importing gi's Gtk before wxApp breaks GTK
+    init (see _log_wx_info).
     """
     # Route these diagnostics through log_step so they get millisecond
     # timestamps and a [TRAY] prefix like the other startup log lines.
@@ -301,7 +303,8 @@ def _log_linux_tray_diagnostics():
         % os.environ.get("XDG_CURRENT_DESKTOP", "not set")
     )
 
-    # SNI backend (libayatana/AppIndicator) availability in this process.
+    # SNI backend (libayatana/AppIndicator) availability in this
+    # process.
     try:
         from taskcoachlib.gui import appindicator
 
@@ -315,8 +318,8 @@ def _log_linux_tray_diagnostics():
     except Exception as e:
         log_message("  AppIndicator backend: import failed (%s)" % e)
 
-    # Is an SNI host registered? Without one there is no tray at all (e.g.
-    # GNOME with no AppIndicator extension).
+    # Is an SNI host registered? Without one there is no tray at all
+    # (e.g. GNOME with no AppIndicator extension).
     try:
         from gi.repository import Gio, GLib
 
@@ -339,9 +342,10 @@ def _log_linux_tray_diagnostics():
     except Exception as e:
         log_message("  StatusNotifierWatcher check failed: %s" % e)
 
-    # Flatpak-only: the tray icons must be installed under the app-id namespace
-    # so Flatpak exports them to the host icon theme (the host cannot read the
-    # in-sandbox theme path). Confirm they actually reached /app/share/icons.
+    # Flatpak-only: the tray icons must be installed under the app-id
+    # namespace so Flatpak exports them to the host icon theme (the host
+    # cannot read the in-sandbox theme path). Confirm they actually
+    # reached /app/share/icons.
     flatpak_id = os.environ.get("FLATPAK_ID")
     if os.path.exists("/.flatpak-info") or flatpak_id:
         app_id = flatpak_id or "io.github.taskcoach.TaskCoach"
@@ -362,9 +366,9 @@ def _log_linux_tray_diagnostics():
             )
             log_message("  tray icon %s: %s" % (name, status))
 
-        # What libayatana does to build the tray icon: resolve the name in the
-        # in-process GTK icon theme. If this is False, the SNI host cannot show
-        # it either, regardless of the export.
+        # What libayatana does to build the tray icon: resolve the name
+        # in the in-process GTK icon theme. If this is False, the SNI
+        # host cannot show it either, regardless of the export.
         try:
             import gi
 
@@ -390,7 +394,8 @@ def _log_wx_info():
     before gtk_init()'.
     """
     # Route these diagnostics through log_step so they get millisecond
-    # timestamps and a [DISPLAY] prefix like the other startup log lines.
+    # timestamps and a [DISPLAY] prefix like the other startup log
+    # lines.
     from taskcoachlib.meta.debug import log_step
 
     def log_message(msg):
@@ -476,14 +481,11 @@ def _log_wx_info():
             log_message("Tray diagnostics failed: %s" % e)
 
 
-# pylint: disable=W0404
-
-
 def _logged(step, *args, **kwargs):
     """Run a step of saving; a failure is logged, not raised."""
     try:
         step(*args, **kwargs)
-    except Exception:  # pylint: disable=W0703
+    except Exception:
         from taskcoachlib.meta.debug import log_step
 
         name = getattr(step, "__name__", repr(step))
@@ -495,7 +497,7 @@ class WxApp(wx.App):
         self.session_callback = session_callback
         self.reopen_callback = reopen_callback
         self.quitting = False
-        self.__shutdownInProgress = False
+        self.__shutdown_in_progress = False
         super().__init__(*args, **kwargs)
 
     def MacReopenApp(self):
@@ -505,13 +507,13 @@ class WxApp(wx.App):
         # No update events in idle time: menus get theirs when they open
         # and before a shortcut, toolbars follow signals (docs/MENUS.md)
         wx.UpdateUIEvent.SetUpdateInterval(-1)
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             self.Bind(wx.EVT_QUERY_END_SESSION, self.on_query_end_session)
         return True
 
     def on_query_end_session(self, event=None):
-        if not self.__shutdownInProgress:
-            self.__shutdownInProgress = True
+        if not self.__shutdown_in_progress:
+            self.__shutdown_in_progress = True
             self.session_callback()
 
         if event is not None:
@@ -520,10 +522,10 @@ class WxApp(wx.App):
     def OnExceptionInMainLoop(self):
         """Called by wx on an unhandled exception during event dispatch.
 
-        Logs the full traceback to stderr so crashes during event handling
-        are visible instead of being silently swallowed. Returns True to
-        continue running (the event that caused the error is skipped).
-        See docs/CRASH_GUARD.md for details.
+        Logs the full traceback to stderr so crashes during event
+        handling are visible instead of being silently swallowed.
+        Returns True to continue running (the event that caused the
+        error is skipped). See docs/CRASH_GUARD.md for details.
         """
         import traceback
         from taskcoachlib.meta.debug import log_step
@@ -536,18 +538,19 @@ class WxApp(wx.App):
         return True
 
 
-class Application(object, metaclass=patterns.Singleton):
+class Application(metaclass=patterns.Singleton):
     """
     Main application class for Task Coach.
 
     DESIGN NOTE (Twisted Removal - 2024):
-    Previously used Twisted's wxreactor to integrate Twisted's event loop with
-    wxPython. This has been replaced with native wxPython functionality:
-    - wxreactor.install() → removed (wx.App.MainLoop() used directly)
-    - reactor.registerWxApp() → removed (not needed)
-    - reactor.run() → wx.App.MainLoop()
-    - reactor.stop() → wx.App.ExitMainLoop() via EVT_CLOSE handlers
-    - reactor.callLater() → GlobalTimer, a wx.Timer (gui/scheduler.py),
+    Previously used Twisted's wxreactor to integrate Twisted's event
+    loop with wxPython. This has been replaced with native wxPython
+    functionality:
+    - wxreactor.install() -> removed (wx.App.MainLoop() used directly)
+    - reactor.registerWxApp() -> removed (not needed)
+    - reactor.run() -> wx.App.MainLoop()
+    - reactor.stop() -> wx.App.ExitMainLoop() via EVT_CLOSE handlers
+    - reactor.callLater() -> GlobalTimer, a wx.Timer (gui/scheduler.py),
       for the 1 s tick; patterns.later for other delayed calls
 
     This simplifies the event loop architecture and eliminates potential
@@ -597,7 +600,7 @@ class Application(object, metaclass=patterns.Singleton):
         self.__copy_default_templates()
 
         # Redirect wx log messages to stderr instead of popup dialogs
-        if operating_system.isGTK():
+        if operating_system.is_gtk():
             wx.Log.SetActiveTarget(wx.LogStderr())
             wx.Log.SetLogLevel(wx.LOG_Info)
             wx.Log.SetVerbose(True)
@@ -606,33 +609,34 @@ class Application(object, metaclass=patterns.Singleton):
         # see docs/WINDOW_GEOMETRY.md
         self.mainwindow.Show()
         # Use native wxPython main loop instead of Twisted reactor
-        # NOTE: Previously used reactor.run() with wxreactor integration.
-        # Now using wx.App.MainLoop() directly for simpler event handling.
+        # NOTE: Previously used reactor.run() with wxreactor
+        # integration. Now using wx.App.MainLoop() directly for simpler
+        # event handling.
         try:
             self.__wx_app.MainLoop()
         finally:
-            # Explicitly clean up wx.App to prevent crashes during Python
-            # shutdown
+            # Explicitly clean up wx.App to prevent crashes during
+            # Python shutdown
             # See: https://github.com/wxWidgets/Phoenix/issues/429
             # On Windows with console (python.exe), detach from console
             # before cleanup. The crash only happens with python.exe
             # (console subsystem), not pythonw.exe (GUI subsystem). This
             # suggests the crash is related to console cleanup during
             # Python shutdown.
-            if operating_system.isWindows():
+            if operating_system.is_windows():
                 sys.stderr.flush()
                 sys.stdout.flush()
                 try:
                     import ctypes
 
                     # FreeConsole detaches the process from its console
-                    # This prevents console-related cleanup issues during
-                    # Python shutdown
+                    # This prevents console-related cleanup issues
+                    # during Python shutdown
                     ctypes.windll.kernel32.FreeConsole()
                 except Exception:
                     pass
-                # Redirect stdout/stderr to devnull to prevent write errors
-                # after console detach
+                # Redirect stdout/stderr to devnull to prevent write
+                # errors after console detach
                 sys.stderr = open(os.devnull, "w")
                 sys.stdout = open(os.devnull, "w")
 
@@ -647,7 +651,7 @@ class Application(object, metaclass=patterns.Singleton):
     def __copy_default_templates(self):
         """Copy default templates that don't exist yet in the user's
         template directory."""
-        from taskcoachlib.persistence import getDefaultTemplates
+        from taskcoachlib.persistence import get_default_templates
 
         template_dir = self.settings.path_to_templates_dir()
         if (
@@ -660,7 +664,7 @@ class Application(object, metaclass=patterns.Singleton):
             )
             == 0
         ):
-            for name, template in getDefaultTemplates():
+            for name, template in get_default_templates():
                 filename = os.path.join(template_dir, name + ".tsktmpl")
                 if not os.path.exists(filename):
                     # Decode bytes to string for text mode writing
@@ -681,12 +685,13 @@ class Application(object, metaclass=patterns.Singleton):
         self.__init_language()
         self.__init_application()
 
-        # Check file lock BEFORE creating main window to avoid dialog/focus
-        # issues. This is done early because showing dialogs after main
-        # window creation causes GTK focus fighting and dialog disappearing
-        # issues.
-        # Note: INI file lock is already checked in __init_config() above
-        # None=no file, 'ok'=locked, 'skip'=in use elsewhere, don't open
+        # Check file lock BEFORE creating main window to avoid
+        # dialog/focus issues. This is done early because showing
+        # dialogs after main window creation causes GTK focus fighting
+        # and dialog disappearing issues.
+        # Note: INI file lock is already checked in __init_config()
+        # above None=no file, 'ok'=locked, 'skip'=in use elsewhere,
+        # don't open
         self.__early_lock_result = None
         if load_task_file:
             self.__check_file_lock_early()
@@ -708,13 +713,12 @@ class Application(object, metaclass=patterns.Singleton):
 
         # Synthetic icons are now registered during gui.init(), so no
         # separate init is needed
-        # pylint: disable=W0201
-        self.taskFile = persistence.LockedTaskFile()
-        self.__wx_app.taskFile = self.taskFile
+        self.task_file = persistence.LockedTaskFile()
+        self.__wx_app.task_file = self.task_file
         self.__auto_saver = persistence.AutoSaver()
         self.__auto_backup = persistence.AutoBackup()
-        self.iocontroller = IOController(self.taskFile, self.display_message)
-        self.mainwindow = MainWindow(self.iocontroller, self.taskFile)
+        self.iocontroller = IOController(self.task_file, self.display_message)
+        self.mainwindow = MainWindow(self.iocontroller, self.task_file)
         self.__wx_app.SetTopWindow(self.mainwindow)
         if not settings.file.inifileloaded:
             self.__warn_user_that_ini_file_was_not_loaded()
@@ -766,7 +770,7 @@ class Application(object, metaclass=patterns.Singleton):
         try:
             resourcelock.acquire(filename, "task file")
             self.__early_lock_result = "ok"
-        except resourcelock.LockInUse as in_use:
+        except resourcelock.LockInUseError as in_use:
             # No window exists yet: without STAY_ON_TOP the box can open
             # behind the focused window, with no taskbar entry
             wx.MessageBox(
@@ -780,7 +784,6 @@ class Application(object, metaclass=patterns.Singleton):
         from taskcoachlib import config
 
         ini_file = self._options.inifile if self._options else None
-        # pylint: disable=W0201
         self.settings = config.Settings(load_settings, ini_file)
         # The one every module reads (docs/SETTINGS.md)
         settings.use(self.settings)
@@ -789,7 +792,7 @@ class Application(object, metaclass=patterns.Singleton):
         """Initialize the current translation."""
         from taskcoachlib.meta.debug import log_step
 
-        if i18n.Translator.hasInstance():
+        if i18n.Translator.has_instance():
             log_step(
                 "FATAL ERROR: Translator already created before "
                 "__init_language(). A module-level _() call ran before "
@@ -804,7 +807,7 @@ class Application(object, metaclass=patterns.Singleton):
         i18n.Translator(self.determine_language(self._options))
 
     @staticmethod
-    def determine_language(options, locale=locale):  # pylint: disable=W0621
+    def determine_language(options, locale=locale):
         language = None
         if options:
             # User specified language or .po file on command line
@@ -813,7 +816,8 @@ class Application(object, metaclass=patterns.Singleton):
             # Get language as set by the user via the preferences dialog
             language = settings.view.language_set_by_user
         if not language:
-            # Get language as set by the user or externally (e.g. PortableApps)
+            # Get language as set by the user or externally (e.g.
+            # PortableApps)
             language = settings.view.language
         if not language:
             language = i18n.system_language(locale)
@@ -831,7 +835,7 @@ class Application(object, metaclass=patterns.Singleton):
         # in .desktop)
         self.__wx_app.SetClassName("taskcoach")
         # Set AppUserModelID for Windows 7+ taskbar grouping
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             try:
                 import ctypes
 
@@ -862,25 +866,26 @@ class Application(object, metaclass=patterns.Singleton):
         """
         import signal
 
-        if not operating_system.isWindows():
+        if not operating_system.is_windows():
             for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
                 # One ignored when started stays so: SIGHUP under nohup,
                 # SIGINT in a background job
                 if signal.getsignal(signum) != signal.SIG_IGN:
                     signal.signal(signum, self.on_signal)
 
-        # NOTE: We intentionally do NOT use SetConsoleCtrlHandler on Windows.
-        # According to Microsoft docs, if an app loads gdi32.dll or user32.dll
-        # (which wxPython does), the handler doesn't receive CTRL_LOGOFF_EVENT
-        # or CTRL_SHUTDOWN_EVENT. It can also cause shutdown issues.
-        # Instead, we rely on wxPython's EVT_CLOSE and EVT_END_SESSION events.
+        # NOTE: We intentionally do NOT use SetConsoleCtrlHandler on
+        # Windows. According to Microsoft docs, if an app loads
+        # gdi32.dll or user32.dll (which wxPython does), the handler
+        # doesn't receive CTRL_LOGOFF_EVENT or CTRL_SHUTDOWN_EVENT. It
+        # can also cause shutdown issues. Instead, we rely on wxPython's
+        # EVT_CLOSE and EVT_END_SESSION events.
         # See: https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler
 
     @staticmethod
     def __create_mutex():
-        """On Windows, create a mutex so that InnoSetup can check whether the
-        application is running."""
-        if operating_system.isWindows():
+        """On Windows, create a mutex so that InnoSetup can check
+        whether the application is running."""
+        if operating_system.is_windows():
             import ctypes
             from taskcoachlib import meta
 
@@ -891,17 +896,19 @@ class Application(object, metaclass=patterns.Singleton):
             from taskcoachlib.gui import taskbaricon, menu
 
             # Use factory function to get the appropriate icon type
-            # (AppIndicator on Wayland, wx.adv.TaskBarIcon otherwise). Returns
-            # None when no tray backend can work on this system; in that case
-            # we run without a tray icon rather than create a broken one.
+            # (AppIndicator on Wayland, wx.adv.TaskBarIcon otherwise).
+            # Returns
+            # None when no tray backend can work on this system; in that
+            # case we run without a tray icon rather than create a
+            # broken one.
             task_bar_icon = taskbaricon.create_taskbar_icon(
-                self.mainwindow, self.taskFile.tasks()
+                self.mainwindow, self.task_file.tasks()
             )
             if task_bar_icon is None:
                 return
-            self.taskBarIcon = task_bar_icon  # pylint: disable=W0201
-            self.taskBarIcon.set_popup_menu(
-                menu.TaskBarMenu(self.taskBarIcon, self.taskFile)
+            self.task_bar_icon = task_bar_icon
+            self.task_bar_icon.set_popup_menu(
+                menu.TaskBarMenu(self.task_bar_icon, self.task_file)
             )
 
     def __can_create_task_bar_icon(self):
@@ -914,7 +921,7 @@ class Application(object, metaclass=patterns.Singleton):
 
     def __show_tips(self):
         if settings.window.tips:
-            from taskcoachlib import help  # pylint: disable=W0622
+            from taskcoachlib import help
 
             help.show_tips(self.mainwindow)
 
@@ -938,7 +945,7 @@ class Application(object, metaclass=patterns.Singleton):
         except RuntimeError:
             pass  # MainWindow C++ object already deleted
 
-    def on_signal(self, signum, frame):  # pylint: disable=W0613
+    def on_signal(self, signum, frame):
         """Quit from the event loop, on the main thread. SIGTERM and
         SIGHUP are the system or the ending session asking, with nobody
         to answer: the session end's close, which saves without asking;
@@ -956,8 +963,8 @@ class Application(object, metaclass=patterns.Singleton):
         self.quit_application(force=True)
 
     def on_reopen_app(self):
-        if hasattr(self, "taskBarIcon"):
-            self.taskBarIcon.on_taskbar_click(None)
+        if hasattr(self, "task_bar_icon"):
+            self.task_bar_icon.on_taskbar_click(None)
 
     def save_all_settings(self):
         """At quit, whatever ends Task Coach: each step on its own, so
@@ -982,8 +989,8 @@ class Application(object, metaclass=patterns.Singleton):
         self.__startup_open_pending = False
 
     def __remember_last_file(self):
-        if hasattr(self, "taskFile") and not self.__startup_open_pending:
-            settings.file.lastfile = self.taskFile.lastFilename()
+        if hasattr(self, "task_file") and not self.__startup_open_pending:
+            settings.file.lastfile = self.task_file.last_filename()
 
     def __save_window_state(self, trace=True):
         """Viewers, layout, position and size into the settings."""
@@ -1005,8 +1012,8 @@ class Application(object, metaclass=patterns.Singleton):
         and are freed after the event loop
         (docs/DEFERRED_CALLS.md#end-of-life).
 
-        Timer events can be delivered after frames are destroyed but before
-        the program ends, causing access violations on Windows.
+        Timer events can be delivered after frames are destroyed but
+        before the program ends, causing access violations on Windows.
         See: https://github.com/wxWidgets/Phoenix/issues/429
         """
 
@@ -1065,9 +1072,9 @@ class Application(object, metaclass=patterns.Singleton):
             wx.GetApp().quitting = False
             return False
         self.save_all_settings()
-        if hasattr(self, "taskBarIcon"):
-            self.taskBarIcon.RemoveIcon()
-            self.taskBarIcon.Destroy()
+        if hasattr(self, "task_bar_icon"):
+            self.task_bar_icon.RemoveIcon()
+            self.task_bar_icon.Destroy()
         # Open notifications would keep the event loop running
         from taskcoachlib.notify.notifier_universal import NotificationCenter
 
@@ -1076,15 +1083,13 @@ class Application(object, metaclass=patterns.Singleton):
         if loop:  # None when no loop runs (the integration tests)
             loop.ProcessIdle()
 
-        # For PowerStateMixin
-        self.mainwindow.OnQuit()
-
         # Stop all timers before closing windows to prevent crashes
         # See: https://github.com/wxWidgets/Phoenix/issues/429
         self._stop_all_timers()
 
-        # End any modal dialogs before closing - modal dialogs have their own
-        # nested event loops that prevent ExitMainLoop() from working
+        # End any modal dialogs before closing - modal dialogs have
+        # their own nested event loops that prevent ExitMainLoop() from
+        # working
         has_modal_dialogs = False
         for window in wx.GetTopLevelWindows():
             if isinstance(window, wx.Dialog) and window.IsModal():
@@ -1098,8 +1103,9 @@ class Application(object, metaclass=patterns.Singleton):
         self.mainwindow.Close()
 
         if has_modal_dialogs:
-            # Modal dialogs have nested event loops. Use ScheduleExit on the
-            # main loop - it will exit when the nested modal loop terminates.
+            # Modal dialogs have nested event loops. Use ScheduleExit on
+            # the main loop - it will exit when the nested modal loop
+            # terminates.
             # See: https://docs.wxpython.org/wx.EventLoopBase.html
             main_loop = wx.GetApp().GetMainLoop()
             if main_loop:
@@ -1107,7 +1113,8 @@ class Application(object, metaclass=patterns.Singleton):
             else:
                 wx.GetApp().ExitMainLoop()
         else:
-            # Force MainLoop to exit in case something is keeping it alive
+            # Force MainLoop to exit in case something is keeping it
+            # alive
             # See: https://discuss.wxpython.org/t/wxpython-app-hanging-not-ending-mainloop/29797
             wx.GetApp().ExitMainLoop()
         return True

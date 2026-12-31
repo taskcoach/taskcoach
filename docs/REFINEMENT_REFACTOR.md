@@ -26,13 +26,7 @@ go at the end.
 Open, in the order to take them (2026-10-06, **asked by designer**:
 "document the others as future to-dos so we don't forget"):
 
-- Now: 28, the release of 2.0.3.1 (with 27's Windows and macOS builds,
-  checked by the pull request's CI).
-- After the release, **ruled by designer 2026-10-07** ("defer the rest
-  of the PEP8 renames. You can keep all this in refinement refactors.
-  We'll continue working this at another time"): 26 (the PEP 8
-  migration's steps 3 to 5), then 6 (pre-existing issues still to
-  rule).
+- 6 (pre-existing issues still to rule).
 - On the designer's desktop: 9 (black tray icon backgrounds on LXDE).
 - Postponed or parked by the designer: 1, 13, 14, 20, 24; P238 and
   P239.
@@ -40,8 +34,9 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
 1. Task statistics view: draw it in Task Coach's own code instead of
    `wx.lib.agw.piectrl`, whose paint loop keeps a core busy
    ([TASK_STATISTICS.md](TASK_STATISTICS.md#to-do) 1).
-2. Renames too wide for the PEP 8 pass of 2026-10-04, each its own
-   comprehensive change ([PEP8_MIGRATION.md](PEP8_MIGRATION.md)):
+2. ~~Renames too wide for the PEP 8 pass of 2026-10-04~~: done
+   2026-12-24 with the rest of the migration's step 3
+   ([PEP8_MIGRATION.md](PEP8_MIGRATION.md#finishing-the-migration)):
    `selectionOnly` and the other export writer parameters (60 uses),
    `foregroundColor`/`backgroundColor` (45), `modificationEventTypes`
    (48), the sort interface (`sortBy`, `sortKey()`,
@@ -58,8 +53,8 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
    a dialog opened at the screen's top-left, a fitted one a title bar
    short (the Tip of the day without its check box)
    ([WINDOW_GEOMETRY.md](WINDOW_GEOMETRY.md#first-show-on-wxgtk)).
-4. Prototyped 2026-10-04, ruled low value then (rarely used); P170
-   and P57 deferred 2026-10-06 (D17, D18 below):
+4. ~~Prototyped 2026-10-04, ruled low value then~~ (rarely used):
+   done; P170 and P57 deferred 2026-10-06 (D17, D18 below):
    - ~~To Do 82, the Windows and macOS builds' Python 3.11.9 has Expat~~
      Done 2026-10-06, **ruled by designer** ("proceed with them as you
      suggest"): those builds on Python 3.13 (To Do 27), and the reader
@@ -83,9 +78,10 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
    ([DEPENDENCIES.md](DEPENDENCIES.md#dbus-python-to-do-92)).
 6. The open pre-existing issues of
    [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#pre-existing-issues),
-   each still to rule: P65 (code only tests use), P69 (Python 2 style),
-   P70 (stale comments), P71 (pylint leftovers), P76 (unused image
-   folders), P77 (three AppStream files), P84 (build inputs adrift),
+   each still to rule: P65 (done 2026-12-30), P69 (done
+   2026-12-24),
+   P70 (done 2026-12-30), P71 (done 2026-12-24), P76 (done
+   2026-12-30), P77 (closed 2026-12-30), P84 (build inputs adrift),
    P85 (no CI job runs the tests), P86 (old CI actions and images),
    P92 (done 2026-10-06), P93 (done 2026-10-06),
    P94 (done 2026-10-07: TODO.md 3 dropped, 6 removed, 10 deferred
@@ -93,17 +89,18 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
    not do, D23), P97 (done 2026-10-06), P98 (date and time
    refactors), P100
    (a selection outline, AUI repaint questions; its delete part done
-   in To Do 18), P101 (link colour), P103 (toolbar sentinels),
-   P104 (long-term migration items), P106 (geometry checks on LXDE),
+   in To Do 18), P101 (link colour), P103 (done 2026-12-24),
+   P104 (long-term migration items, the signal library struck),
+   P106 (geometry checks on LXDE),
    P109 (editor shortcuts against translations, relative date
-   presets), P110 (done 2026-10-06), P112 (stale doc text), P125
+   presets), P110 (done 2026-10-06), P112 (done 2026-12-24), P125
    (Windows display scale factors), P138 (Windows tree scrollbars),
    P159 (AppImage tray), P162 (done 2026-10-06), P176 (macOS
    spelling), P244 (done 2026-10-06).
-7. Test suite, fixed as found without a ruling (ruled by designer,
+7. ~~Test suite: a test file now and then fails to start~~ (P90):
+   done 2026-10-06. Fixed as found without a ruling (ruled by designer,
    [DEVELOPMENT.md](DEVELOPMENT.md#working-plan) 5; never listed as
-   next or open work): P90 (a test file now
-   and then fails to start). P63 (the translation coverage tests read
+   next or open work). P63 (the translation coverage tests read
    a stale template) deferred 2026-10-06 (D20 below). Analysed
    2026-10-06, **asked by designer**:
    - P90: the two failures kept (2026-10-04, 2026-10-05) show no
@@ -396,7 +393,8 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
 24. Parked 2026-10-05, **ruled by designer** ("Postpone the ...
     in-house tray"): a tray icon of our own on Linux; the analysis to
     do is TODO 3 in [SYSTEM_TRAY.md](SYSTEM_TRAY.md#todo).
-25. Start-up flow against the ruling, **asked by designer 2026-10-05**
+25. ~~Start-up flow against the ruling~~: done, **asked by designer
+    2026-10-05**
     ("redo a full analysis and tell me where the gaps and problems you
     still have. Things like icons missing in the tray and event storm
     are symptoms of incorrect implementation"). Every step traced from
@@ -425,17 +423,24 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
     6. P236, the categories pane blank: on the code before these
        changes too; not seen since.
     ([WINDOW_GEOMETRY.md](WINDOW_GEOMETRY.md#opening-the-file))
-26. Finish the PEP 8 migration, **asked by designer 2026-10-05**
+26. ~~Finish the PEP 8 migration~~, **asked by designer 2026-10-05**
     ("can you finalize the whole pep8 migration?"); steps 1 and 2 done,
     3 to 5 after the release of 2.0.3.1 (ruled 2026-10-07, above):
     every name not
     tied to wx or another library, To Do 2 and D1 included; inventory
     and steps in
     [PEP8_MIGRATION.md](PEP8_MIGRATION.md#finishing-the-migration).
-27. The bundled builds to Python 3.13, **asked by designer
-    2026-10-06** ("see if we can move to 3.13 for most of them
-    without breaking any support for systems that still absolutely
-    require 3.11"). On 3.11 now: Windows (3.11.9), macOS (3.11.9) and
+    Steps 3 to 5 done 2026-12-24 (**asked by designer**: "try to
+    complete the PEP 8 migration"). Kept for now, **ruled by designer
+    2026-12-30**: the date module's constructors and the methods saved
+    templates name, and the own names in wx's style that share their
+    spelling with a library call
+    ([the status](PEP8_MIGRATION.md#status-2026-12-24)). The last four
+    of the code's own renamed the same day.
+27. ~~The bundled builds to Python 3.13~~: released in 2.0.3.1,
+    **asked by designer 2026-10-06** ("see if we can move to 3.13 for
+    most of them without breaking any support for systems that still
+    absolutely require 3.11"). On 3.11 then: Windows (3.11.9), macOS (3.11.9) and
     the AppImage (3.11.17), each with its own Python, and the CI's
     static checks; the Linux packages use their system's (Ubuntu
     22.04 3.10, Debian 12 3.11, Ubuntu 24.04 3.12, Debian 13 and the
@@ -471,7 +476,8 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
     installs setuptools only before Python 3.12 and the embedded
     Python hides pip's build environment; fixed in the workflow
     ([WINDOWS.md](WINDOWS.md#5-packages-built-from-source)).
-28. Release steps, last, **asked by designer 2026-10-06**: open the
+28. ~~Release steps, last~~: 2.0.3.1 is released, **asked by designer
+    2026-10-06**: open the
     pull request (its CI builds every package; the Windows and macOS
     builds on Python 3.13 are checked there only); the designer's
     desktop test of the release build (a local AppImage is built with
@@ -551,6 +557,12 @@ Open, in the order to take them (2026-10-06, **asked by designer**:
 
 ## Pre-existing Issues
 
+**Parked, ruled by designer 2026-12-30:** every entry here that is not
+crossed out ("if you are unsure about something, please close it or
+park it or postpone it. For now, we will just do things that we are
+sure there's no negative impact on the user base and on the code").
+One is taken up again on its own, analysed first.
+
 Found in the review of 2026-10-04 by reading the code (lines as of
 that day); none reproduced in the app yet. Each is reproduced on the
 branch and master before it is proposed
@@ -560,13 +572,14 @@ L.
 
 ### Security
 
-- P180. Dropping a Thunderbird IMAP mail sends the password
-  unprotected. Thunderbird hands over only the message's address in
-  most drags ([EMAIL_ATTACHMENTS.md](EMAIL_ATTACHMENTS.md#by-program-and-system)):
-  a local folder's carries the mail's offset in the profile's mbox,
-  read directly; an IMAP account's only server, folder and UID, so the
-  reader of 2007 (e75d97c6e) logs in to the server as the user.
-  Reachable again since P41 and P177.
+- P180. ~~Dropping a Thunderbird IMAP mail sends the password
+  unprotected~~: ended 2026-10-04. Thunderbird hands over only the
+  message's address in most drags
+  ([EMAIL_ATTACHMENTS.md](EMAIL_ATTACHMENTS.md#by-program-and-system)):
+  a local folder's carries the mail's offset in the profile's mbox, read
+  directly; an IMAP account's only server, folder and UID, so the reader
+  of 2007 (e75d97c6e) logs in to the server as the user. Reachable again
+  since P41 and P177.
   - `mailer/thunderbird.py:341`: only socketType 3 uses TLS; 1 and 2
     (STARTTLS) log in over plain `imaplib.IMAP4` (`:368-370`); nothing
     calls `starttls()`.
@@ -600,15 +613,13 @@ L.
   (`:541`). An attachment `\\attacker.example\s\a.pdf` sends the
   user's NetNTLMv2 hash when the task's editor opens. Fix (S): no file
   check for UNC or `//host` paths; show them as unknown.
-- P183. The AppImage loads libraries from the folder it starts in:
-  `LD_LIBRARY_PATH="...:$LD_LIBRARY_PATH"`
-  (`.github/workflows/build-appimage.yml:248`,
-  `scripts/build-appimage.sh:199`) ends in an empty entry when the
-  variable is unset, which glibc reads as the current folder; the local
-  script's `PYTHONPATH` the same (`:196`). A `libXss.so.1` (loaded by
-  `powermgt/idle.py:321`) downloaded to ~/Downloads runs when the
-  AppImage is started from there. Fix (S):
-  `${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}`.
+- P183. ~~The AppImage loads libraries from the folder it starts in:
+  `LD_LIBRARY_PATH="...:$LD_LIBRARY_PATH"` ends in an empty entry when
+  the variable is unset, which glibc reads as the current folder~~:
+  fixed 2026-12-30 with `${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}` in the
+  workflow and the local script, there for `PYTHONPATH` too
+  ([APPIMAGE.md](APPIMAGE.md#how-library-loading-works)). To check on
+  the next AppImage built.
 - P184. ~~Todo.txt auto import and export follow links~~: gone with
   Todo.txt, removed 2026-10-06 (To Do 29).
 - P185. The templates list is a pickle
@@ -620,31 +631,30 @@ L.
   [SECURITY.md](SECURITY.md) does not list it. Fix (S): JSON or text;
   an old pickle read by an Unpickler that allows only lists and
   strings.
-- P186. Help > Anonymize keeps mail senders: `tools/anonymize.py:39-62`
-  blanks subject, description, data and location, not `fromName`,
-  `fromAddress` and `sentDateTime` (written since 2.0.3.0,
-  `persistence/xml/writer.py:325-327`), and the menu suggests attaching
-  the result to a public issue. Fix (S): blank them.
+- P186. ~~Help > Anonymize keeps `fromName`, `fromAddress` and
+  `sentDateTime` of mail attachments (written since 2.0.3.0)~~: fixed
+  2026-12-30, X's for the two and no date.
 - P187. Backups and the data folder are readable by other users: the
-  data and backup folders are made 0777 less the umask
-  (`config/settings.py:32, 622, 658`; only the configuration folder is
-  0700, `:601`), backups 0644 (`persistence/autobackup.py:38-39, 201`),
-  and the save's temporary file 0666 less the umask until the task
-  file's mode is copied (`persistence/taskfile.py:177, 146`). A task
-  file kept at 0600 has readable copies where homes are open. Fix (S):
-  0700 folders, backups with the task file's mode, the temporary file
-  0600 first.
-- P188. Opening a task file moves and deletes every 1.x backup in its
-  folder: the pattern takes any `*.YYYYMMDD-HHMMSS.tsk.bak`, whatever
-  its prefix (`persistence/autobackup.py:182-206`), follows links and
-  removes the source. In a synced folder that deletes other files' and
-  other users' old backups; a FIFO of that name hangs the open. Fix
-  (S): remove the 1.x migration, or limit it to this file's own
-  backups, copied.
-- P189. Mail task: the subject goes into the `mailto:` link unquoted
-  (`mailer/__init__.py:188-192`; body, To and Cc are quoted only off
-  macOS, `:183-186`). "R&D review" arrives as "R";
-  "Budget&bcc=someone@example.org" adds a recipient. A
+  data and backup folders are made 0777 less the umask (`_xdg_dir()`
+  in `config/settings.py`, only the configuration folder with 0700;
+  `back_up()` and `move_old_backups()` in `persistence/autobackup.py`),
+  backups and `backups.xml` 0644, and the save's temporary file 0666
+  less the umask until the task file's mode is copied
+  (`SafeWriteFile`, `persistence/taskfile.py`). A task file kept at
+  0600 has readable copies where homes are open; Save As over such a
+  file and restoring a deleted one give 0644 too. Run 2026-12-30 with
+  umask 022. Fix (S): 0700 for the data folder (an existing one keeps
+  its mode, unless changed, which could cut off who shares it),
+  backups with the task file's mode, and a temporary file at 0600 only
+  where a file is replaced: a new one must keep the usual mode.
+- P188. ~~Opening a task file moves and deletes every 1.x backup in its
+  folder, other files' too~~: fixed 2026-12-30, its own only, never a
+  link, and none is overwritten
+  ([PERSISTENCE_XML.md](PERSISTENCE_XML.md#backups)).
+- P189. ~~Mail task: the subject goes into the `mailto:` link
+  unquoted~~: fixed 2026-10-05 (`mailer/__init__.py:188-192`; body, To
+  and Cc are quoted only off macOS, `:183-186`). "R&D review" arrives as
+  "R"; "Budget&bcc=someone@example.org" adds a recipient. A
   `[mailto:to=...]` or `[mailto:cc=...]` line in the description adds
   one by design (ee4dda7d4, 2014). Fixed 2026-10-05: To Do 18.
 - P190. CSV export writes cells as they are
@@ -659,29 +669,22 @@ L.
   (`build-windows.yml:78-81`). P86 has the old versions. Fix (S): pin
   by commit, check the downloads' checksums.
 - P192. Templates older than `tskversion` 32 evaluate their date
-  expressions (`persistence/xml/reader.py:118-182, 957-960`):
-  `"x"*8000000000` or deep nesting exhausts memory or raises
-  `RecursionError` at each menu build. No code runs. Fix (S): cap sizes
-  and catch the error, or drop the pre-32 form.
+  expressions (`safe_eval_date_expr()`, `persistence/xml/reader.py`).
+  ~~Deep nesting raises `RecursionError` at each menu build~~: caught
+  and logged since, that template left out and the others read
+  (`TemplateList._read_template()`; run 2026-12-30). Left:
+  `"x"*8000000000` takes 8 GB before it fails. No code runs. Fix (S):
+  cap sizes, or drop the pre-32 form.
 - P193. The iCalendar export does not escape TEXT values (RFC 5545,
-  `persistence/icalendar/ical.py`); a bare CR kept in a description
-  (`tools/text.py`) can add a property for readers that split lines on
-  CR. Fix (S).
-
-Checked and found safe (not to redo): task files are read with Expat,
-external entities and DTDs refused
-([PERSISTENCE_XML.md](PERSISTENCE_XML.md)); no `eval` or `exec`, only
-`ast.literal_eval` on tuples; dispatch as [SECURITY.md](SECURITY.md);
-the HTML export escapes every cell; `wx.html` runs no scripts, and
-description links match http(s) and www only; no listening network
-service; the version check uses verified HTTPS and reads its tag
-through `int()`; subprocesses take argument lists, never a shell;
-temporary files by `mkstemp` or `O_EXCL`; lock files refuse links; a
-swapped task file is caught before each save; passwords never reach
-the INI, the task file or the logs; dropped mail is parsed header by
-header; the bundled code parses no outside data; no dependency has a
-known flaw in the way it is used; the Windows installer quotes the
-`.tsk` association.
+  `persistence/icalendar/ical.py`). Run 2026-12-30, read back with
+  libical: a description's line breaks are lost, as `fold()` takes each
+  for a folded line; commas, semicolons and backslashes are written
+  raw, so one category with a comma reads as two; long lines are folded
+  by characters, not octets (209 octets for Chinese text). A bare CR
+  kept in a description (`tools/text.py`) can add a property for
+  readers that split lines on CR. Fix (S): one function that escapes
+  the summary, description and categories, and folding by octets; the
+  tests expect the lost line break.
 
 ### Data Safety
 
@@ -704,13 +707,13 @@ known flaw in the way it is used; the Windows installer quotes the
   rules and the checks: [SESSION_END.md](SESSION_END.md); asking
   through the portal on GNOME and KDE is left for later there.
 - P197. Every save, autosave included, writes a full bz2 backup on the
-  UI thread, in place, not through a temporary file
-  (`persistence/autobackup.py:37-43, 208-220, 272-279`); pruning
+  UI thread (`persistence/autobackup.py`); ~~in place, not through a
+  temporary file~~ (whole or not at all since: `back_up()`); pruning
   removes at most 3 per save. With the backup review of P94
   ([PERSISTENCE_XML.md](PERSISTENCE_XML.md#backups)).
-- P198. A failing `taskfile.aboutToSave` is swallowed without a log
-  (`persistence/taskfile.py:556-558`). Low risk: the Publisher logs
-  each observer's failure. S.
+- P198. ~~A failing `taskfile.aboutToSave` is swallowed without a
+  log~~: closed 2026-12-30, the Publisher logs each observer's failure
+  before it returns (`patterns/observer.py`, `notify_observers()`).
 
 ### Core Bugs Reported on GitHub
 
@@ -824,8 +827,9 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   through (its ancestors, its descendants, a task waiting for it);
   not checkable in the editor, drops and moves refused, older files
   corrected on load with a message as for duplicate IDs. Size M.
-- P205. #169: copied tasks' dependencies point to the originals (To Do
-  30 of the scheduler refactor handled cut and paste only). Analysed
+- P205. ~~#169: copied tasks' dependencies point to the originals~~
+  (To Do 30 of the scheduler refactor handled cut and paste only).
+  Analysed
   2026-10-05. Done 2026-10-05, **ruled by designer** ("proceed with
   your point one, which is P205, as you suggested";
   [PERSISTENCE_XML.md](PERSISTENCE_XML.md#ids)). Was: a copy has no
@@ -868,22 +872,20 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
 
 - P207. Each row scans the whole list: the effort view's period cells
   call `presentation().index(effort)`
-  (`gui/viewer/effort.py:769-778`); a selection-only export asks
-  `isselected()` per item (`gui/viewer/base.py:528-532`;
-  `persistence/csv/generator.py:148`,
-  `persistence/html/generator.py:221`), each rebuilding
-  `curselection()` over the whole tree (`widgets/treectrl.py:477-489`);
-  `listctrl.select()` (`widgets/listctrl.py:329-332`); `on_new_item`'s
-  `item in self.presentation()` (`gui/viewer/base.py:395-400`); the
-  Timeline and Square map (`gui/viewer/task.py:553-559, 742-753`). Fix
-  (M): direct lookups.
+  (`EffortViewer.__has_repeated_period()`); a selection-only export
+  asks `isselected()` per item (`persistence/csv/generator.py`,
+  `persistence/html/generator.py`), each rebuilding `curselection()`
+  over the whole tree; `on_new_item()`'s `item in self.presentation()`
+  (`gui/viewer/base.py`). ~~`listctrl.select()`~~ looks rows up
+  directly now. The Timeline and Square map do it too, not worked on
+  (P227). Fix (M): direct lookups.
 - P208. Undo snapshots every item before and after each action
   (`patterns/snapshot.py:92-110`; 27 ms for 2,000 tasks,
   [UNDO_REDO.md](UNDO_REDO.md)), efforts included; not measured with
   many efforts.
 - P209. The scale files hold no efforts:
   `tools/generate_task_file.py` and
-  `tests/integrationtests/PerformanceTest.py:42` (100 tasks), while
+  `tests/integrationtests/test_performance.py:42` (100 tasks), while
   long-used files are mostly efforts. Fix (S): add efforts (20,000),
   then measure P207 and P208.
 
@@ -897,30 +899,31 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   `prerelease: contains(ref, 'beta')` is never true (numeric tags
   only). Fix (S/M): a draft, published by a last job once all pass.
 - P211. No checksums (`SHA256SUMS`) are published. S.
-- P212. RPM: the spec uses `%py3_build` and `%py3_install`
-  (`build.in/fedora/taskcoach.spec:81, 84`), deprecated in Fedora 43
-  and expected to stop working in 45; only Fedora 43 is built (end of
-  life 2026-12-09, `build-rpm.yml:40-44`), not 44; the spec's
-  `%changelog` still says pyparsing is bundled (`:135, 152`). The deb
-  build has no `pybuild-plugin-pyproject` and takes the `setup.py`
-  path. Fix (S): `%pyproject_*` macros, Fedora 44.
+- P212. RPM: ~~only Fedora 43 is built, which left support on
+  2026-12-02~~: 44 and 45 since 2026-12-30
+  ([PACKAGING.md](PACKAGING.md#fedora-packaging)). The spec uses `%py3_build` and `%py3_install`
+  (`build.in/fedora/taskcoach.spec`), deprecated in Fedora 43; its
+  `%changelog` still says pyparsing is bundled. The deb build has no
+  `pybuild-plugin-pyproject` and takes the `setup.py` path. Fix (S):
+  `%pyproject_*` macros; the old ones still build on 45.
 - P213. ~~README lists packages that are not built~~: done
   2026-10-06 with To Do 31: no Debian Sid (off in `build-deb.yml`),
   Fedora 43 only (42 ended 2026-05-27), the "installaion" heading
   gone with the section.
-- P214. `debian/patches/series:5` points to
-  `docs/CRITICAL_WXPYTHON_PATCH.md`, which does not exist. S (with
-  P84).
+- P214. ~~`debian/patches/series:5` points to
+  `docs/CRITICAL_WXPYTHON_PATCH.md`, which does not exist~~: done
+  2026-12-30, it points to
+  [BUNDLED_TREE_WIDGET.md](BUNDLED_TREE_WIDGET.md).
 - P215. The macOS Intel build's runner, `macos-15-intel`
   (`build-macos.yml:38`), is GitHub's last x86_64 image, retired in
   August 2027: drop Intel or build a universal app. S.
-- P216. The `.desktop` file's `Keywords` lacks its closing `;` (#172):
+- P216. ~~The `.desktop` file's `Keywords` lacks its closing `;`~~:
+  added 2026-12-30 (#172):
   `build.in/linux_common/taskcoach.desktop:10`; the Flatpak copy is
   right. S.
-- P217. `setup.py`'s `install_requires` leaves out wxPython,
-  PyGObject, dbus-python and pywayland (`:74-80`), against its own
-  comment (`:69`); `author_email` is a URL (`meta/data.py:95`). Low
-  value: nobody installs from pip. S.
+- P217. `setup.py`'s `install_requires` leaves out wxPython, PyGObject
+  and pywayland, against its own comment above it; `author_email` is a
+  URL (`meta/data.py:95`). Low value: nobody installs from pip. S.
 - P218. Nothing proposes updates of the workflow actions (Dependabot).
   S.
 
@@ -930,18 +933,22 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   exact Python, wxPython, wxWidgets and GTK versions with no override,
   so the job would stop after a Debian point update; `debian/rules`
   overrides `dh_auto_test` with nothing.
-- P220. Thin tests in core: the effort editor 5 (the task editor 45;
-  #476 was an effort editor crash), reminders 13 (controller 7, dialog
-  6), the category viewer 7, integration 10, the backup manager dialog
-  none; one test commented out (`TaskViewerTest.py:213`); no coverage
-  measured. M.
+- P220. Thin tests in core, counted 2026-12-30: the effort editor 14
+  (the task editor 55; #476 was an effort editor crash), reminders 14
+  (controller 7, dialog 7), the category viewer 7, integration 10, the
+  backup manager dialog 2; no coverage measured. M.
 - P221. No black or wider flake8 in CI (`.github/workflows/checks.yml:33-39`),
   and black is not pinned (`pyproject.toml` has no
-  `required-version`). S.
+  `required-version`). S. pep8-naming runs there since 2026-12-24
+  ([PEP8_MIGRATION.md](PEP8_MIGRATION.md#the-keep-list)); black and
+  the other codes do not.
 
 ### Code Health
 
-- P222. black: 7 files drifted: `sounds/generate_sounds.py` (137
+- P222. ~~black: 7 files drifted~~: done 2026-12-24, black 26.3.1
+  leaves every own file unchanged (the sounds' table under
+  `# fmt: off`; `tools/icon_theme_processor.py`, an unmodified copy,
+  is left as it came): `sounds/generate_sounds.py` (137
   lines), `sounds/__init__.py` (66; a hand-aligned table, for
   `# fmt: off`), `gui/toplevelcontroller.py` (28),
   `AmountEntryTest.py` (20), `persistence/xml/templates.py` (18),
@@ -949,10 +956,12 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   `gui/uicommand/mixin_uicommand.py` (6), `widgets/dirchooser.py` (3);
   6 more differ only by black's version-dependent blank lines; 5 are
   the generated icon tables. S.
-- P223. Lint in own code: loop variables shadow the `effort` and
+- P223. ~~Lint in own code~~: fixed 2026-12-24, but the two
+  `import squaremap` of `gui/viewer/factory.py`, which only test that
+  the library is there: loop variables shadow the `effort` and
   `task` modules (F402, 16: `domain/effort/effortlist.py`,
-  `reducer.py`, `command/effortCommands.py:39`,
-  `command/noteCommands.py:116`, `domain/task/tasklist.py:53`,
+  `reducer.py`, `command/effort_commands.py:39`,
+  `command/note_commands.py:116`, `domain/task/tasklist.py:53`,
   `gui/menu.py:877`); `== True` and `== None` on a three-state value
   (`domain/task/task.py:528-530`); a type compared with `==`
   (`widgets/treectrl.py:190`); F811 (3), F841 (`i18n/__init__.py:105`),
@@ -965,8 +974,8 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   `_createColumns` (`gui/viewer/task.py:1253`, 415), and the editor's
   (`gui/dialog/editor.py:3837, 1484, 4152`; 254, 219, 205): the
   hardest places to change safely. L to split.
-- P225. 114 broad `except Exception`, 36 silent; the core ones are
-  P196 and P198.
+- P225. 97 broad `except Exception`, 22 silent (2026-12-30; 114 and
+  36 before). The core one left, P198's, hides nothing.
 - P226. `sounds/generate_sounds.py` (429 lines), a developer tool,
   ships in the package; the icon generators are in `tools/`. S.
 
@@ -976,17 +985,22 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   calendar, Calendar and Task statistics, about 6,600 lines (viewers
   781, widgets 1,485, the bundled wxScheduler 3,893 and timeline 434),
   with squaremap (last release 2019-12-06, D13) and piectrl; 0 to 2
-  tests each. Keep and test, or retire (as P82, the Dependency Graph).
+  tests each. **Ruled by designer 2026-12-30**: not worked on, but for
+  purely technical fixes, as "very few people use them"
+  ([TODO.md](TODO.md#what-is-open)).
 - P228. Help > FAQ opens the old project's Launchpad FAQ
   (`meta/data.py:101`, `gui/uicommand/uicommand.py:3306-3308`). S.
 - P229. The old `[syncml]` and `[iphone]` sections are kept and written
-  back ([SETTINGS.md](SETTINGS.md)), though
-  `_remove_obsolete_settings()` exists
-  (`config/settings.py:329-363`). S.
+  back, with `feature.syncml` and `feature.iphone`, for an older
+  release to read ([SETTINGS.md](SETTINGS.md#the-store)); a test pins
+  it. No release since 2.0.0.98 reads them, and `[iphone] password` is
+  kept as plain text. For a ruling: add them to the obsolete settings
+  (`_remove_obsolete_settings()`, `config/settings.py`). S.
 
 ### Docs
 
-- P230. Code names in docs spelled as before their renames (the two
+- P230. ~~Code names in docs spelled as before their renames~~:
+  corrected 2026-12-24, with P112; the proposed rule is open. (The two
   from this refactor's branch fixed 2026-10-04): ICON_DISPLAY
   (`viewerIconIds`, `isSequentialNode`, `_clockRunning`, `iconName`,
   `_refreshImage`, `iconWidth`), FLATPAK (`exportAsHTML`,
@@ -1000,8 +1014,9 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   `application/application.py:483-485`, and `NeedsSelectionMixin`,
   gone. A rule in `tools/check_renames.py` (a name in a doc whose
   snake_case twin is defined) keeps them right. With P112. S.
-- P231. SYSTEM_TRAY.md, "Why No Left-Click/Right-Click
-  Differentiation?", says SNI cannot tell the clicks apart; the SNI
+- P231. ~~SYSTEM_TRAY.md, "Why No Left-Click/Right-Click
+  Differentiation?", says SNI cannot tell the clicks apart~~:
+  corrected 2026-12-30; the SNI
   specification has `Activate`, `SecondaryActivate` and `ContextMenu`,
   so the limit is AppIndicator's (#442 shows direct SNI working). S.
 
@@ -1237,10 +1252,10 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   are unreachable: only the editor's toolbar has the buttons. Found
   2026-10-05 with P201
   ([CATEGORIES.md](CATEGORIES.md#exclusive-subcategories)).
-- P237. The Spanish, Portuguese and Brazilian Portuguese catalogs repeat
-  messages (`msgfmt --check`: 1, 5 and 7 duplicate definitions, such
-  as `es.po:7946` and `:4362`); the loader keeps one of each, which
-  one not checked. Found 2026-10-05 while adding To Do 22's messages.
+- P237. ~~The Spanish, Portuguese and Brazilian Portuguese catalogs
+  repeat messages~~ (`msgfmt --check`: 1, 5 and 7 duplicate
+  definitions, such as `es.po:7946` and `:4362`): the empty copies
+  removed 2026-12-30, what the app reads unchanged. Found 2026-10-05 while adding To Do 22's messages.
 - P236. The categories pane can stay blank after start-up, its toolbar
   and rows unpainted until something redraws them: 7 of about 80
   starts on the virtual display on 2026-10-05 (2,000 tasks and the
@@ -1249,6 +1264,7 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   list's paint handler ran with its rows; the screen stayed blank.
   Not seen in the last 10 starts, nor under a trace (the geometry
   trace, an event filter): timing; not traced.
+  Not seen in 8 first starts with 2,000 tasks, 2026-12-30.
 - P235. ~~The Linux tray menu (AppIndicator) is rebuilt whole after each
   task added, removed, renamed or completed and each tracking start
   or stop~~: fixed 2026-10-05 (To Do 23): its "Start tracking" submenu lists every task, and the
@@ -1345,15 +1361,16 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
 - P253. The custom icons' generated catalog is out of step with its
   source, since #386: `taskcoach/icons_parsed.py` (what the app shows)
   differs from `taskcoach/icons.json` (the same as icon-distillery's)
-  in the label or hints of five icons: `checkmark_green_icon_multiple`,
-  `fileopen_red`, `magnifier_glass_dropdown_icon`, `paste_subitem`,
-  `sort`. Steps: run `python tools/generate_icons_parsed_py.py
-  taskcoach`; `git diff` shows those five entries change (the picker's
+  in the label or hints of six icons (2026-12-30):
+  `checkmark_green_icon_multiple`, `fileopen_red`,
+  `magnifier_glass_dropdown_icon`, `paste_subitem`, `sort`,
+  `squaremapviewer`. Steps: run `python tools/generate_icons_parsed_py.py
+  taskcoach`; `git diff` shows those entries change (the picker's
   "Paste As Subitem" becomes "Paste Subitem", "Check Marks Multiple"
   becomes "Checkmark Green Icon Multiple"). The Markdown icon's entry
   was therefore added to `icons_parsed.py` by hand
   ([ICON_LIBRARY.md](ICON_LIBRARY.md#taskcoach-custom-icons)).
-  Recommended: regenerate, the json being the documented source; five
+  Recommended: regenerate, the json being the documented source; six
   icons' translatable strings change.
 - P254. ~~With a hierarchical calendar view, a focus change logs an
   error~~: fixed 2026-10-10. Steps: View > New viewer > Hierarchical
@@ -1500,15 +1517,14 @@ Both:
 
 Both on master (2.0.3.8), in Effort per day, week and month:
 
-- P272. Deleting a subtask removes its parent's row for the period
-  when both have effort in it: the parent's effort stays, and the row
-  returns when the view is rebuilt (`__composites_to_remove()` also
-  takes the ancestors' rows). Steps: a parent and its subtask with
-  effort the same day; Effort per day; delete the subtask. Size S.
-- P273. The status bar's "visible" time counts everything twice: it
-  adds the period's Total rows to the task rows
-  (`EffortViewer.statusMessages()`). The Welcome file, Effort per day:
-  18:10:26 visible, 9:05:13 total. Size S.
+- P272. ~~Deleting a subtask removes its parent's row for the period
+  when both have effort in it~~: fixed 2026-12-30, an ancestor's row
+  stays while another task's effort is in it
+  (`EffortAggregator.__composites_to_remove()`).
+- P273. ~~The status bar's "visible" time counts everything twice: it
+  adds the period's Total rows to the task rows~~: fixed 2026-12-30,
+  the "selected" time and number with it
+  (`EffortViewer.status_messages()`).
 
 ### Found 2026-11-10
 
@@ -1527,15 +1543,11 @@ On master (2.0.3.9), on GTK:
 
 On master (2.0.3.11):
 
-- P275. A task view's Mark task active, inactive and completed
-  buttons take their state from the selection only (`_SelectionSync`),
-  so a change of the selected task's status leaves them as they were
-  until another row is selected. Steps: select an inactive task;
-  Start tracking makes it active, and Mark task active stays lit;
-  select another row and back: it greys. The menus and shortcuts ask
-  each time, so are right. Start tracking's button had the same, fixed
-  with tracking several tasks ([MENUS.md](MENUS.md#migrated-commands)).
-  Size S.
+- P275. ~~A task view's Mark task active, inactive and completed
+  buttons take their state from the selection only, so a change of the
+  selected task's status leaves them as they were until another row is
+  selected~~: fixed 2026-12-30, they follow the status too
+  (`_StatusSync`, [MENUS.md](MENUS.md#migrated-commands)).
 
 ### Found 2026-12-19
 
@@ -1554,7 +1566,46 @@ On master (2.0.3.12):
   to 900x500 (`[GEOMETRY]`: EVT_SHOW at (6, 28), then EVT_MOVE to
   (597, 361) or (797, 486) on a 1600x1000 display). Timing: 3 of 6
   first starts on a loaded machine, master and branch alike; the
-  others got (900, 500) first and were centred. Size M.
+  others got (900, 500) first and were centred. 3 of 8 again
+  2026-12-30, at (801, 536). Size M.
+
+### Found 2026-12-30
+
+A note of the original code that is still open, read in the code
+([TODO.md](TODO.md#2-dead-and-stale-code)), the same on master:
+
+- P279. `TreeSorter.remove_items_from_self()` adds the children of
+  the items removed, since 2010. A collection already removes an
+  item with its children (`CompositeCollection.remove_items()`);
+  whether a filter can remove a parent alone is not known. A test
+  first. Size S.
+- P280. The Debian, Fedora and Arch packages' AppStream file
+  (`build.in/debian/taskcoach.appdata.xml`) is in the format before
+  0.6: `appstreamcli validate` 1.0.5 rejects it (`metainfo-ancient`),
+  though its catalogue still reads it. Today's format, the ID kept,
+  was tried and reverted on 2026-01-06. To check in a software centre;
+  a packaging branch. Size S.
+- P281. Escape with a date's calendar open closes the whole editor, not
+  the calendar. Steps: a task's editor, Dates, the planned start's
+  drop-down button, Escape. The same on 2.0.3.13, run side by side
+  with keys sent by `xdotool` on a virtual display with openbox; not
+  tried on a real desktop. DATETIME_CONTROLS.md says Escape closes the
+  drop-down. Size S.
+- P282. Duration presets set in a release before 2.0.1.46 are lost when
+  a newer one first reads the settings: the old names `sdtcspans` and
+  `sdtcspans_effort` are taken over only where the new one has no
+  value (`setdefault()` in `_migrate_old_setting_names()`,
+  `config/settings.py`), and the defaults are loaded before. Run
+  2026-12-30, the same on 2.0.3.13. Taking them over as they are would
+  be wrong: 1.x wrote its defaults into the file too, and the effort
+  presets in minutes (`60,120,180,240`), where today's are in seconds
+  and 2.0.1.38 to 2.0.1.45 wrote seconds under the old name. For a
+  ruling: tell the forms apart, or drop the old names. Size S.
+- P283. At some starts wxWidgets logs `"nNew != dynamicEvents.size()"
+  failed` with a `ChildFocusEvent`, as the main window opens; the app
+  goes on. Seen on Fedora 43 and 44 (wxPython 4.2.4), 2 of 11 starts
+  on Fedora 43 to 45. The assertion is about a handler removed while
+  its event is being handled; which one is not found. Size S.
 
 ---
 
@@ -1622,7 +1673,8 @@ The Deferred and Will Not Do items of the master scheduler refactor,
 here at low priority. Details under their numbers in
 [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#deferred-and-will-not-do).
 
-- D1. The renames too wide for that refactor: domain and viewer
+- D1. ~~The renames too wide for that refactor~~: done 2026-12-24
+  ([PEP8_MIGRATION.md](PEP8_MIGRATION.md)). Domain and viewer
   methods (`addChild`, `removeChild`, `computedStatus`,
   `processReminder`, `onSelect`, `_createColumns`,
   `subjectImageIndices`, `registerObserver`, `removeObserver`) and

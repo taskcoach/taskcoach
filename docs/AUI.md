@@ -95,7 +95,7 @@ another leaves the default layout, and the log says so.
 
 ### Pane Names Carry Instance Numbers
 
-A pane's name is `viewer.settingsSection()`, which appends the viewer's
+A pane's name is `viewer.settings_section()`, which appends the viewer's
 instance number for every instance after the first: `taskviewer`,
 `taskviewer1`, `taskviewer2`. `NumberedInstances` (in
 `patterns/metaclass.py`) hands out the lowest number not held by a
@@ -120,10 +120,10 @@ Part of the layout silently fails to restore.
 
 **Therefore: the perspective is the source of truth for which instance
 numbers to recreate**, not the count.
-`addViewers._instance_numbers_to_add()` reads the numbers back out of
+`AddViewers._instance_numbers_to_add()` reads the numbers back out of
 the perspective and passes each one explicitly to the viewer
 constructor; `NumberedInstances` honours an explicitly supplied
-`instanceNumber` instead of assigning the lowest unused one. The count
+`instance_number` instead of assigning the lowest unused one. The count
 remains only as a fallback for viewer types the perspective has no panes
 for, such as on a first run.
 
@@ -182,7 +182,7 @@ Task Coach viewer names follow this pattern:
 | Note Viewer | `noteviewer` | `noteviewer1`, `noteviewer2`, ... |
 | Calendar Viewer | `calendarviewer` | `calendarviewer1`, `calendarviewer2`, ... |
 
-The name is determined by `viewer.settingsSection()` in `taskcoachlib/gui/viewer/base.py`.
+The name is determined by `viewer.settings_section()` in `taskcoachlib/gui/viewer/base.py`.
 
 ### Floating Panes on the Main Window's Monitor
 
@@ -234,7 +234,7 @@ that took the keys from a clicked floating view.
 | File | Purpose |
 |------|---------|
 | `taskcoachlib/gui/mainwindow.py` | `__restore_perspective()`, `__save_perspective()`, `__save_viewer_counts()` |
-| `taskcoachlib/gui/viewer/base.py` | `settingsSection()` - generates unique pane names |
+| `taskcoachlib/gui/viewer/base.py` | `settings_section()` - generates unique pane names |
 | `taskcoachlib/gui/viewer/factory.py` | `_instance_numbers_to_add()` - reads instance numbers back from the perspective |
 | `taskcoachlib/patterns/metaclass.py` | `NumberedInstances` - assigns instance numbers, honours an explicit one |
 | `taskcoachlib/gui/viewer/container.py` | `add_viewer()` - adds panes to AUI manager |

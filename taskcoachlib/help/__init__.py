@@ -23,8 +23,6 @@ from taskcoachlib.i18n import _
 from .tips import show_tips
 from .uicommand import *
 
-_MSURL = "https://www.microsoft.com/en-us/download/details.aspx?id=5638"
-
 
 def sequence(*text):
     return "".join(text)
@@ -58,7 +56,7 @@ def p(*text):
     return "<p>%s</p>" % "\n".join(text)
 
 
-def ul(*li):  # pylint: disable=W0621
+def ul(*li):
     return "<ul>%s</ul>" % "\n".join(li)
 
 
@@ -66,7 +64,7 @@ def li(*text):
     return "<li>%s</li>" % "\n".join(text)
 
 
-def table(*tr):  # pylint: disable=W0621
+def table(*tr):
     return "<table border=1>%s</table>" % "\n".join(tr)
 
 
@@ -156,7 +154,7 @@ _TOC = sequence(
 )
 
 
-_taskSection = sequence(
+_task_section = sequence(
     h3(a_name(_("Tasks"), "tasks")),
     h4(a_name(_("About tasks"), "abouttasks")),
     p(_("""Tasks are the basic objects that you manipulate. Tasks can
@@ -197,7 +195,8 @@ completed before the task becomes late.""")),
             li(_("Budget: amount of hours available for the task.")),
             li(
                 _(
-                    "Hourly fee: the amount of money earned with the task per hour."
+                    "Hourly fee: the amount of money earned with the task per "
+                    "hour."
                 )
             ),
             li(_("""Fixed fee: the amount of money earned with the task 
@@ -206,7 +205,8 @@ regardless of the time spent.""")),
     ),
     p(
         _(
-            "The following properties are calculated from the properties above:"
+            "The following properties are calculated from the properties "
+            "above:"
         ),
         ul(
             li(_("Days left: the number of days left until the due date.")),
@@ -261,10 +261,10 @@ task belongs to. See the section about
     p(_("""You can set a reminder for a specific date and time. %(name)s will
 show a reminder message at that date and time. From the reminder dialog
 you can open the task, start tracking effort for the task, or mark the task
-completed. It is also possible to snooze the reminder.""") % meta.metaDict),
+completed. It is also possible to snooze the reminder.""") % meta.meta_dict),
 )
 
-_effortSection = sequence(
+_effort_section = sequence(
     h3(a_name(_("Effort"), "effort")),
     h4(a_name(_("About effort"), "abouteffort")),
     p(_("""Whenever you spent time on tasks, you can record the amount of time
@@ -288,12 +288,14 @@ button.""")),
     ),
     p(
         _(
-            "The following properties are calculated from the properties above:"
+            "The following properties are calculated from the properties "
+            "above:"
         ),
         ul(
             li(
                 _(
-                    "Time spent: how much time you have spent working on the task."
+                    "Time spent: how much time you have spent working on the "
+                    "task."
                 )
             ),
             li(_("Revenue: money earned with the time spent.")),
@@ -301,7 +303,7 @@ button.""")),
     ),
 )
 
-_categorySection = sequence(
+_category_section = sequence(
     h3(a_name(_("Categories"), "categories")),
     h4(a_name(_("About categories"), "aboutcategories")),
     p(
@@ -336,7 +338,7 @@ item.""")),
     ),
 )
 
-_noteSection = sequence(
+_note_section = sequence(
     h3(a_name(_("Notes"), "notes")),
     h4(a_name(_("About notes"), "aboutnotes")),
     p(_("""Notes can be used to capture random information that you want
@@ -356,7 +358,7 @@ viewer.""")),
 )
 
 
-_printingAndExportingSection = sequence(
+_printing_and_exporting_section = sequence(
     h3(a_name(_("Printing and exporting"), "printingandexporting")),
     h4(a_name(_("About printing and exporting"), "aboutprintingandexporting")),
     p(_("""Both printing and exporting work in the same way: when you print
@@ -386,7 +388,7 @@ you export to HTML, a CSS file is created that you can edit to change
 the appearance of the HTML.""")),
 )
 
-_emailTasksSection = sequence(
+_email_tasks_section = sequence(
     h3(a_name(_("E-mailing tasks"), "emailtasks")),
     h4(a_name(_("Custom attributes for e-mailing tasks"), "emailcustom")),
     p(
@@ -395,13 +397,13 @@ _emailTasksSection = sequence(
 in a task description. Those attributes must be on a line by themselves. Supported
 attributes are 'cc' and 'to'. Examples:"""
         )
-        % meta.metaDict
+        % meta.meta_dict
     ),
     p(_("[email:to=foo@spam.com]")),
     p(_("[email:cc=bar@spam.com]")),
 )
 
-_multiuserSection = sequence(
+_multiuser_section = sequence(
     h3(a_name(_("Multi-user usage"), "multiuser")),
     h4(a_name(_("About multi-user"), "aboutmultiuser")),
     p(
@@ -410,7 +412,7 @@ running on the same computer or on different ones, on a network share for
 instance. When you save, %(name)s will actually merge your work with whatever
 has been saved on disk since the last time you did. Conflicts are automatically
 resolved, usually by you winning the conflict. This serves two use cases:""")
-        % meta.metaDict
+        % meta.meta_dict
     ),
     ul(
         li(
@@ -449,12 +451,12 @@ be able to detect automatically when the file has been modified by someone else.
 for a more secure alternative). Changes to the task file are correctly detected by %(name)s
 when it's updated."""
         )
-        % meta.metaDict
+        % meta.meta_dict
     ),
 )
 
 
-_emailSection = sequence(
+_email_section = sequence(
     h3(a_name(_("E-mail integration"), "email")),
     h4(a_name(_("About e-mail integration"), "aboutemail")),
     p(_("""%(name)s integrates with several mail user
@@ -463,7 +465,7 @@ attachment that holds its subject, sender and sent date, and a link to
 it by its Message-ID; the e-mail itself stays in your mail program.
 Opening the attachment opens the link with the mail program your
 system uses for mid: links, if any. From Apple Mail, a dropped e-mail
-becomes a link that Apple Mail opens.""") % meta.metaDict),
+becomes a link that Apple Mail opens.""") % meta.meta_dict),
     p(
         _("""Mail user agents supported include:"""),
         ul(
@@ -482,7 +484,8 @@ e-mails from Thunderbird. This does not apply to Outlook.""")),
         ul(
             li(
                 _(
-                    "Drop it on a task either in the task tree or the task list."
+                    "Drop it on a task either in the task tree or the task "
+                    "list."
                 )
             ),
             li(_("Drop it in the attachment pane in the task editor.")),
@@ -495,7 +498,7 @@ mail is attached to it.""")),
 )
 
 
-_templatesSection = sequence(
+_templates_section = sequence(
     h3(a_name(_("Task templates"), "templates")),
     h4(a_name(_("About templates"), "abouttemplates")),
     p(_("""Templates are blueprints for new tasks. Right now, the only task 
@@ -521,13 +524,13 @@ due date by the current date plus one day.""")),
 templates), as well as edit the template's basic properties (dates and
 subject). Dates are provided in a human-readable format; the date editor
 will become red if %(name)s cannot figure out what it means. Example
-dates:""") % meta.metaDict),
+dates:""") % meta.meta_dict),
     ul(li("3 pm tomorrow"), li("next saturday"), li("noon")),
     p(_("""Please note that this system is not localized; you must enter
 the dates in english.""")),
 )
 
-_guiSection = sequence(
+_gui_section = sequence(
     h3(a_name(_("Graphical user interface"), "gui")),
     p(_("""You can drag and drop viewers to create almost any user interface 
 layout you want. When you start dragging a viewer, drop hints will appear to
@@ -545,59 +548,60 @@ escape to cancel your changes. F2 is a keyboard shortcut for editing the
 subject.""")),
 )
 
-_shortcutSection = sequence(
+_shortcut_section = sequence(
     h3(a_name(_("Keyboard shortcuts"), "shortcuts")),
     p(_("""%(name)s has several keyboard shortcuts, listed below. Keyboard 
-shortcuts are not configurable at the moment.""") % meta.metaDict),
+shortcuts are not configurable at the moment.""") % meta.meta_dict),
     p(
         table(
-            tr(_("Ctrl-A"), editSelectAll),
+            tr(_("Ctrl-A"), edit_select_all),
             tr(_("Shift-Ctrl-A"), edit_deselect_all),
-            tr(_("Ctrl-B"), addNote),
-            tr(_("Shift-Ctrl-B"), openAllNotes),
-            tr(_("Ctrl-C"), editCopy),
-            tr(_("Shift-Ctrl-C"), viewCollapseAll),
-            tr(_("Ctrl-D"), taskDecreasePriority),
-            tr(_("Shift-Ctrl-D"), taskMinPriority),
-            tr(_("Ctrl-E"), effortNew),
-            tr(_("Shift-Ctrl-E"), viewExpandAll),
+            tr(_("Ctrl-B"), add_note),
+            tr(_("Shift-Ctrl-B"), open_all_notes),
+            tr(_("Ctrl-C"), edit_copy),
+            tr(_("Shift-Ctrl-C"), view_collapse_all),
+            tr(_("Ctrl-D"), task_decrease_priority),
+            tr(_("Shift-Ctrl-D"), task_min_priority),
+            tr(_("Ctrl-E"), effort_new),
+            tr(_("Shift-Ctrl-E"), view_expand_all),
             tr(_("Ctrl-F"), search),
-            tr(_("Ctrl-G"), categoryNew),
+            tr(_("Ctrl-G"), category_new),
             tr(_("Ctrl-H"), help),
-            tr(_("Ctrl-I"), taskIncreasePriority),
-            tr(_("Shift-Ctrl-I"), taskMaxPriority),
-            tr(_("Ctrl-J"), noteNew),
-            tr(_("Ctrl-M (Linux and Windows)"), mailItem),
-            tr(_("Shift-Ctrl-M (Mac OS X)"), mailItem),
-            tr(_("Ctrl-N (Linux and Mac OS X)"), taskNew),
+            tr(_("Ctrl-I"), task_increase_priority),
+            tr(_("Shift-Ctrl-I"), task_max_priority),
+            tr(_("Ctrl-J"), note_new),
+            tr(_("Ctrl-M (Linux and Windows)"), mail_item),
+            tr(_("Shift-Ctrl-M (Mac OS X)"), mail_item),
+            tr(_("Ctrl-N (Linux and Mac OS X)"), task_new),
             tr(
                 _("Shift-Ctrl-N (Linux and Mac OS X)"),
                 _("Insert a new subitem"),
             ),
-            tr(_("Ctrl-O"), fileOpen),
-            tr(_("Shift-Ctrl-O"), openAllAttachments),
-            tr(_("Alt-P"), editPreferences),
+            tr(_("Ctrl-O"), file_open),
+            tr(_("Shift-Ctrl-O"), open_all_attachments),
+            tr(_("Alt-P"), edit_preferences),
             tr(_("Ctrl-P"), print_),
-            tr(_("Shift-Ctrl-P"), printPageSetup),
-            tr(_("Ctrl-Q"), fileQuit),
-            tr(_("Ctrl-R"), resetCategoryFilter),
+            tr(_("Shift-Ctrl-P"), print_page_setup),
+            tr(_("Ctrl-Q"), file_quit),
+            tr(_("Ctrl-R"), reset_category_filter),
             tr(_("Shift-Ctrl-R"), reset_filter),
-            tr(_("Ctrl-S"), fileSave),
-            tr(_("Shift-Ctrl-S"), fileSaveAs),
-            tr(_("Ctrl-T"), effortStart),
-            tr(_("Shift-Ctrl-T"), effortStopOrResume),
-            tr(_("Ctrl-V"), editPaste),
-            tr(_("Shift-Ctrl-V"), editPasteAsSubitem),
-            tr(_("Ctrl-W"), fileClose),
-            tr(_("Ctrl-X"), editCut),
-            tr(_("Ctrl-Y"), editRedo),
-            tr(_("Ctrl-Z"), editUndo),
+            tr(_("Ctrl-S"), file_save),
+            tr(_("Shift-Ctrl-S"), file_save_as),
+            tr(_("Ctrl-T"), effort_start),
+            tr(_("Shift-Ctrl-T"), effort_stop_or_resume),
+            tr(_("Ctrl-V"), edit_paste),
+            tr(_("Shift-Ctrl-V"), edit_paste_as_subitem),
+            tr(_("Ctrl-W"), file_close),
+            tr(_("Ctrl-X"), edit_cut),
+            tr(_("Ctrl-Y"), edit_redo),
+            tr(_("Ctrl-Z"), edit_undo),
             tr(_("Enter"), _("Edit the selected item(s) or close a dialog")),
             tr(_("Ctrl-Enter"), _("Mark the selected task(s) (un)completed")),
             tr(
                 _("Escape"),
                 _(
-                    "Cancel a dialog or move keyboard focus from search control back to viewer"
+                    "Cancel a dialog or move keyboard focus from search "
+                    "control back to viewer"
                 ),
             ),
             tr(
@@ -615,14 +619,15 @@ shortcuts are not configurable at the moment.""") % meta.metaDict),
             tr(
                 _("Shift-Ctrl-Tab"),
                 _(
-                    "Move keyboard focus to the previous tab in a notebook control"
+                    "Move keyboard focus to the previous tab in a notebook "
+                    "control"
                 ),
             ),
             tr(_("DELETE"), _("Delete the selected item(s)")),
-            tr(_("INSERT (Windows)"), taskNew),
+            tr(_("INSERT (Windows)"), task_new),
             tr(_("Shift-INSERT (Windows)"), _("Insert a new subitem")),
-            tr(_("Ctrl-PgDn"), viewNextViewer),
-            tr(_("Ctrl-PgUp"), viewPreviousViewer),
+            tr(_("Ctrl-PgDn"), view_next_viewer),
+            tr(_("Ctrl-PgUp"), view_previous_viewer),
             tr(_("Alt-Down"), _("Pop up menu or drop down box")),
             tr(
                 _("F2"), _("Edit the subject of the selected item in a viewer")
@@ -630,7 +635,8 @@ shortcuts are not configurable at the moment.""") % meta.metaDict),
             tr(
                 _("F2"),
                 _(
-                    "Swap the Markdown preview and the editor in a Description box"
+                    "Swap the Markdown preview and the editor in a "
+                    "Description box"
                 ),
             ),
         )
@@ -638,28 +644,28 @@ shortcuts are not configurable at the moment.""") % meta.metaDict),
 )
 
 
-helpHTML = (
+help_html = (
     _TOC
-    + _taskSection
-    + _effortSection
-    + _categorySection
-    + _noteSection
-    + _printingAndExportingSection
-    + _multiuserSection
-    + _emailTasksSection
-    + _emailSection
-    + _templatesSection
-    + _guiSection
-    + _shortcutSection
+    + _task_section
+    + _effort_section
+    + _category_section
+    + _note_section
+    + _printing_and_exporting_section
+    + _multiuser_section
+    + _email_tasks_section
+    + _email_section
+    + _templates_section
+    + _gui_section
+    + _shortcut_section
 )
 
 
 def _get_splash_url():
     """Get the file:// URL to the splash screen image.
 
-    Returns a properly formatted file:// URL that works on all platforms.
-    Uses pathlib.Path.as_uri() for reliable cross-platform URI generation.
-    """
+    Returns a properly formatted file:// URL that works on all
+    platforms. Uses pathlib.Path.as_uri() for reliable cross-platform
+    URI generation."""
     from pathlib import Path
 
     splash_path = Path(__file__).parent / ".." / "gui" / "icons" / "splash.jpg"
@@ -686,9 +692,9 @@ def shown_version(version_full, release_status):
     return "%s %s" % (version_full, release_status)
 
 
-aboutHTML = (
+about_html = (
     _("""<h4>%(name)s - %(description)s</h4>
-""") % meta.metaDict
+""") % meta.meta_dict
     + _splash_html
     + _("""<h5>Version %(shown_version)s, %(date)s</h5>
 <p>By %(author)s</p>
@@ -697,7 +703,7 @@ aboutHTML = (
 <p>%(license_notice_html)s</p>
 """)
     % dict(
-        meta.metaDict,
+        meta.meta_dict,
         shown_version=shown_version(meta.version_full, meta.release_status),
     )
 )

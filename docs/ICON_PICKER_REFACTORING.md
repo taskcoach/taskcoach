@@ -19,15 +19,8 @@ This document describes the custom `IconPicker` widget used in Task Coach for se
 
 ## TODO Items
 
-### Integration Tasks
-
-| # | Task | Status | Notes |
-|---|------|--------|-------|
-| 34 | Test on Windows/macOS | Not Started | Cross-platform verification |
-
-### Status Legend
-
-- **Not Started**: Work has not begun
+Nothing to do. ~~34. Test on Windows and macOS~~: in the releases for
+both since 2.0.2.0; left to users' reports.
 
 
 ## Final Implementation
@@ -40,19 +33,19 @@ IconPicker (ThemedGenBitmapTextButton)
 ├── Button: displays one icon + label (no list-building)
 ├── SetValue(icon_id) looks up catalog icon metadata directly
 ├── exclude parameter: None / "status" / "data" (passed to dialog)
-├── Custom painting via DrawLabel/DrawBezel
+├── Custom painting via DrawLabel/DrawFocusIndicator
 └── _IconDialog (wx.Dialog) — modal, input=icon_id, output=icon_id
     ├── _get_excluded_icons() — resolves exclude mode to actual icon_id set
     ├── _load_icons() — builds item list from catalog (fresh each open)
     ├── wx.SearchCtrl (filter input)
     └── _IconListCtrl (wx.ListCtrl, wx.LC_VIRTUAL)
-        └── 5 columns: Label (with icon), Hints, Theme, Context, icon_id (COL_ICON_ID=4)
+        └── 5 columns: Label (with icon), Hints, Theme, Context, icon_id (headed "Key")
         └── Virtual: OnGetItemText/OnGetItemImage/OnGetItemAttr callbacks
         └── SetItemCount(n) for O(1) population (only visible rows rendered)
 ```
 
 **Why Modal Dialog:**
-- Modal dialog (`ShowModal()`) is positioned by the window manager, working correctly on all platforms including Wayland
+- Modal dialog (`ShowModal()`) is centred on its parent (`wxhelper.centre()`); on Wayland, where a program cannot place its windows, the compositor places it
 - The previous `wx.MiniFrame` popup required `ClientToScreen()` + `SetPosition()` which fails on Wayland (coordinates ignored for xdg_toplevel windows)
 - `wx.PopupTransientWindow` was avoided due to caret visibility bugs on GTK3 (wxWidgets issue #18261) — but since the modal dialog approach works cleanly, this is no longer relevant
 
@@ -62,13 +55,12 @@ IconPicker (ThemedGenBitmapTextButton)
 - Searchable dropdown with hints column
 - Theme-aware via `wx.SystemSettings` colors
 - Keyboard navigation (arrows, Enter, Escape)
-- Disabled item support (strikethrough, unselectable)
+- Disabled item support (grey text, cannot be chosen)
 - Fixed-width option with text ellipsis
 - "No icon" option via `no_icon` parameter
 - Button grows/shrinks to fit selected icon label
 - Separation of concerns: button only displays one icon, dialog owns list-building
 - List built fresh each dialog open (no persistent list state on button)
-- `COL_ICON_ID = 4` column constant for readable list access
 - Virtual `wx.ListCtrl` (`wx.LC_VIRTUAL`) — only visible rows are
   rendered.  Previous non-virtual implementation was slow for large
   icon sets (500+) because every `_rebuild_list()` call did O(n)
@@ -86,8 +78,8 @@ All planned features have been implemented:
 | Icon displayed in closed control | Done |
 | Icon + text in dropdown items | Done |
 | Search/filter by typing | Done |
-| Search hints column (grey, searchable) | Done |
-| Disabled/inactive rows (strikethrough) | Done |
+| Search hints column (searchable) | Done |
+| Disabled/inactive rows (grey) | Done |
 | Ellipsis for long text | Done |
 | Fixed width control option | Done |
 | Wide popup, narrow control | Done |
@@ -102,23 +94,23 @@ The popup includes a visible search box at the top:
 
 - `wx.SearchCtrl` for filter input
 - Filters items as user types
-- Searches both label and hints columns
+- Searches icon ID, label and hints, and theme and context if set in Preferences, Icons
 
 ### Search Hints
 
 Icons support additional searchable text shown in a secondary column:
-- "LED - Blue" also matches "status", "indicator", "light"
-- "Checkmark" also matches "done", "complete", "finished"
+- "Ledblue" also matches "status", "indicator", "light"
+- "Check Marks Multiple" also matches "done", "complete", "finished"
 
-**Display:** Grey text column, truncated if too long.
+**Display:** A text column of its own, truncated if too long.
 
 **Data structure:**
 ```python
 # Item format: (icon_id, label, hints, theme_label, context_label, enabled)
-("nuvola_actions_ledblue", "LED - Blue", "status indicator light", "Legacy", "", True)
+("nuvola_actions_ledblue", "Ledblue", "led blue light indicator status circle orb", "Nuvola", "Actions", True)
 ```
 
-### Icon Data in icon_library.py
+### Icon Data
 
 Icon names and hints are stored in each theme's `icons_parsed.py` (generated from
 `icons.json` by `python tools/generate_icons_parsed_py.py <theme>`).
@@ -141,8 +133,9 @@ Icons can be disabled in the picker via the `exclude` parameter:
 The dialog resolves the actual excluded icon_ids internally via `_get_excluded_icons()`.
 
 Disabled icons show:
-- Grey text color and greyscale icon
-- Unselectable (skipped in keyboard nav, clicks ignored)
+- Grey text color (the icon itself is unchanged)
+- Cannot be chosen: the row can be highlighted, but OK, Enter and a
+  double-click do nothing
 - Still visible in list for user awareness
 
 ## Usage
@@ -151,9 +144,9 @@ Disabled icons show:
 from taskcoachlib import widgets
 
 # Basic usage - includes "No icon" option by default
-picker = widgets.IconPicker(parent, current_icon_id="calendar_icon")
+picker = widgets.IconPicker(parent, current_icon_id="nuvola_apps_date")
 
-# With excluded icons (shown as disabled/strikethrough)
+# With excluded icons (shown in grey)
 picker = widgets.IconPicker(parent, current_icon_id, exclude="status")
 
 # Without "No icon" option - user must select an icon
@@ -164,7 +157,7 @@ picker = widgets.IconPicker(parent, current_icon_id, fixed_width=120)
 
 # Get/set the selected icon
 icon_id = picker.GetValue()  # Returns "" for "No icon", or icon_id string
-picker.SetValue("calendar_icon")
+picker.SetValue("nuvola_apps_date")
 ```
 
 ## The no_icon Parameter
@@ -172,7 +165,7 @@ picker.SetValue("calendar_icon")
 The `IconPicker` widget has a built-in `no_icon` parameter (default: `True`) that adds a "No icon" option to the picker.
 
 **When `no_icon=True` (default):**
-- Adds a "No icon" option allowing users to clear the icon selection
+- The dialog has a "Clear" button, which sets "No icon"
 - Returns empty string `""` as the value when selected
 
 **When `no_icon=False`:**
@@ -196,7 +189,7 @@ The button shows "No icon" with `bmpLabel = None`, never
 | `taskcoachlib/widgets/__init__.py` | Exports `IconPicker` class |
 | `taskcoachlib/gui/dialog/entry.py` | `IconEntry` uses `IconPicker` (auto-width) |
 | `taskcoachlib/gui/dialog/preferences.py` | Status icon pickers (120px fixed width) |
-| `taskcoachlib/gui/icons/icon_library.py` | Icon definitions and hints |
+| `taskcoachlib/gui/icons/icon_library.py` | Icon catalog, loaded from the themes' `icons_parsed.py` |
 
 ## Technical Details
 
@@ -213,7 +206,7 @@ In grow mode, after selection changes, `_update_button()` calls:
 2. `SetInitialSize()` — applies the new best size to the control
 3. Walks `Layout()` up the parent chain to the top-level window — propagates the size change through all parent sizers
 
-The wrapping `IconEntry` panel uses `fitNoMinSize()` (which calls `SetSizer` only) instead of `fit()` (which calls `SetSizerAndFit`). `SetSizerAndFit` locks the panel's minimum size at initial layout, preventing the button from shrinking when a shorter label is selected. This is the same fix used for `FontEntry` — see `FONT_PICKER.md` Variation 3 vs 5.
+The wrapping `IconEntry` panel uses `fit_no_min_size()` (which calls `SetSizer` only) instead of `fit()` (which calls `SetSizerAndFit`). `SetSizerAndFit` locks the panel's minimum size at initial layout, preventing the button from shrinking when a shorter label is selected. This is the same fix used for `FontEntry` — see `FONT_PICKER.md` Variation 3 vs 5.
 
 ### Button Active Appearance
 
@@ -221,16 +214,9 @@ The wrapping `IconEntry` panel uses `fitNoMinSize()` (which calls `SetSizer` onl
 
 **Root Cause:** `GenBitmapButton.SetBitmapLabel()` calls `bitmap.ConvertToImage()` which fails on `None` or `wx.NullBitmap`.
 
-**Solution:** Create a 16x16 transparent placeholder bitmap and always use it for "No icon":
-
-```python
-self._empty_bmp = wx.Bitmap(self.ICON_SIZE, self.ICON_SIZE, 32)
-self._empty_bmp.UseAlpha()
-dc = wx.MemoryDC(self._empty_bmp)
-dc.SetBackground(wx.Brush(wx.Colour(0, 0, 0, 0)))
-dc.Clear()
-dc.SelectObject(wx.NullBitmap)
-```
+**Solution:** For "No icon", `_update_button()` sets `bmpLabel` and
+the other bitmaps to `None` itself and never calls `SetBitmapLabel()`;
+`DrawLabel()` then draws the text only.
 
 ### Focus Indicator
 
@@ -279,10 +265,7 @@ The following reference material was used during development.
 |---------|-------|
 | Button text | `SYS_COLOUR_BTNTEXT` |
 | Disabled text | `SYS_COLOUR_GRAYTEXT` |
-| Hints text | `SYS_COLOUR_GRAYTEXT` |
-| List background | `SYS_COLOUR_LISTBOX` |
-| Selection background | `SYS_COLOUR_HIGHLIGHT` |
-| Selection text | `SYS_COLOUR_HIGHLIGHTTEXT` |
+| Behind the search box and list | `SYS_COLOUR_WINDOW` |
 
 ### RendererNative Methods Used
 

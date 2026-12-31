@@ -2,19 +2,14 @@
 
 This index provides navigation to the Python 3 migration documentation, which has been split into multiple parts for easier navigation.
 
+**These are records.** The migration was finished in January 2026; the parts describe the code of their time and keep its names. How a feature works now is in its own document ([README.md](README.md)).
+
 ## Contributing Guidelines
 
 **Maximum page size: 700 lines.** When adding new content:
 1. Add to the last page if it has room
 2. If the last page exceeds 700 lines, create a new page (e.g., `PYTHON3_MIGRATION_6.md`)
 3. Update this index with the new page and its sections
-
-Current page sizes:
-- Page 1: 680 lines
-- Page 2: 722 lines (slightly over)
-- Page 3: 591 lines
-- Page 4: 717 lines
-- Page 5: 630 lines
 
 ## Document Overview
 

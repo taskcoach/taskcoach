@@ -35,7 +35,7 @@ A file stays where it is: moved, renamed or deleted, the attachment
 points at nothing, and the list shows it with a red file icon. Its
 path is absolute, or relative to Preferences > Files > Attachment base
 directory (`file`/`attachmentbase`) when that is set and the file is
-under it (`getRelativePath()`), so a folder of documents can move or
+under it (`get_relative_path()`), so a folder of documents can move or
 be shared between computers.
 
 ## Adding
@@ -99,11 +99,11 @@ and Path. An e-mail's page differs
 `domain/attachment/attachment.py`: `Attachment` (location as an
 `Attribute`, event `attachment.location`; sort keys; the e-mail fields
 empty), `FileAttachment`, `URIAttachment`, `MailAttachment`.
-`AttachmentFactory(location, type)` makes one from the file's `type`;
+`attachment_factory(location, type)` makes one from the file's `type`;
 very old files named the kind by a `FILE:`, `URI:` or `MAIL:` prefix.
 Commands: `AddAttachmentCommand`, `RemoveAttachmentCommand`,
 `CutAttachmentCommand`, `EditAttachmentLocationCommand`
-(`command/attachmentCommands.py`). What the exports write:
+(`command/attachment_commands.py`). What the exports write:
 [EXPORTS.md](EXPORTS.md).
 
 ## In the File

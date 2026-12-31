@@ -16,7 +16,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import wx, os
+import wx
+import os
 from taskcoachlib.persistence import BackupManifest
 from taskcoachlib.filesystem import resourcelock
 from taskcoachlib.i18n import _
@@ -62,10 +63,10 @@ class BackupManagerDialog(wx.Dialog):
         # Button column
         btn_panel = wx.Panel(self)
         btn_sizer = wx.BoxSizer(wx.VERTICAL)
-        self.__btnRestore = wx.Button(btn_panel, wx.ID_ANY, _("Restore"))
-        self.__btnRestore.Enable(False)
+        self.__btn_restore = wx.Button(btn_panel, wx.ID_ANY, _("Restore"))
+        self.__btn_restore.Enable(False)
         btn_close = wx.Button(btn_panel, wx.ID_ANY, _("Close"))
-        btn_sizer.Add(self.__btnRestore, 0, wx.ALL, 3)
+        btn_sizer.Add(self.__btn_restore, 0, wx.ALL, 3)
         btn_sizer.AddStretchSpacer(1)
         btn_sizer.Add(btn_close, 0, wx.ALL, 3)
         btn_panel.SetSizer(btn_sizer)
@@ -80,7 +81,7 @@ class BackupManagerDialog(wx.Dialog):
         self.__selection = (None, None)
 
         self.__manifest = BackupManifest()
-        self.__filenames = self.__manifest.listFiles()
+        self.__filenames = self.__manifest.list_files()
         selection = None
         for filename in self.__filenames:
             item = self.__files.InsertItem(
@@ -90,14 +91,14 @@ class BackupManagerDialog(wx.Dialog):
             if filename == selected_file:
                 selection = item
 
-        btn_close.Bind(wx.EVT_BUTTON, self.DoClose)
-        self.__files.Bind(wx.EVT_LIST_ITEM_SELECTED, self._OnSelectFile)
-        self.__files.Bind(wx.EVT_LIST_ITEM_DESELECTED, self._OnDeselectFile)
-        self.__backups.Bind(wx.EVT_LIST_ITEM_SELECTED, self._OnSelectBackup)
+        btn_close.Bind(wx.EVT_BUTTON, self.do_close)
+        self.__files.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_select_file)
+        self.__files.Bind(wx.EVT_LIST_ITEM_DESELECTED, self._on_deselect_file)
+        self.__backups.Bind(wx.EVT_LIST_ITEM_SELECTED, self._on_select_backup)
         self.__backups.Bind(
-            wx.EVT_LIST_ITEM_DESELECTED, self._OnDeselectBackup
+            wx.EVT_LIST_ITEM_DESELECTED, self._on_deselect_backup
         )
-        self.__btnRestore.Bind(wx.EVT_BUTTON, self._OnRestore)
+        self.__btn_restore.Bind(wx.EVT_BUTTON, self._on_restore)
 
         if selection is not None:
             self.__files.SetItemState(
@@ -116,15 +117,15 @@ class BackupManagerDialog(wx.Dialog):
         self.__splitter.SetSashPosition(-date_pane_width)
         wxhelper.centre_on_parent(self)
 
-    def restoredFilename(self):
+    def restored_filename(self):
         return self.__filename
 
-    def DoClose(self, event):
+    def do_close(self, event):
         self.EndModal(wx.ID_CANCEL)
 
-    def _OnSelectFile(self, event):
+    def _on_select_file(self, event):
         self.__backups.DeleteAllItems()
-        backups = self.__manifest.listBackups(
+        backups = self.__manifest.list_backups(
             self.__filenames[event.GetIndex()]
         )
         for index, date_time in enumerate(backups):
@@ -147,25 +148,25 @@ class BackupManagerDialog(wx.Dialog):
         self.__backups.Enable(True)
         self.__selection = (self.__filenames[event.GetIndex()], None)
 
-    def _OnDeselectFile(self, event):
-        self.__btnRestore.Enable(False)
+    def _on_deselect_file(self, event):
+        self.__btn_restore.Enable(False)
         self.__backups.DeleteAllItems()
         self.__backups.Enable(False)
         self.__selection = (None, None)
 
-    def _OnSelectBackup(self, event):
-        self.__btnRestore.Enable(True)
+    def _on_select_backup(self, event):
+        self.__btn_restore.Enable(True)
         filename = self.__selection[0]
         self.__selection = (
             filename,
-            self.__manifest.listBackups(filename)[event.GetIndex()],
+            self.__manifest.list_backups(filename)[event.GetIndex()],
         )
 
-    def _OnDeselectBackup(self, event):
-        self.__btnRestore.Enable(False)
+    def _on_deselect_backup(self, event):
+        self.__btn_restore.Enable(False)
         self.__selection = (self.__selection[0], None)
 
-    def _OnRestore(self, event):
+    def _on_restore(self, event):
         filename, date_time = self.__selection
         dlg = wx.FileDialog(
             self,
@@ -185,12 +186,12 @@ class BackupManagerDialog(wx.Dialog):
         # destination
         try:
             self.__manifest.restore_file(filename, date_time, destination)
-        except resourcelock.LockInUse as in_use:
+        except resourcelock.LockInUseError as in_use:
             self.__show_error(
                 resourcelock.in_use_message(destination, in_use.owner)
             )
             return
-        except Exception as reason:  # pylint: disable=W0703
+        except Exception as reason:
             log_step(
                 "cannot restore %s" % destination, prefix="FILE", exc=True
             )

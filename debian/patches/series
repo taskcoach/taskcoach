@@ -2,4 +2,4 @@
 #
 # None. Task Coach carries its own copy of wx.lib.agw.hypertreelist at
 # taskcoachlib/patches/hypertreelist.py, loaded in place of wxPython's
-# on every version (docs/CRITICAL_WXPYTHON_PATCH.md).
+# on every version (docs/BUNDLED_TREE_WIDGET.md).

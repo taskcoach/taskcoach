@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -45,7 +43,8 @@ class PIElementTree(ET.ElementTree):
         if encoding is None:
             encoding = "utf-8"
         # Check if file is in binary mode or text mode
-        # Default to binary if mode cannot be determined (for wrapped file objects)
+        # Default to binary if mode cannot be determined (for wrapped
+        # file objects)
         is_binary = not (hasattr(file, "mode") and "b" not in file.mode)
 
         # Write XML declaration and processing instruction
@@ -68,14 +67,14 @@ class PIElementTree(ET.ElementTree):
             ET.ElementTree.write(self, file, "unicode", *args, **kwargs)
 
 
-def sortedById(objects):
-    """Sort objects by their ID. Uses key function to avoid comparing objects
-    directly, which would fail if two objects have the same ID and the object
-    class doesn't implement __lt__."""
+def sorted_by_id(objects):
+    """Sort objects by their ID. Uses key function to avoid comparing
+    objects directly, which would fail if two objects have the same ID
+    and the object class doesn't implement __lt__."""
     return sorted(objects, key=lambda obj: obj.id())
 
 
-class XMLWriter(object):
+class XMLWriter:
     def __init__(self, fd):
         self.__fd = fd
         self.__categories = set()
@@ -92,13 +91,13 @@ class XMLWriter(object):
             )
         }
 
-        for root_task in sortedById(task_list.rootItems()):
+        for root_task in sorted_by_id(task_list.root_items()):
             self.task_node(root, root_task)
 
-        for root_category in sortedById(category_container.rootItems()):
+        for root_category in sorted_by_id(category_container.root_items()):
             self.category_node(root, root_category)
 
-        for root_note in sortedById(note_container.rootItems()):
+        for root_note in sorted_by_id(note_container.root_items()):
             self.note_node(root, root_note)
 
         flatten(root)
@@ -108,29 +107,29 @@ class XMLWriter(object):
             root,
         ).write(self.__fd, "utf-8")
 
-    def task_node(self, parent_node, task):  # pylint: disable=W0621
+    def task_node(self, parent_node, task):
         node = self.base_composite_node(
             parent_node, task, "task", self.task_node
         )
         attribute = self.__attribute
-        attribute(node, "plannedstartdate", task.plannedStartDateTime())
-        attribute(node, "duedate", task.dueDateTime())
-        attribute(node, "actualstartdate", task.actualStartDateTime())
-        attribute(node, "completiondate", task.completionDateTime())
-        attribute(node, "percentageComplete", task.percentageComplete())
+        attribute(node, "plannedstartdate", task.planned_start_date_time())
+        attribute(node, "duedate", task.due_date_time())
+        attribute(node, "actualstartdate", task.actual_start_date_time())
+        attribute(node, "completiondate", task.completion_date_time())
+        attribute(node, "percentageComplete", task.percentage_complete())
         if task.recurrence():
             self.recurrence_node(node, task.recurrence())
-        attribute(node, "budget", task.budget(), self.budgetAsAttribute)
+        attribute(node, "budget", task.budget(), self.budget_as_attribute)
         attribute(
             node,
             "plannedDuration",
-            task.plannedDuration(),
-            self.budgetAsAttribute,
+            task.planned_duration(),
+            self.budget_as_attribute,
         )
-        attribute(node, "plannedDurationMode", task.plannedDurationMode())
+        attribute(node, "plannedDurationMode", task.planned_duration_mode())
         attribute(node, "priority", task.priority())
-        attribute(node, "hourlyFee", task.hourlyFee())
-        attribute(node, "fixedFee", task.fixedFee())
+        attribute(node, "hourlyFee", task.hourly_fee())
+        attribute(node, "fixedFee", task.fixed_fee())
         reminder = task.reminder()
         attribute(node, "reminder", reminder)
         before_snooze = task.reminder(include_snooze=False)
@@ -143,13 +142,13 @@ class XMLWriter(object):
         attribute(
             node,
             "shouldMarkCompletedWhenAllChildrenCompleted",
-            task.shouldMarkCompletedWhenAllChildrenCompleted(),
+            task.should_mark_completed_when_all_children_completed(),
         )
-        for effort in sortedById(task.efforts()):
+        for effort in sorted_by_id(task.efforts()):
             self.effort_node(node, effort)
-        for each_note in sortedById(task.notes()):
+        for each_note in sorted_by_id(task.notes()):
             self.note_node(node, each_note)
-        for attachment in sortedById(task.attachments()):
+        for attachment in sorted_by_id(task.attachments()):
             self.attachment_node(node, attachment)
         return node
 
@@ -161,9 +160,11 @@ class XMLWriter(object):
         attribute(node, "count", recurrence.count)
         attribute(node, "max", recurrence.max)
         attribute(node, "stop_datetime", recurrence.stop_datetime)
-        attribute(node, "sameWeekday", recurrence.sameWeekday)
+        attribute(node, "sameWeekday", recurrence.same_weekday)
         attribute(
-            node, "recurBasedOnCompletion", recurrence.recurBasedOnCompletion
+            node,
+            "recurBasedOnCompletion",
+            recurrence.recur_based_on_completion,
         )
         attribute(
             node,
@@ -174,51 +175,51 @@ class XMLWriter(object):
         return node
 
     def effort_node(self, parent_node, effort):
-        start = self.formatDateTime(effort.getStart())
+        start = self.format_date_time(effort.get_start())
         node = ET.SubElement(
             parent_node, "effort", dict(id=effort.id(), start=start)
         )
 
         def stop_text(stop):
-            text = self.formatDateTime(stop)
+            text = self.format_date_time(stop)
             # At least one second long
             if text == start:
-                text = self.formatDateTime(stop + date.ONE_SECOND)
+                text = self.format_date_time(stop + date.ONE_SECOND)
             return text
 
-        self.__attribute(node, "stop", effort.getStop(), stop_text)
-        self.__attribute(node, "entryMode", effort.entryMode())
+        self.__attribute(node, "stop", effort.get_stop(), stop_text)
+        self.__attribute(node, "entryMode", effort.entry_mode())
         self.__dates(node, effort)
         self.__description(node, effort)
         self.__attribute(node, "previewShown", effort.is_preview_shown())
         return node
 
-    def category_node(self, parent_node, category):  # pylint: disable=W0621
+    def category_node(self, parent_node, category):
         node = self.base_composite_node(
             parent_node, category, "category", self.category_node
         )
-        self.__attribute(node, "filtered", category.isFiltered())
+        self.__attribute(node, "filtered", category.is_filtered())
         self.__attribute(
             node,
             "exclusiveSubcategories",
-            category.hasExclusiveSubcategories(),
+            category.has_exclusive_subcategories(),
         )
-        self.__attribute(node, "stylePriority", category.stylePriority())
+        self.__attribute(node, "stylePriority", category.style_priority())
         members = legacy.members(category, self.__ids_in_file)
         if members:
             node.attrib["categorizables"] = members
-        for each_note in sortedById(category.notes()):
+        for each_note in sorted_by_id(category.notes()):
             self.note_node(node, each_note)
-        for attachment in sortedById(category.attachments()):
+        for attachment in sorted_by_id(category.attachments()):
             self.attachment_node(node, attachment)
         return node
 
-    def note_node(self, parent_node, note):  # pylint: disable=W0621
+    def note_node(self, parent_node, note):
         node = self.base_composite_node(
             parent_node, note, "note", self.note_node
         )
         self.__categories_attribute(node, note)
-        for attachment in sortedById(note.attachments()):
+        for attachment in sorted_by_id(note.attachments()):
             self.attachment_node(node, attachment)
         return node
 
@@ -234,7 +235,7 @@ class XMLWriter(object):
 
     @staticmethod
     def __ids(items):
-        return " ".join(each.id() for each in sortedById(items))
+        return " ".join(each.id() for each in sorted_by_id(items))
 
     @staticmethod
     def __attribute(node, name, value, text=str):
@@ -244,11 +245,11 @@ class XMLWriter(object):
             node.attrib[name] = text(value)
 
     def __dates(self, node, item):
-        self.__attribute(node, "creationDateTime", item.creationDateTime())
+        self.__attribute(node, "creationDateTime", item.creation_date_time())
         # A missing one is the creation date
-        modification = item.modificationDateTime()
+        modification = item.modification_date_time()
         unwritten = modification == UNKNOWN or (
-            modification == item.creationDateTime()
+            modification == item.creation_date_time()
             and not legacy.stated_modification(item)
         )
         self.__attribute(
@@ -277,8 +278,8 @@ class XMLWriter(object):
 
     def __appearance(self, node, item):
         # An invalid colour or font is none
-        self.__attribute(node, "fgColor", item.foregroundColor() or None)
-        self.__attribute(node, "bgColor", item.backgroundColor() or None)
+        self.__attribute(node, "fgColor", item.foreground_color() or None)
+        self.__attribute(node, "bgColor", item.background_color() or None)
         self.__attribute(
             node,
             "font",
@@ -316,13 +317,11 @@ class XMLWriter(object):
         self.__attribute(
             node,
             "expandedContexts",
-            item.expandedContexts(),
+            item.expanded_contexts(),
             lambda contexts: str(tuple(sorted(contexts))),
         )
-        for child in sortedById(item.children()):
-            child_node_factory(
-                node, child, *child_node_factory_args
-            )  # pylint: disable=W0142
+        for child in sorted_by_id(item.children()):
+            child_node_factory(node, child, *child_node_factory_args)
         return node
 
     def attachment_node(self, parent_node, attachment):
@@ -333,32 +332,32 @@ class XMLWriter(object):
             self.__attribute(node, "fromName", attachment.from_name())
             self.__attribute(node, "fromAddress", attachment.from_address())
             self.__attribute(node, "sentDateTime", attachment.sent_datetime())
-        for each_note in sortedById(attachment.notes()):
+        for each_note in sorted_by_id(attachment.notes()):
             self.note_node(node, each_note)
         return node
 
-    def budgetAsAttribute(self, budget):
+    def budget_as_attribute(self, budget):
         return "%d:%02d:%02d" % budget.hoursMinutesSeconds()
 
-    def formatDateTime(self, dateTime):
-        return dateTime.strftime("%Y-%m-%d %H:%M:%S")
+    def format_date_time(self, date_time):
+        return date_time.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class TemplateXMLWriter(XMLWriter):
-    def write(self, tsk):  # pylint: disable=W0221
+    def write(self, tsk):
         super().write(
             task.TaskList([tsk]),
             category.CategoryList(),
             note.NoteContainer(),
         )
 
-    def task_node(self, parent_node, task):  # pylint: disable=W0621
+    def task_node(self, parent_node, task):
         node = super().task_node(parent_node, task)
 
         for name, getter in [
-            ("plannedstartdate", "plannedStartDateTime"),
-            ("duedate", "dueDateTime"),
-            ("completiondate", "completionDateTime"),
+            ("plannedstartdate", "planned_start_date_time"),
+            ("duedate", "due_date_time"),
+            ("completiondate", "completion_date_time"),
             ("reminder", "reminder"),
         ]:
             if hasattr(task, name + "tmpl"):

@@ -84,7 +84,7 @@ class Translator(metaclass=patterns.Singleton):
         """
         _log_i18n(f"Setting locale for language: {language!r}")
 
-        if not operating_system.isGTK():
+        if not operating_system.is_gtk():
             try:
                 locale.setlocale(locale.LC_ALL, "")
                 _log_i18n("Set Python locale to system default (non-GTK)")
@@ -146,7 +146,7 @@ class Translator(metaclass=patterns.Singleton):
                 f"WARNING: Could not set wx.Locale for language '{language}'"
             )
 
-        if operating_system.isGTK():
+        if operating_system.is_gtk():
             try:
                 locale.setlocale(locale.LC_ALL, "")
                 _log_i18n("Set Python locale to system default (GTK)")
@@ -256,7 +256,7 @@ def system_language(locale=locale):
     order; else on macOS the first of its preferred languages, else
     the locale's; getdefaultlocale() reads LC_CTYPE, not LC_MESSAGES.
     C and POSIX name none."""
-    if operating_system.isWindows():
+    if operating_system.is_windows():
         return locale.getdefaultlocale()[0] or None
     language = ""
     for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
@@ -265,7 +265,7 @@ def system_language(locale=locale):
             break
     # Strip the encoding suffix (e.g., "de_DE.UTF-8" -> "de_DE")
     language = language.split(".")[0]
-    if language in ("", "C", "POSIX") and operating_system.isMac():
+    if language in ("", "C", "POSIX") and operating_system.is_mac():
         # Started from the Finder, the app has no locale variables,
         # and the bundle's launcher sets the locale to en_US
         language = (_mac_preferred_language() or "").replace("-", "_")

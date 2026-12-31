@@ -23,28 +23,28 @@ from taskcoachlib.i18n import _
 import wx
 
 
-class PrinterSettings(object, metaclass=patterns.Singleton):
+class PrinterSettings(metaclass=patterns.Singleton):
     edges = ("top", "left", "bottom", "right")
 
     def __init__(self):
-        self.printData = wx.PrintData()
-        self.pageSetupData = wx.PageSetupDialogData(self.printData)
+        self.print_data = wx.PrintData()
+        self.page_setup_data = wx.PageSetupDialogData(self.print_data)
         self.__initialize_from_settings()
 
-    def updatePageSetupData(self, data):
-        self.pageSetupData = wx.PageSetupDialogData(data)
+    def update_page_setup_data(self, data):
+        self.page_setup_data = wx.PageSetupDialogData(data)
         self.__update_print_data(data.GetPrintData())
         self.__save_to_settings()
 
     def __update_print_data(self, print_data):
-        self.printData = wx.PrintData(print_data)
-        self.pageSetupData.SetPrintData(self.printData)
+        self.print_data = wx.PrintData(print_data)
+        self.page_setup_data.SetPrintData(self.print_data)
 
     def __getattr__(self, attr):
         try:
-            return getattr(self.pageSetupData, attr)
+            return getattr(self.page_setup_data, attr)
         except AttributeError:
-            return getattr(self.printData, attr)
+            return getattr(self.print_data, attr)
 
     def __initialize_from_settings(self):
         """Load the printer settings from the user settings."""
@@ -82,13 +82,14 @@ class HTMLPrintout(wx.html.HtmlPrintout):
         super().__init__()
         self.SetHtmlText(html_text)
         self.SetFooter(_("Page") + " @PAGENUM@/@PAGESCNT@", wx.html.PAGE_ALL)
-        # Font sizes for HTML logical font sizes -2 to +4 (7 values required)
+        # Font sizes for HTML logical font sizes -2 to +4 (7 values
+        # required)
         # These are typical default sizes used by wxHtmlWindow
         default_font_sizes = [7, 8, 10, 12, 16, 22, 30]
         self.SetFonts("Arial", "Courier", default_font_sizes)
         printer_settings = PrinterSettings()
-        left, top = printer_settings.pageSetupData.GetMarginTopLeft()
-        right, bottom = printer_settings.pageSetupData.GetMarginBottomRight()
+        left, top = printer_settings.page_setup_data.GetMarginTopLeft()
+        right, bottom = printer_settings.page_setup_data.GetMarginBottomRight()
         self.SetMargins(top, bottom, left, right)
 
 
@@ -97,19 +98,19 @@ class DCPrintout(wx.Printout):
         self.widget = widget
         super().__init__()
 
-    def OnPrintPage(self, page):  # pylint: disable=W0613
+    def OnPrintPage(self, page):
         self.widget.Draw(self.GetDC())
 
-    def GetPageInfo(self):  # pylint: disable=W0221
+    def GetPageInfo(self):
         return (1, 1, 1, 1)
 
 
 def printout(viewer, print_selection_only=False, two_printouts=False):
     """The printout of the view; a calendar's takes the page
     settings."""
-    widget = viewer.getWidget()
-    if hasattr(widget, "GetPrintout"):
-        _printout = widget.GetPrintout
+    widget = viewer.get_widget()
+    if hasattr(widget, "get_printout"):
+        _printout = widget.get_printout
     elif hasattr(widget, "Draw"):
 
         def _printout(printer_settings):

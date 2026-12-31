@@ -24,7 +24,8 @@ Download the package for your system from the
 | Ubuntu 24.04 (Noble), Linux Mint 22 | `taskcoach_<version>_ubuntu-24.04-noble.deb` |
 | Ubuntu 26.04 LTS (Resolute Raccoon) | `taskcoach_<version>_ubuntu-26.04-resolute.deb` |
 | Ubuntu 26.10 (Stonking Stingray) | `taskcoach_<version>_ubuntu-26.10-stonking.deb` |
-| Fedora 43 | `taskcoach-<version>-fedora43.rpm` |
+| Fedora 44 | `taskcoach-<version>-fedora44.rpm` |
+| Fedora 45 | `taskcoach-<version>-fedora45.rpm` |
 | Arch Linux, Manjaro | `taskcoach-<version>-arch.pkg.tar.zst` |
 | Any Linux (x86_64) | `TaskCoach-<version>-x86_64.AppImage` |
 | Any Linux with Flatpak | `TaskCoach-<version>-x86_64.flatpak` |
@@ -52,10 +53,12 @@ sudo apt autoremove  # optional: remove unused dependencies
 
 ## Fedora
 
+Use the `.rpm` of your release. For Fedora 45:
+
 ```bash
 cd ~/Downloads
-wget https://github.com/taskcoach/taskcoach/releases/latest/download/taskcoach-<version>-fedora43.rpm
-sudo dnf install ./taskcoach-<version>-fedora43.rpm
+wget https://github.com/taskcoach/taskcoach/releases/latest/download/taskcoach-<version>-fedora45.rpm
+sudo dnf install ./taskcoach-<version>-fedora45.rpm
 ```
 
 To uninstall:

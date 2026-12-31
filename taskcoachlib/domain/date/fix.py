@@ -19,8 +19,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import re
 
 
-class StrftimeFix(object):
-    """Mixin class to fix strftime() so that it works with years < 1900"""
+class StrftimeFix:
+    """Mixin class to fix strftime() so that it works with years <
+    1900"""
 
     def strftime(self, *args):
         if self.year >= 1900:

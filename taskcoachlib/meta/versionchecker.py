@@ -40,16 +40,16 @@ class VersionChecker(threading.Thread):
         from taskcoachlib.gui.dialog import version
 
         try:
-            latest_version_string = self.getLatestVersion()
-            latest_version = self.tupleVersion(latest_version_string)
-            last_version_notified = self.tupleVersion(
+            latest_version_string = self.get_latest_version()
+            latest_version = self.tuple_version(latest_version_string)
+            last_version_notified = self.tuple_version(
                 self.get_last_version_notified()
             )
-            current_version = self.tupleVersion(data.version_full)
+            current_version = self.tuple_version(data.version_full)
         except Exception as error:
             log_step("check failed: %r" % error, prefix="VERSION")
             if self.verbose:
-                self.notifyUser(
+                self.notify_user(
                     version.NoVersionDialog,
                     message="".join(
                         traceback.format_exception_only(
@@ -64,11 +64,11 @@ class VersionChecker(threading.Thread):
                 prefix="VERSION",
             )
             if latest_version < current_version and self.verbose:
-                self.notifyUser(
+                self.notify_user(
                     version.PrereleaseVersionDialog, latest_version_string
                 )
             elif latest_version == current_version and self.verbose:
-                self.notifyUser(
+                self.notify_user(
                     version.VersionUpToDateDialog, latest_version_string
                 )
             elif latest_version > current_version and (
@@ -82,21 +82,21 @@ class VersionChecker(threading.Thread):
                         self.set_last_version_notified,
                         latest_version_string,
                     )
-                self.notifyUser(
+                self.notify_user(
                     version.NewVersionDialog, latest_version_string
                 )
 
-    def getLatestVersion(self):
+    def get_latest_version(self):
         version_text = self.parse_release(self.retrieve_latest_release())
         return version_text.strip()
 
-    def notifyUser(self, dialog, latest_version="", message=""):
+    def notify_user(self, dialog, latest_version="", message=""):
         # Shown from the GUI thread; this is not it
         patterns.later.soon(
-            None, self.showDialog, dialog, latest_version, message
+            None, self.show_dialog, dialog, latest_version, message
         )
 
-    def showDialog(self, version_dialog, latest_version, message=""):
+    def show_dialog(self, version_dialog, latest_version, message=""):
         import wx
 
         dialog = version_dialog(
@@ -140,5 +140,5 @@ class VersionChecker(threading.Thread):
         return urllib.request.urlopen(request, timeout=15)
 
     @staticmethod
-    def tupleVersion(version_string):
+    def tuple_version(version_string):
         return tuple(int(i) for i in version_string.split("."))

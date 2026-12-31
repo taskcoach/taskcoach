@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -83,7 +81,7 @@ def attachment_folder(task_file=None):
     if folder and os.path.isdir(folder):
         return folder
     if task_file is None:
-        task_file = getattr(wx.GetApp(), "taskFile", None)
+        task_file = getattr(wx.GetApp(), "task_file", None)
     return task_file_folder(task_file) or documents_folder()
 
 
@@ -99,7 +97,7 @@ def open_text(filename, mode, encoding):
     return open(filename, mode, encoding=encoding, newline="")
 
 
-class IOController(object):
+class IOController:
     """IOController is responsible for opening, closing, loading,
     saving, and exporting files. It also presents the necessary dialogs
     to let the user specify what file to load/save/etc."""
@@ -145,25 +143,25 @@ class IOController(object):
         self.__error_message_options = dict(
             caption=_("%s file error") % meta.name, style=wx.ICON_ERROR
         )
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self.on_changed_on_disk,
-            eventType="taskfile.changed",
-            eventSource=task_file,
+            event_type="taskfile.changed",
+            event_source=task_file,
         )
 
     def need_save(self):
         return self.__task_file.need_save()
 
     def open_after_start(self, command_line_args, early_lock_result=None):
-        """Open either the file specified on the command line, or the file
-        the user was working on previously, or none at all.
+        """Open either the file specified on the command line, or the
+        file the user was working on previously, or none at all.
 
         Args:
             command_line_args: Command line arguments
-            early_lock_result: Result from the early lock check before the
-                main window: None = no file to open, 'ok' = locked for
-                this instance, 'skip' = open in another Task Coach (the
-                user was told), so start without a file
+            early_lock_result: Result from the early lock check before
+                the main window: None = no file to open, 'ok' = locked
+                for this instance, 'skip' = open in another Task Coach
+                (the user was told), so start without a file
         """
         if command_line_args:
             filename = command_line_args[0]
@@ -194,7 +192,7 @@ class IOController(object):
             # this lock.
             try:
                 lock = resourcelock.acquire(filename, "task file")
-            except resourcelock.LockInUse as in_use:
+            except resourcelock.LockInUseError as in_use:
                 showerror(
                     resourcelock.in_use_message(filename, in_use.owner),
                     **self.__error_message_options
@@ -217,13 +215,13 @@ class IOController(object):
             try:
                 with wx.BusyCursor():
                     self.__task_file.load(filename)
-            except resourcelock.LockInUse as in_use:
+            except resourcelock.LockInUseError as in_use:
                 showerror(
                     resourcelock.in_use_message(filename, in_use.owner),
                     **self.__error_message_options
                 )
                 return
-            except persistence.xml.reader.XMLReaderTooNewException:
+            except persistence.xml.reader.XMLReaderTooNewError:
                 self.__show_too_new_error_message(filename, showerror)
                 return
             except Exception:
@@ -248,7 +246,7 @@ class IOController(object):
                 _("Cannot open %s because it doesn't exist") % filename
             )
             # Later on macOS, where showing it now hangs the app
-            if operating_system.isMac():
+            if operating_system.is_mac():
                 patterns.later.soon(
                     None,
                     showerror,
@@ -310,7 +308,7 @@ class IOController(object):
             try:
                 with wx.BusyCursor():
                     self.__task_file.merge(filename)
-            except persistence.xml.reader.XMLReaderTooNewException:
+            except persistence.xml.reader.XMLReaderTooNewError:
                 self.__show_too_new_error_message(filename, showerror)
                 return
             except Exception:
@@ -321,7 +319,7 @@ class IOController(object):
             )
             self.__add_recent_file(filename)
 
-    def on_changed_on_disk(self, event):  # pylint: disable=W0613
+    def on_changed_on_disk(self, event):
         """Another program changed the open file. Saving would replace
         its changes, so it waits until they are merged in, the file is
         reloaded, or saved under another name (docs/PERSISTENCE_XML.md,
@@ -385,7 +383,7 @@ class IOController(object):
         filename = self.__task_file.filename()
         try:
             self.__task_file.merge_changes_on_disk()
-        except Exception:  # pylint: disable=W0703
+        except Exception:
             self.__show_generic_error_message(filename, showerror)
             return False
         self.__message_callback(
@@ -402,7 +400,7 @@ class IOController(object):
         on_disk = persistence.TaskFile(read_only=True)
         try:
             on_disk.load(filename)
-        except Exception:  # pylint: disable=W0703
+        except Exception:
             self.__show_generic_error_message(filename, showerror)
             return
         finally:
@@ -421,7 +419,7 @@ class IOController(object):
                 return True
             else:
                 return self.save_as(showerror=showerror)
-        elif not self.__task_file.isEmpty():
+        elif not self.__task_file.is_empty():
             return self.save_as(showerror=showerror)  # Ask for filename
         else:
             return False
@@ -534,13 +532,13 @@ class IOController(object):
             else:
                 filename = task_file.filename()
                 task_file.save()
-        except resourcelock.LockInUse as in_use:
+        except resourcelock.LockInUseError as in_use:
             showerror(
                 resourcelock.in_use_message(filename, in_use.owner),
                 **self.__error_message_options
             )
             return False
-        except Exception as reason:  # pylint: disable=W0703
+        except Exception as reason:
             # Not only OSError: e.g. the file changed on disk
             log_step("cannot save %s" % filename, prefix="FILE", exc=True)
             error_message = _("Cannot save %s\n%s") % (
@@ -578,8 +576,8 @@ class IOController(object):
         if filename:
             templates = persistence.TemplateList(settings.templates_dir())
             try:
-                templates.copyTemplate(filename)
-            except Exception as reason:  # pylint: disable=W0703
+                templates.copy_template(filename)
+            except Exception as reason:
                 error_message = _("Cannot import template %s\n%s") % (
                     filename,
                     str(reason),
@@ -589,7 +587,8 @@ class IOController(object):
     def close(self, force=False):
         if self.__task_file.need_save():
             if force:
-                # No user interaction, since we're forced to close right now.
+                # No user interaction, since we're forced to close right
+                # now.
                 if self.__task_file.filename():
                     self.__save_unasked()
                 else:
@@ -623,7 +622,7 @@ class IOController(object):
         file_dialog_opts,
         writer_class,
         viewer,
-        selectionOnly,
+        selection_only,
         openfile=open_text,
         showerror=wx.MessageBox,
         filename=None,
@@ -642,7 +641,7 @@ class IOController(object):
                 return False
             with fd:
                 count = writer_class(fd, filename).write(
-                    viewer, selectionOnly, **kwargs
+                    viewer, selection_only, **kwargs
                 )
             self.__message_callback(
                 _("Exported %(count)d items to " "%(filename)s")
@@ -655,8 +654,8 @@ class IOController(object):
     def export_as_html(
         self,
         viewer,
-        selectionOnly=False,
-        separateCSS=False,
+        selection_only=False,
+        separate_css=False,
         columns=None,
         openfile=open_text,
         showerror=wx.MessageBox,
@@ -672,21 +671,21 @@ class IOController(object):
             file_opts,
             persistence.HTMLWriter,
             viewer,
-            selectionOnly,
+            selection_only,
             openfile,
             showerror,
             filename,
             file_exists,
-            separateCSS=separateCSS,
+            separate_css=separate_css,
             columns=columns,
-            taskFile=self.__task_file,
+            task_file=self.__task_file,
         )
 
     def export_as_csv(
         self,
         viewer,
-        selectionOnly=False,
-        separateDateAndTimeColumns=False,
+        selection_only=False,
+        separate_date_and_time_columns=False,
         columns=None,
         file_exists=os.path.exists,
         default_filename=None,
@@ -699,18 +698,18 @@ class IOController(object):
             file_opts,
             persistence.CSVWriter,
             viewer,
-            selectionOnly,
-            separateDateAndTimeColumns=separateDateAndTimeColumns,
+            selection_only,
+            separate_date_and_time_columns=separate_date_and_time_columns,
             columns=columns,
             file_exists=file_exists,
-            taskFile=self.__task_file,
+            task_file=self.__task_file,
         )
 
     def export_as_icalendar(
         self,
         viewer,
-        selectionOnly=False,
-        selectedFields=None,
+        selection_only=False,
+        selected_fields=None,
         default_filename=None,
         file_exists=os.path.exists,
     ):
@@ -721,12 +720,12 @@ class IOController(object):
         return self.export(
             _("Export as iCalendar"),
             file_opts,
-            persistence.iCalendarWriter,
+            persistence.ICalendarWriter,
             viewer,
-            selectionOnly,
+            selection_only,
             file_exists=file_exists,
-            selectedFields=selectedFields,
-            taskFile=self.__task_file,
+            selected_fields=selected_fields,
+            task_file=self.__task_file,
         )
 
     def import_csv(self, **kwargs):
@@ -782,8 +781,9 @@ class IOController(object):
                 os.path.abspath(filename)
             )
         if filename and (flag & wx.FD_SAVE):
-            # On Ubuntu, the default extension is not added automatically to
-            # a filename typed by the user. Add the extension if necessary.
+            # On Ubuntu, the default extension is not added
+            # automatically to a filename typed by the user. Add the
+            # extension if necessary.
             extension = os.path.extsep + file_dialog_opts["default_extension"]
             if not filename.endswith(extension):
                 filename += extension
@@ -832,7 +832,7 @@ class IOController(object):
         history = patterns.CommandHistory()
         return not (
             self.__task_file.filename()
-            or not self.__task_file.isEmpty()
+            or not self.__task_file.is_empty()
             or history.has_history()
             or history.has_future()
         )
@@ -872,19 +872,19 @@ class IOController(object):
         )
         message = _("Error while reading %s:\n") % filename + limited_exception
         man = persistence.BackupManifest()
-        if show_backups and man.hasBackups(filename):
+        if show_backups and man.has_backups(filename):
             message += "\n" + _(
                 "The backup manager will now open to allow you to restore\n"
                 "an older version of this file."
             )
         showerror(message, **self.__error_message_options)
 
-        if show_backups and man.hasBackups(filename):
+        if show_backups and man.has_backups(filename):
             dlg = BackupManagerDialog(None, filename)
             try:
                 if dlg.ShowModal() == wx.ID_OK:
                     patterns.later.soon(
-                        None, self.open, dlg.restoredFilename()
+                        None, self.open, dlg.restored_filename()
                     )
             finally:
                 dlg.Destroy()

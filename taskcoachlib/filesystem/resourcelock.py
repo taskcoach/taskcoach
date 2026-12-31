@@ -64,7 +64,7 @@ _RETRY_DELAY = 0.1
 _held_locks = {}
 
 
-class LockInUse(Exception):
+class LockInUseError(Exception):
     """Raised when a running Task Coach holds the lock.
 
     owner is the owner record as a dict, empty when the other instance
@@ -82,10 +82,10 @@ def acquire(path, purpose):
 
     Returns the existing lock when this process already holds it, so a
     lock taken early (for example at startup) is simply adopted later.
-    Raises LockInUse when another running Task Coach holds it. When no
-    lock can be taken at all (read-only location, no OS locking and no
-    writable lock file), the returned lock has mode "none" and the
-    resource is used unlocked.
+    Raises LockInUseError when another running Task Coach holds it.
+    When no lock can be taken at all (read-only location, no OS
+    locking and no writable lock file), the returned lock has mode
+    "none" and the resource is used unlocked.
     """
     key = _key(path)
     lock = _held_locks.get(key)
@@ -103,7 +103,7 @@ def holding(path, purpose):
     write to a file this process does not keep open (restoring a
     backup). A lock this process already holds is used and kept; one
     taken here is released afterwards, so the block must not hand it
-    on (a LockedTaskFile would adopt it). Raises LockInUse like
+    on (a LockedTaskFile would adopt it). Raises LockInUseError like
     acquire()."""
     held = _held_locks.get(_key(path))
     lock = acquire(path, purpose)
@@ -288,11 +288,12 @@ class ResourceLock:
                 time.sleep(_RETRY_DELAY)
         owner = _read_record(self._fd)
         self._log("in use (OS lock held by %s)" % (_describe(owner)))
-        raise LockInUse(self.path, owner)
+        raise LockInUseError(self.path, owner)
 
     def _check_owner(self, owner):
-        """Step 3 of acquire(): raise LockInUse if the record's owner
-        still holds the lock, otherwise log why it is taken over."""
+        """Step 3 of acquire(): raise LockInUseError if the record's
+        owner still holds the lock, otherwise log why it is taken
+        over."""
         here = owner.get("host", "").lower() == socket.gethostname().lower()
         if self.mode == "os":
             reason = "the OS lock was free"
@@ -302,7 +303,7 @@ class ResourceLock:
             reason = "its process no longer runs"
         else:
             self._log("in use (no OS locking; %s runs)" % _describe(owner))
-            raise LockInUse(self.path, owner)
+            raise LockInUseError(self.path, owner)
         self._log(
             "took over the lock of process %s on %s: %s"
             % (owner.get("pid"), owner.get("host", "?"), reason)

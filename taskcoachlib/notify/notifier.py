@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 
-class AbstractNotifier(object):
+class AbstractNotifier:
     """
     Abstract base class for interfacing with notification systems.
     Uses the universal notifier (Task Coach's own notification popups).
@@ -30,7 +30,7 @@ class AbstractNotifier(object):
     _notifier = None
     _enabled = True
 
-    def isAvailable(self):
+    def is_available(self):
         raise NotImplementedError
 
     def notify(self, title, summary, bitmap, **kwargs):
@@ -39,11 +39,11 @@ class AbstractNotifier(object):
     @classmethod
     def register(cls, notifier):
         """Register the universal notifier."""
-        if notifier.isAvailable():
+        if notifier.is_available():
             cls._notifier = notifier
 
     @classmethod
-    def getSimple(cls):
+    def get_simple(cls):
         """
         Returns a notifier suitable for simple notifications.
         Uses the universal notifier on all platforms.
@@ -54,7 +54,7 @@ class AbstractNotifier(object):
         else:
 
             class DummyNotifier(AbstractNotifier):
-                def isAvailable(self):
+                def is_available(self):
                     return True
 
                 def notify(self, title, summary, bitmap, **kwargs):
@@ -63,5 +63,5 @@ class AbstractNotifier(object):
             return DummyNotifier()
 
     @classmethod
-    def disableNotifications(cls):
+    def disable_notifications(cls):
         cls._enabled = False

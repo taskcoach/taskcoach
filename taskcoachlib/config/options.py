@@ -20,31 +20,31 @@ import optparse
 from taskcoachlib import meta
 
 
-class OptionParser(optparse.OptionParser, object):
+class OptionParser(optparse.OptionParser):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.__addOptionGroups()
-        self.__addOptions()
+        self.__add_option_groups()
+        self.__add_options()
 
-    def __addOptionGroups(self):
-        self.__getAndAddOptions("OptionGroup", self.add_option_group)
+    def __add_option_groups(self):
+        self.__get_and_add_options("_option_group", self.add_option_group)
 
-    def __addOptions(self):
-        self.__getAndAddOptions("Option", self.add_option)
+    def __add_options(self):
+        self.__get_and_add_options("_option", self.add_option)
 
-    def __getAndAddOptions(self, suffix, add_option):
-        for get_option in self.__methodsEndingWith(suffix):
+    def __get_and_add_options(self, suffix, add_option):
+        for get_option in self.__methods_ending_with(suffix):
             add_option(get_option(self))
 
-    def __methodsEndingWith(self, suffix):
+    def __methods_ending_with(self, suffix):
         return [
             method
-            for name, method in list(vars(self.__class__).items())
+            for name, method in vars(self.__class__).items()
             if name.endswith(suffix)
         ]
 
 
-class OptionGroup(optparse.OptionGroup, object):
+class OptionGroup(optparse.OptionGroup):
     pass
 
 
@@ -54,7 +54,7 @@ class ApplicationOptionParser(OptionParser):
         kwargs["version"] = "%s %s" % (meta.data.name, meta.data.version)
         super().__init__(*args, **kwargs)
 
-    def profileOption(self):
+    def profile_option(self):
         return optparse.Option(
             "--profile",
             default=False,
@@ -62,7 +62,7 @@ class ApplicationOptionParser(OptionParser):
             help=optparse.SUPPRESS_HELP,
         )
 
-    def iniOption(self):
+    def ini_option(self):
         return optparse.Option(
             "-i",
             "--ini",
@@ -70,7 +70,7 @@ class ApplicationOptionParser(OptionParser):
             help="use the specified INIFILE for storing settings",
         )
 
-    def languageOption(self):
+    def language_option(self):
         return optparse.Option(
             "-l",
             "--language",
@@ -79,7 +79,7 @@ class ApplicationOptionParser(OptionParser):
             choices=sorted(
                 [
                     lang
-                    for (lang, enabled) in list(meta.data.languages.values())
+                    for (lang, enabled) in meta.data.languages.values()
                     if lang is not None
                 ]
                 + ["en"]
@@ -87,7 +87,7 @@ class ApplicationOptionParser(OptionParser):
             help='use the specified LANGUAGE for the GUI (e.g. "nl" or "fr"',
         )
 
-    def poOption(self):
+    def po_option(self):
         return optparse.Option(
             "-p",
             "--po",

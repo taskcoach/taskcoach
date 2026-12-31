@@ -21,7 +21,7 @@ from . import attachment
 
 
 class AttachmentSorter(base.Sorter):
-    DomainObjectClass = attachment.Attachment
+    domain_object_class = attachment.Attachment
 
     @classmethod
     def sorted_classes(cls):

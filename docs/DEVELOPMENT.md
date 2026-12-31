@@ -203,27 +203,36 @@ Canon decision by designer, 2026-09-28.
   in `pyproject.toml`, `[tool.black]`). black output is PEP 8 compliant;
   running it is the standard way to fix whitespace and wrapping. Wrap
   comments and docstrings by hand at 72.
-- **Lint with flake8.** Some codes are expected and must NOT be "fixed",
-  e.g. `N802/N803/N812/N813` on wxPython's mixed-case names.
+- **Lint with flake8.** wxPython's mixed-case names are expected and
+  must NOT be "fixed": the names kept are listed in `.flake8`
+  (`ignore-names`), so pep8-naming reports only a new one.
 - **Run the static checks before pushing**; CI runs them on each pull
   request (`.github/workflows/checks.yml`). They catch what fails only
-  when its line runs: undefined names, and names a rename missed.
+  when its line runs (undefined names, names a rename missed) and a
+  name not in PEP 8's style.
 
   ```
   .venv/bin/python -m flake8 --select=E9,F63,F7,F821,F822,F823 taskcoachlib tests tools taskcoach.py setup.py
+  .venv/bin/python -m flake8 --select=N taskcoachlib tests tools taskcoach.py setup.py
   .venv/bin/python tools/check_renames.py
   ```
 
   A library name `check_renames.py` mistakes for a missed rename goes
-  in its `ALLOWED` table, with the reason.
+  in its `ALLOWED` table, with the reason. A new override of a wx
+  method goes in `.flake8`'s `ignore-names`
+  ([PEP8_MIGRATION.md](PEP8_MIGRATION.md#the-keep-list)).
 - **Time resolution:** dates, times and durations are whole seconds;
   only log timestamps carry fractions. `DateTime` and `TimeDelta`
   enforce it. Ruling and scope:
   [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#time-resolution).
-- **Naming:** `snake_case` by default. Keep CamelCase when the name
-  comes from wx (method overrides, duck-typed wx interfaces) or is
-  name-coupled (event type strings, `getattr` dispatch, the
-  `renderXxx`/`humanReadable` coupling).
+- **Naming:** `snake_case` by default, classes in CapWords. Keep
+  wx's CamelCase when the name comes from wx (method overrides,
+  duck-typed wx interfaces). A name coupled by a string (`getattr`
+  dispatch, a `hasattr()` probe) is renamed with the string or the
+  code that builds it. A name stored in settings or task files (a
+  column name, a sort key) keeps its spelling there; the code converts
+  it to the method's name (`snake_case()` in
+  `taskcoachlib/tools/names.py`).
 - **Every changed line follows PEP 8**, whatever the code around it
   does: new names in snake_case, tests included; a camelCase method
   whose body is rewritten is renamed, with its siblings when the
@@ -403,7 +412,11 @@ current release."
 Versions are Major.Minor.Milestone.Patch. A bump bigger than a patch
 raises the Milestone and resets the patch (2.0.2.27 to 2.0.3.0), never
 the Minor (**ruled by designer 2026-09-28**): a lower patch in the
-same milestone would sort as a downgrade for package managers.
+same milestone would sort as a downgrade for package managers. A
+change across most of the code raises the Milestone even when users
+notice nothing: the end of the PEP 8 migration made 2.0.3.13's
+successor 2.0.4.0 (**ruled by designer 2026-12-24**: "Version will go
+to 2.0.4 because this is a major change").
 
 A version change sets `version`, `patch` and the release date in
 `taskcoachlib/meta/data.py` and the package names in `README.md`, opens

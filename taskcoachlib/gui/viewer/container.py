@@ -21,9 +21,10 @@ import wx.lib.agw.aui as aui
 import wx
 
 
-class ViewerContainer(object):
-    """ViewerContainer is a container of viewers. It has a containerWidget
-    that displays the viewers. The containerWidget is assumed to be
+class ViewerContainer:
+    """ViewerContainer is a container of viewers. It has a
+    container_widget that displays the viewers. The container_widget is
+    assumed to be
     an AUI managed frame. The ViewerContainer knows which of its viewers
     is active and dispatches method calls to the active viewer or to the
     first viewer that can handle the method. This allows other GUI
@@ -31,16 +32,17 @@ class ViewerContainer(object):
     it a regular viewer."""
 
     def __init__(self, container_widget, *args, **kwargs):
-        self.containerWidget = container_widget
-        self._notifyActiveViewer = False
+        self.container_widget = container_widget
+        self._notify_active_viewer = False
         self._focus_skipped = False  # While the main window was minimized
         self.__bind_event_handlers()
         self.viewers = []
         super().__init__(*args, **kwargs)
 
     def components_created(self):
-        self._notifyActiveViewer = True
-        # Activate the first viewer (TaskViewer) as the default at startup
+        self._notify_active_viewer = True
+        # Activate the first viewer (TaskViewer) as the default at
+        # startup
         if self.viewers:
             self.activate_viewer(self.viewers[0])
 
@@ -70,8 +72,8 @@ class ViewerContainer(object):
 
     def __bind_event_handlers(self):
         """Register for pane closing, activating and floating events."""
-        self.containerWidget.Bind(aui.EVT_AUI_PANE_CLOSE, self.on_page_closed)
-        self.containerWidget.Bind(
+        self.container_widget.Bind(aui.EVT_AUI_PANE_CLOSE, self.on_page_closed)
+        self.container_widget.Bind(
             aui.EVT_AUI_PANE_ACTIVATED, self.on_page_changed
         )
 
@@ -83,24 +85,24 @@ class ViewerContainer(object):
 
     def add_viewer(self, viewer, floating=False):
         """Add a new pane with the specified viewer."""
-        self.containerWidget.add_pane(
+        self.container_widget.add_pane(
             viewer, viewer.title(), floating=floating
         )
         self.viewers.append(viewer)
         if len(self.viewers) == 1:
             self.activate_viewer(viewer)
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self.on_status_changed,
-            eventType=viewer.viewer_status_event_type(),
-            eventSource=viewer,
+            event_type=viewer.viewer_status_event_type(),
+            event_source=viewer,
         )
 
     def close_viewer(self, viewer):
         """Close the specified viewer."""
         if viewer == self.active_viewer():
             self.advance_selection(False)
-        pane = self.containerWidget.manager.GetPane(viewer)
-        self.containerWidget.manager.ClosePane(pane)
+        pane = self.container_widget.manager.GetPane(viewer)
+        self.container_widget.manager.ClosePane(pane)
 
     def __getattr__(self, attribute):
         """Forward unknown attributes to the active viewer or the first
@@ -109,7 +111,7 @@ class ViewerContainer(object):
 
     def active_viewer(self):
         """Return the active (selected) viewer."""
-        all_panes = self.containerWidget.manager.GetAllPanes()
+        all_panes = self.container_widget.manager.GetAllPanes()
         for pane in all_panes:
             if pane.IsToolbar():
                 continue
@@ -123,10 +125,10 @@ class ViewerContainer(object):
 
     def activate_viewer(self, viewer_to_activate):
         """Activate (select) the specified viewer."""
-        self.containerWidget.manager.ActivatePane(viewer_to_activate)
-        pane_info = self.containerWidget.manager.GetPane(viewer_to_activate)
+        self.container_widget.manager.ActivatePane(viewer_to_activate)
+        pane_info = self.container_widget.manager.GetPane(viewer_to_activate)
         if pane_info.IsNotebookPage():
-            self.containerWidget.manager.ShowPane(viewer_to_activate, True)
+            self.container_widget.manager.ShowPane(viewer_to_activate, True)
         # Its window in front for the keys to reach it: a floating
         # view's own, or the main window from a floating view
         # (docs/AUI.md, Floating Views and the Keys)
@@ -170,7 +172,7 @@ class ViewerContainer(object):
             return
         self.__ensure_active_viewer_has_focus()
         self.send_viewer_status_event()
-        if self._notifyActiveViewer and self.active_viewer() is not None:
+        if self._notify_active_viewer and self.active_viewer() is not None:
             self.active_viewer().activate()
         event.Skip()
 
@@ -194,11 +196,12 @@ class ViewerContainer(object):
         patterns.Event(self.status_event_type(), self).send()
 
     def __ensure_active_viewer_has_focus(self):
-        """Set focus on active viewer, unless a text control inside it has focus.
+        """Set focus on active viewer, unless a text control inside it
+        has focus.
 
-        Simple rule: always set focus on the active viewer EXCEPT when a text
-        control (search box, etc.) inside that viewer already has focus.
-        """
+        Simple rule: always set focus on the active viewer EXCEPT when a
+        text control (search box, etc.) inside that viewer already has
+        focus."""
         viewer = self.active_viewer()
         if not viewer:
             return
@@ -212,11 +215,14 @@ class ViewerContainer(object):
         # Check if a text control inside the active viewer has focus
         window = wx.Window.FindFocus()
         if isinstance(window, (wx.TextCtrl, wx.SearchCtrl, wx.ComboBox)):
-            # Walk up to see if this text control is inside the active viewer
+            # Walk up to see if this text control is inside the active
+            # viewer
             parent = window
             while parent:
                 if parent == viewer:
-                    return  # Text control is in active viewer, don't steal focus
+                    # Text control is in active viewer, don't steal
+                    # focus
+                    return
                 parent = parent.GetParent()
 
         # Set focus on the viewer
@@ -248,9 +254,10 @@ class ViewerContainer(object):
         # be prepared:
         if viewer in self.viewers:
             self.viewers.remove(viewer)
-            # Unsubscribe from the viewer's status event before detaching
-            patterns.Publisher().removeObserver(
+            # Unsubscribe from the viewer's status event before
+            # detaching
+            patterns.Publisher().remove_observer(
                 self.on_status_changed,
-                eventType=viewer.viewer_status_event_type(),
+                event_type=viewer.viewer_status_event_type(),
             )
             viewer.detach()

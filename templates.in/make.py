@@ -22,7 +22,7 @@ import os
 import xml.etree.ElementTree as ET
 
 
-def dumpTemplate(filename, fd):
+def dump_template(filename, fd):
     path, name = os.path.split(filename)
     name, ext = os.path.splitext(name)
 
@@ -37,7 +37,7 @@ def dumpTemplate(filename, fd):
         fd.write("    _(%s)\n" % repr(subject.encode("UTF-8")))
 
 
-def dumpDirectory(path):
+def dump_directory(path):
     fd = open(
         os.path.join(
             "..", "taskcoachlib", "persistence", "xml", "templates.py"
@@ -45,16 +45,15 @@ def dumpDirectory(path):
         "w",
         encoding="utf-8",
     )
-    fd.write("# -*- coding: UTF-8 -*-\n\n")
     fd.write("from taskcoachlib.i18n import _\n\n")
-    fd.write("def getDefaultTemplates():\n")
+    fd.write("\ndef get_default_templates():\n")
     fd.write("    templates = []\n")
 
     for name in os.listdir(path):
-        dumpTemplate(os.path.join(path, name), fd)
+        dump_template(os.path.join(path, name), fd)
 
     fd.write("\n    return templates\n")
 
 
 if __name__ == "__main__":
-    dumpDirectory(".")
+    dump_directory(".")

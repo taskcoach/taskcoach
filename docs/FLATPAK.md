@@ -49,7 +49,7 @@ Flathub review:
 | Grant | Why |
 |-------|-----|
 | `--socket=x11`, `--share=ipc`, `--device=dri`, `--env=GDK_BACKEND=x11` | Display and rendering. X11-only: wxPython's AUI docking is unusable on native Wayland ([WAYLAND_ISSUES.md](WAYLAND_ISSUES.md#aui-docking)), so Task Coach declares as an X11 app and runs via XWayland on Wayland sessions. Per Flathub, an app without native Wayland support uses `--socket=x11`; also granting `--socket=wayland` is a lint error (`finish-args-contains-both-x11-and-wayland`) and would not provide X11 on Wayland anyway. |
-| `--filesystem=home` | Read/write `.tsk` files (plus attachments and HTML/CSV/iCal exports) at arbitrary paths; wx 3.2.x's file dialogs don't use the XDG portal. Migrating to the portal to drop this is a **postponed** TODO — see [File access and the file-chooser portal](#file-access-and-the-file-chooser-portal). |
+| `--filesystem=home` | Read/write `.tsk` files (plus attachments and HTML/CSV/iCal exports) at arbitrary paths. The file dialogs already open through the XDG portal (wxWidgets 3.3); dropping the grant is **postponed**, see [File access and the file-chooser portal](#file-access-and-the-file-chooser-portal). |
 | `--talk-name=org.kde.StatusNotifierWatcher` | System-tray icon |
 | `--talk-name=org.gnome.Mutter.IdleMonitor` | Optional idle detection on GNOME ([IDLE.md](IDLE.md)) |
 | `--share=network` | The start-up version check ([PACKAGING.md](PACKAGING.md#version-check)), Task Coach's only network use: a bundle installed from the releases has no update channel, so this notice is how its users learn of a new version. **Ruled by designer 2026-10-06** (P110 in [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#pre-existing-issues)). |
@@ -69,19 +69,18 @@ not a direct grant.
 > **Status: postponed.** The Flatpak build retains `--filesystem=home`. The
 > portal migration described here is a future Flathub-cleanup TODO — a prototype
 > was implemented and then **reverted**. The Flatpak now builds wxPython 4.3.1
-> (wxWidgets 3.3), which should provide the portal automatically; dropping the
-> grant is pending a sandbox test (see the end of this section). This is the **only** place this
-> TODO is tracked, because it is relevant only to the Flatpak build.
+> (wxWidgets 3.3), which provides the portal automatically; dropping the
+> grant is deferred with Flathub (see the end of this section).
 
-Task Coach reads and writes user-chosen files in **one** place:
+Task Coach asks for files in **three** places. Most go through
 `__ask_user_for_file()` in `taskcoachlib/gui/iocontroller.py`, which calls
-`wx.FileSelector` (a thin wrapper over `wxFileDialog`). Everything funnels
-through it — open / save / save-as / save-selection / save-as-template and **all**
-exports (`exportAsHTML` / `exportAsCSV` / `exportAsICalendar`
-all call `export()` -> `__askUserForFile`). The only other file dialog is the
-Backup Manager's own `wx.FileDialog` in
-`taskcoachlib/gui/dialog/backupmanager.py`. So file access is effectively **two
-call sites**, not a scattered concern.
+`wx.FileSelector` (a thin wrapper over `wxFileDialog`): open, merge, save-as,
+save-selection, the CSV and template imports, and **all** exports
+(`export_as_html` / `export_as_csv` / `export_as_icalendar` all call
+`export()` -> `__ask_user_for_file`). The others are `attachment_selector()`
+in `taskcoachlib/widgets/dialog.py`, also a `wx.FileSelector` (Add attachment,
+an attachment editor's Browse), and the Backup Manager's own `wx.FileDialog`
+in `taskcoachlib/gui/dialog/backupmanager.py`.
 
 **Why the portal is needed.** On GTK, `wxFileDialog` in wxWidgets **3.2.x**
 (what wxPython 4.2.x bundles, e.g. 4.2.5 with wxWidgets **3.2.9**) is built with
@@ -97,8 +96,7 @@ only by `GtkFileChooserNative`, which wx 3.2.x never instantiates.
 pattern dates to the project's earliest recorded commit (a 2005 `cvs2svn`
 migration; export-to-CSV was added 2006) — roughly **11 years before**
 `xdg-desktop-portal` and `GtkFileChooserNative` existed (GTK 3.20, 2016). wx
-simply predates the sandbox/portal layer and the call site was carried forward
-unchanged (the only recent touch to `iocontroller.py` is a 2024 source-tree move).
+simply predates the sandbox/portal layer and the call was carried forward.
 
 **wxWidgets 3.3 fixes it upstream, and the Flatpak now bundles it.**
 wxWidgets **3.3.0** instantiates `GtkFileChooserNative` (when GTK >= 3.20 and
@@ -109,10 +107,10 @@ the grant could be dropped. wxPython 4.3.0 (July 2026) was the first release
 built on wxWidgets 3.3, and the Flatpak manifest builds 4.3.1 from its sdist.
 
 **TODO (postponed): migrate file access to the portal.** The fix for a future
-Flathub effort is to call the portal ourselves at the two chokepoints — what GTK
+Flathub effort is to call the portal ourselves at the three places, as GTK
 apps did directly years ago (e.g. Pinta, revolt). A helper (e.g.
-`taskcoachlib/gui/filechooser.py`) wired into `iocontroller.__ask_user_for_file`
-and `backupmanager._OnRestore` would:
+`taskcoachlib/gui/filechooser.py`) wired into `iocontroller.__ask_user_for_file`,
+`attachment_selector` and `backupmanager._on_restore` would:
 
 - In a sandbox (detected via `os.path.exists('/.flatpak-info')`), invoke
   **`org.freedesktop.portal.FileChooser`** over D-Bus (via PyGObject / `Gio` —
@@ -298,8 +296,9 @@ pinned pip sources, builds the offline manifest with the official
 `flatpak/flatpak-github-actions/flatpak-builder` action, runs
 `flatpak-builder-lint` (manifest / appstream / repo), uploads the `.flatpak`
 bundle plus the generated sources as artifacts, and attaches the bundle to the
-GitHub Release on a `v*` tag. The build cache key is the action default so the
-slow wxPython compile is reused across commits (see the wxPython section).
+GitHub Release on a release tag (`vX.Y.Z.P`). The build cache is restored and
+saved around the build, so the slow wxPython compile is reused across commits
+(see the wxPython section).
 
 ## Distribution
 
@@ -373,8 +372,8 @@ the Flathub
   (`.mime.xml` + metainfo `<provides>`), so `.tsk` files open the app.
 - **Metainfo**: id, license, developer, `content_rating`, `url`s, current 2.x
   screenshots, and a `<releases>` entry with notes.
-- **Permissions**: no notification grant; only tray and idle talk-names (no
-  network, no secrets: mail stays local,
+- **Permissions**: no notification grant; tray and idle talk-names, and the
+  network for the start-up version check (no secrets: mail stays local,
   [EMAIL_ATTACHMENTS.md](EMAIL_ATTACHMENTS.md#decisions) 8). File access
   uses **`--filesystem=home`** (the portal migration that would drop it is a
   postponed TODO — see [File access](#file-access-and-the-file-chooser-portal)).
@@ -391,18 +390,18 @@ the Flathub
    `sha256`) from `github.com/taskcoach/taskcoach`. Also commit the two generated
    `python3-*.json` files there (Flathub does not generate at build time).
 2. **Remaining lint is understood.** CI runs the `manifest`, `appstream`, and
-   `repo` checks (the same ones Flathub runs). After the X11-only change the open
-   items are: `finish-args-home-filesystem-access` (the intentional
-   `--filesystem=home` grant — not an auto-reject; it triggers reviewer
-   discussion, and the portal migration that would remove it is postponed, see
-   [File access](#file-access-and-the-file-chooser-portal)), and the `appstream`
-   screenshot errors, which only fire because the metainfo screenshot URLs point
-   at `master` where the images land on merge. Reproduce locally with:
+   `repo` checks (the same ones Flathub runs). After the X11-only change one open
+   item is `finish-args-home-filesystem-access` (the intentional
+   `--filesystem=home` grant: not an auto-reject; it triggers reviewer
+   discussion, and dropping it is postponed, see
+   [File access](#file-access-and-the-file-chooser-portal)). Reproduce locally
+   with:
    ```bash
    flatpak install -y flathub org.flatpak.Builder
    flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
        manifest build.in/flatpak/io.github.taskcoach.TaskCoach.yaml
-   flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo repo
+   flatpak run --command=flatpak-builder-lint org.flatpak.Builder \
+       repo build/flatpak/repo   # made by scripts/build-flatpak.sh
    ```
 3. **Verify ID ownership.** Ownership of `io.github.taskcoach.*` is proven by
    signing into Flathub with the GitHub account that controls

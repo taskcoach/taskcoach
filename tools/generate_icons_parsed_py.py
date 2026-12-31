@@ -3,7 +3,8 @@
 
 Reads icons.json, contexts.json, and index.theme for each active theme,
 pre-resolves all icon file paths per size, and writes a single Python
-module that the app imports at runtime. No JSON/theme parsing at runtime.
+module that the app imports at runtime. No JSON/theme parsing at
+runtime.
 
 Also validates that the `sizes` field in each icon entry matches what's
 actually on disk (errors on mismatch).
@@ -15,18 +16,19 @@ Options:
     --update-sizes  Rebuild `sizes` from disk and remove `source_sizes`,
                     saving changes back to icons.json.
 
-If theme is specified, only regenerate that theme's icons_parsed.py file.
-If no theme specified, regenerate all active themes with icons.
+If theme is specified, only regenerate that theme's icons_parsed.py
+file. If no theme specified, regenerate all active themes with icons.
 
 Examples:
-    python tools/generate_icons_parsed_py.py                       # Regenerate all
-    python tools/generate_icons_parsed_py.py oxygen                # Regenerate oxygen only
-    python tools/generate_icons_parsed_py.py --update-sizes        # Rebuild sizes for all
-    python tools/generate_icons_parsed_py.py --update-sizes nuvola # Rebuild sizes for nuvola
+    # Regenerate all, or oxygen only
+    python tools/generate_icons_parsed_py.py
+    python tools/generate_icons_parsed_py.py oxygen
+    # Rebuild the sizes of all, or of nuvola only
+    python tools/generate_icons_parsed_py.py --update-sizes
+    python tools/generate_icons_parsed_py.py --update-sizes nuvola
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -36,19 +38,23 @@ REPO_ROOT = SCRIPT_DIR.parent
 ICONS_DIR = REPO_ROOT / "taskcoachlib" / "gui" / "icons"
 
 # Import the Theme class from icon_theme_processor (unmodified copy from
-# icon-distillery). We construct Theme objects directly, not via ThemeCatalog.
+# icon-distillery). We construct Theme objects directly, not via
+# ThemeCatalog.
 sys.path.insert(0, str(SCRIPT_DIR))
 from icon_theme_processor import Theme, save_json_compact_arrays
 
 
-def generate_icons_parsed_py(theme_id: str, update_sizes: bool = False) -> bool:
+def generate_icons_parsed_py(
+    theme_id: str, update_sizes: bool = False
+) -> bool:
     """Generate {theme}/icons_parsed.py from theme data files.
 
     Uses the Theme class from icon_theme_processor to parse index.theme,
-    contexts.json, and icons.json. Pre-resolves file paths for every icon
-    at every available size.
+    contexts.json, and icons.json. Pre-resolves file paths for every
+    icon at every available size.
 
-    Always validates that `sizes` in icons.json matches sizes found on disk.
+    Always validates that `sizes` in icons.json matches sizes found on
+    disk.
 
     If update_sizes is True, also:
     - Rebuilds `sizes` from disk (sorted list of sizes with files)
@@ -64,18 +70,22 @@ def generate_icons_parsed_py(theme_id: str, update_sizes: bool = False) -> bool:
     out_path = theme_dir / "icons_parsed.py"
 
     # Validate required files
-    for required, label in [(icons_json, "icons.json"),
-                            (contexts_json, "contexts.json"),
-                            (index_theme, "index.theme")]:
+    for required, label in [
+        (icons_json, "icons.json"),
+        (contexts_json, "contexts.json"),
+        (index_theme, "index.theme"),
+    ]:
         if not required.exists():
             print(f"Error: {label} not found: {required}")
             return False
 
-    # Construct a Theme object. theme_dir is relative to _PROJECT_DIR which
-    # is SCRIPT_DIR.parent (= REPO_ROOT). So we pass the relative path from
-    # repo root.
+    # Construct a Theme object. theme_dir is relative to _PROJECT_DIR
+    # which is SCRIPT_DIR.parent (= REPO_ROOT). So we pass the relative
+    # path from repo root.
     rel_theme_dir = str(theme_dir.relative_to(REPO_ROOT))
-    config = {}  # minimal config — Theme only needs it for metadata we don't use
+    config = (
+        {}
+    )  # minimal config - Theme only needs it for metadata we don't use
     theme = Theme(theme_id, theme_id, rel_theme_dir, config)
 
     icons_data = theme.icons_data
@@ -132,25 +142,35 @@ def generate_icons_parsed_py(theme_id: str, update_sizes: bool = False) -> bool:
         if duplicate_of:
             entry["duplicate_of"] = duplicate_of
             entry["paths"] = {}
-            # Check for physical files that should not exist for duplicates
+            # Check for physical files that should not exist for
+            # duplicates
             if filename and context_id:
                 xdg_context = contexts.get(context_id, {}).get("xdg_context")
                 if xdg_context:
-                    for (size, xdg_ctx), dir_paths in size_context_dirs.items():
+                    for (
+                        size,
+                        xdg_ctx,
+                    ), dir_paths in size_context_dirs.items():
                         if xdg_ctx != xdg_context:
                             continue
                         for dir_path in dir_paths:
                             full_path = theme_dir / dir_path / filename
                             if full_path.exists():
-                                print(f"ERROR! Duplicate icon '{icon_id}' has physical file: {dir_path}/{filename} "
-                                      f"(duplicate_of '{duplicate_of}') — remove the file or the duplicate_of flag",
-                                      file=sys.stderr)
+                                print(
+                                    f"ERROR! Duplicate icon '{icon_id}' has "
+                                    f"physical file: {dir_path}/{filename} "
+                                    f"(duplicate_of '{duplicate_of}') - "
+                                    "remove the file or the duplicate_of "
+                                    "flag",
+                                    file=sys.stderr,
+                                )
         elif filename and context_id:
             # Resolve paths using index.theme lookup
             xdg_context = contexts.get(context_id, {}).get("xdg_context")
             paths = {}
             if xdg_context:
-                # Collect all sizes available in the index for this context
+                # Collect all sizes available in the index for this
+                # context
                 seen_sizes = set()
                 for (size, xdg_ctx), dir_paths in size_context_dirs.items():
                     if xdg_ctx != xdg_context:
@@ -165,7 +185,7 @@ def generate_icons_parsed_py(theme_id: str, update_sizes: bool = False) -> bool:
                             break
             entry["paths"] = dict(sorted(paths.items()))
         elif filename:
-            # No context — match entries without xdg_context
+            # No context - match entries without xdg_context
             paths = {}
             for (size, xdg_ctx), dir_paths in size_context_dirs.items():
                 if xdg_ctx is not None:
@@ -199,15 +219,22 @@ def generate_icons_parsed_py(theme_id: str, update_sizes: bool = False) -> bool:
             # Duplicates must NOT have files on disk or non-empty sizes
             disk_sizes = set(resolved.get("paths", {}).keys())
             if disk_sizes:
-                print(f"ERROR: Duplicate icon '{icon_id}' (duplicate_of '{duplicate_of}') "
-                      f"has files on disk for sizes {sorted(disk_sizes)} — "
-                      f"remove files or duplicate_of flag", file=sys.stderr)
+                print(
+                    f"ERROR: Duplicate icon '{icon_id}' (duplicate_of "
+                    f"'{duplicate_of}') "
+                    f"has files on disk for sizes {sorted(disk_sizes)} - "
+                    f"remove files or duplicate_of flag",
+                    file=sys.stderr,
+                )
                 validation_errors += 1
             json_sizes = icon_data.get("sizes", [])
             if json_sizes:
-                print(f"ERROR: Duplicate icon '{icon_id}' (duplicate_of '{duplicate_of}') "
-                      f"has non-empty sizes {json_sizes} in JSON — should be []",
-                      file=sys.stderr)
+                print(
+                    f"ERROR: Duplicate icon '{icon_id}' (duplicate_of "
+                    f"'{duplicate_of}') "
+                    f"has non-empty sizes {json_sizes} in JSON - should be []",
+                    file=sys.stderr,
+                )
                 validation_errors += 1
             if update_sizes:
                 if icon_data.get("sizes") != []:
@@ -219,8 +246,7 @@ def generate_icons_parsed_py(theme_id: str, update_sizes: bool = False) -> bool:
             disk_sizes = set(resolved.get("paths", {}).keys())
 
             if not json_sizes:
-                print(f"ERROR: Icon '{icon_id}' has no sizes",
-                      file=sys.stderr)
+                print(f"ERROR: Icon '{icon_id}' has no sizes", file=sys.stderr)
                 validation_errors += 1
 
             if update_sizes:
@@ -233,26 +259,42 @@ def generate_icons_parsed_py(theme_id: str, update_sizes: bool = False) -> bool:
                 on_disk_not_json = disk_sizes - json_sizes
                 in_json_not_disk = json_sizes - disk_sizes
                 for s in sorted(on_disk_not_json):
-                    print(f"ERROR: {icon_id} has size {s} on disk but not in JSON sizes",
-                          file=sys.stderr)
+                    print(
+                        f"ERROR: {icon_id} has size {s} on disk but not in "
+                        "JSON sizes",
+                        file=sys.stderr,
+                    )
                     validation_errors += 1
                 for s in sorted(in_json_not_disk):
-                    print(f"ERROR: {icon_id} has size {s} in JSON sizes but not on disk",
-                          file=sys.stderr)
+                    print(
+                        f"ERROR: {icon_id} has size {s} in JSON sizes but "
+                        "not on disk",
+                        file=sys.stderr,
+                    )
                     validation_errors += 1
 
     if update_sizes and json_modified:
         save_json_compact_arrays(icons_json, icons_data)
-        print(f"Updated {icons_json} (removed source_sizes, rebuilt sizes from disk)")
+        print(
+            f"Updated {icons_json} (removed source_sizes, rebuilt sizes from "
+            "disk)"
+        )
 
     if validation_errors:
-        print(f"{validation_errors} size validation error(s) for {theme_id}", file=sys.stderr)
+        print(
+            f"{validation_errors} size validation error(s) for {theme_id}",
+            file=sys.stderr,
+        )
 
     # Build output lines
-    sources = f"{theme_id}/icons.json, {theme_id}/contexts.json, {theme_id}/index.theme"
+    sources = (
+        f"{theme_id}/icons.json, {theme_id}/contexts.json, "
+        f"{theme_id}/index.theme"
+    )
     lines = [
         f"# Generated from {sources} - DO NOT EDIT MANUALLY",
-        f"# Regenerate with: python tools/generate_icons_parsed_py.py {theme_id}",
+        "# Regenerate with: python tools/generate_icons_parsed_py.py "
+        f"{theme_id}",
         "from taskcoachlib.i18n import _",
         "",
     ]
@@ -334,7 +376,10 @@ def get_themes_with_icons() -> list[str]:
 
         icons_path = ICONS_DIR / theme_id / "icons.json"
         if not icons_path.exists():
-            print(f"WARNING: Active theme '{theme_id}' missing {theme_id}/icons.json, skipping")
+            print(
+                f"WARNING: Active theme '{theme_id}' missing "
+                f"{theme_id}/icons.json, skipping"
+            )
             continue
 
         themes.append(theme_id)
@@ -343,6 +388,10 @@ def get_themes_with_icons() -> list[str]:
 
 
 def main():
+    options = {a for a in sys.argv[1:] if a.startswith("-")}
+    if options - {"--update-sizes"}:  # --help must not write any file
+        print(__doc__)
+        sys.exit(0 if options <= {"-h", "--help"} else 2)
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
     update_sizes = "--update-sizes" in sys.argv[1:]
 

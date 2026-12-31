@@ -1,22 +1,20 @@
-# -*- coding: utf-8 -*-
-
 import sys
 import os
 import weakref
 
-# =============================================================================
+# ======================================================================
 # Bundled Tree Widget Import Hook
-# =============================================================================
+# ======================================================================
 # Task Coach's tree views use its own copy of wxPython's tree widget,
 # loaded in place of the installed wxPython's on every version:
 # taskcoachlib/patches/hypertreelist.py, with Task Coach's changes, and
 # the customtreectrl.py it is built on. Both or neither: the installed
 # wxPython's customtreectrl changes between versions (4.2.4 changed
 # how it tracks the selection), and a copy of one file on top of the
-# other's installed version breaks with it (P118, GitHub #385).
+# other's installed version breaks with it (P118).
 #
 # For details, see: docs/BUNDLED_TREE_WIDGET.md
-# =============================================================================
+# ======================================================================
 
 from importlib.abc import MetaPathFinder
 from importlib.util import spec_from_file_location
@@ -66,9 +64,9 @@ def _install_tree_widget_hook():
 # Install the hook before wx is imported
 _install_tree_widget_hook()
 
-# =============================================================================
+# ======================================================================
 # Other Monkeypatches
-# =============================================================================
+# ======================================================================
 
 import wx
 import wx.siplib
@@ -94,34 +92,35 @@ def _set_size_not_negative(self, *args, **kw):
 Window.SetSize = _set_size_not_negative
 
 
-# =============================================================================
+# ======================================================================
 # wx.CallAfter Crash Guard
-# =============================================================================
-# wx.CallAfter schedules a callback to run in the main event loop. If the
-# callback is a bound method on a wx widget that has been destroyed (C++ object
-# deleted), calling it causes a segfault. This wrapper detects that situation,
-# logs it, and skips the call.
+# ======================================================================
+# wx.CallAfter schedules a callback to run in the main event loop. If
+# the callback is a bound method on a wx widget that has been destroyed
+# (C++ object deleted), calling it causes a segfault. This wrapper
+# detects that situation, logs it, and skips the call.
 #
 # For details, see: docs/CRASH_GUARD.md
-# =============================================================================
+# ======================================================================
 
 import traceback
 from taskcoachlib.meta.debug import log_step
 
-_wx_CallAfter_original = wx.CallAfter
+_wx_call_after_original = wx.CallAfter
 
 
-def _guarded_CallAfter(callable_obj, *args, **kw):
-    """Wrapper around wx.CallAfter that guards against calls to dead objects.
+def _guarded_call_after(callable_obj, *args, **kw):
+    """Wrapper around wx.CallAfter that guards against calls to dead
+    objects.
 
-    When a wx.CallAfter is scheduled but the target wx object is destroyed
-    before the callback fires, the original wx.CallAfter would segfault.
-    This wrapper captures the scheduling traceback and wraps the callback
-    so it checks object validity before calling.
+    When a wx.CallAfter is scheduled but the target wx object is
+    destroyed before the callback fires, the original wx.CallAfter would
+    segfault. This wrapper captures the scheduling traceback and wraps
+    the callback so it checks object validity before calling.
     """
-    # Capture where the CallAfter was scheduled from (for logging). Keep a
-    # deep slice so the root cause (not just the wx MainLoop wrappers) is
-    # visible when the guard later fires.
+    # Capture where the CallAfter was scheduled from (for logging). Keep
+    # a deep slice so the root cause (not just the wx MainLoop wrappers)
+    # is visible when the guard later fires.
     schedule_tb = traceback.format_stack(limit=25)[:-1]
 
     # Check if this is a bound method on a wx object
@@ -172,17 +171,17 @@ def _guarded_CallAfter(callable_obj, *args, **kw):
                 else:
                     raise
 
-        _wx_CallAfter_original(_safe_call, *args, **kw)
+        _wx_call_after_original(_safe_call, *args, **kw)
     else:
-        _wx_CallAfter_original(callable_obj, *args, **kw)
+        _wx_call_after_original(callable_obj, *args, **kw)
 
 
-wx.CallAfter = _guarded_CallAfter
+wx.CallAfter = _guarded_call_after
 
 
-# =============================================================================
+# ======================================================================
 # wx.Timer Owner Crash Guard
-# =============================================================================
+# ======================================================================
 # A wx.Timer created with an owner window keeps a raw C++ pointer to
 # that owner and delivers every tick to it. If the owner is destroyed
 # while the timer is still running, the next tick is dispatched into
@@ -196,7 +195,7 @@ wx.CallAfter = _guarded_CallAfter
 # timer was started from.
 #
 # For details, see: docs/CRASH_GUARD.md
-# =============================================================================
+# ======================================================================
 
 _wx_timer_start_original = wx.Timer.Start
 _wx_timer_set_owner_original = wx.Timer.SetOwner

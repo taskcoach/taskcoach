@@ -23,7 +23,7 @@ from taskcoachlib import operating_system
 from taskcoachlib import patterns
 
 
-class AutoColumnWidthMixin(object):
+class AutoColumnWidthMixin:
     """A mix-in class that automatically resizes one column to take up
     the remaining width of a control with columns (i.e. ListCtrl,
     TreeListCtrl).
@@ -32,12 +32,12 @@ class AutoColumnWidthMixin(object):
     available, without either a horizontal scroll bar (unless absolutely
     necessary) or empty space to the right of the last column.
 
-    NOTE:    When using this mixin with a ListCtrl, make sure the ListCtrl
-             is in report mode.
+    NOTE:    When using this mixin with a ListCtrl, make sure the
+             ListCtrl is in report mode.
 
     WARNING: If you override the EVT_SIZE event in your control, make
              sure you call event.Skip() to ensure that the mixin's
-             OnResize method is called.
+             on_resize method is called.
     """
 
     def __init__(self, *args, **kwargs):
@@ -46,52 +46,57 @@ class AutoColumnWidthMixin(object):
 
         self.__no_entry_cursor = not_allowed_cursor()
         self.__current_cursor = wx.STANDARD_CURSOR
-        self.ResizeColumn = kwargs.pop("resizeableColumn", -1)
-        self.ResizeColumnMinWidth = kwargs.pop("resizeableColumnMinWidth", 50)
+        self.ResizeColumn = kwargs.pop("resizeable_column", -1)
+        self.resize_column_min_width = kwargs.pop(
+            "resizeableColumnMinWidth", 50
+        )
         super().__init__(*args, **kwargs)
 
-    def ToggleAutoResizing(self, on):
+    def toggle_auto_resizing(self, on):
         if on == self.__is_auto_resizing:
             return
         self.__is_auto_resizing = on
         if on:
-            self.Bind(wx.EVT_SIZE, self.OnResize)
-            self.Bind(wx.EVT_LIST_COL_BEGIN_DRAG, self.OnBeginColumnDrag)
-            self.Bind(wx.EVT_LIST_COL_END_DRAG, self.OnEndColumnDrag)
-            self._bindHeaderMotion()
-            patterns.later.soon(self, self.DoResize)
+            self.Bind(wx.EVT_SIZE, self.on_resize)
+            self.Bind(wx.EVT_LIST_COL_BEGIN_DRAG, self.on_begin_column_drag)
+            self.Bind(wx.EVT_LIST_COL_END_DRAG, self.on_end_column_drag)
+            self._bind_header_motion()
+            patterns.later.soon(self, self.do_resize)
         else:
             self.Unbind(wx.EVT_SIZE)
             self.Unbind(wx.EVT_LIST_COL_BEGIN_DRAG)
             self.Unbind(wx.EVT_LIST_COL_END_DRAG)
-            self._unbindHeaderMotion()
+            self._unbind_header_motion()
 
     def IsAutoResizing(self):
         return self.__is_auto_resizing
 
-    def OnBeginColumnDrag(self, event):
-        # Block resizing of the auto-fill column (ResizeColumn) when auto-resize
-        # is enabled. This column always fills remaining space automatically.
-        # Users can resize other columns, which will take/give space from the
-        # ResizeColumn. This follows modern UX patterns where auto-fill columns
-        # are not directly resizable.
+    def on_begin_column_drag(self, event):
+        # Block resizing of the auto-fill column (ResizeColumn) when
+        # auto-resize is enabled. This column always fills remaining
+        # space automatically. Users can resize other columns, which
+        # will take/give space from the ResizeColumn. This follows
+        # modern UX patterns where auto-fill columns are not directly
+        # resizable.
         if event.Column == self.ResizeColumn:
             event.Veto()
             return
-        # Temporarily unbind the EVT_SIZE to prevent resizing during dragging
+        # Temporarily unbind the EVT_SIZE to prevent resizing during
+        # dragging
         self.Unbind(wx.EVT_SIZE)
         event.Skip()
 
-    def OnEndColumnDrag(self, event):
-        self.Bind(wx.EVT_SIZE, self.OnResize)
-        patterns.later.soon(self, self.DoResize)
+    def on_end_column_drag(self, event):
+        self.Bind(wx.EVT_SIZE, self.on_resize)
+        patterns.later.soon(self, self.do_resize)
         event.Skip()
 
-    def _getHeaderWindow(self):
+    def _get_header_window(self):
         """Get the header window of the list control (if it exists).
 
-        For wx.ListCtrl, the header is a child window named 'wxlistctrlcolumntitles'.
-        For HyperTreeList, header cursor is handled by TreeListHeaderWindow.
+        For wx.ListCtrl, the header is a child window named
+        'wxlistctrlcolumntitles'. For HyperTreeList, header cursor is
+        handled by TreeListHeaderWindow.
 
         Looked up each time, never kept: wx creates it, so wxPython
         does not learn when it is destroyed, and a kept wrapper outlives
@@ -107,37 +112,38 @@ class AutoColumnWidthMixin(object):
                 return child
         return None
 
-    def _bindHeaderMotion(self):
+    def _bind_header_motion(self):
         """Bind motion event to header window for cursor feedback."""
-        header = self._getHeaderWindow()
+        header = self._get_header_window()
         if header:
-            header.Bind(wx.EVT_MOTION, self._onHeaderMotion)
+            header.Bind(wx.EVT_MOTION, self._on_header_motion)
 
-    def _unbindHeaderMotion(self):
+    def _unbind_header_motion(self):
         """Unbind motion event from header window."""
-        header = self._getHeaderWindow()
+        header = self._get_header_window()
         if header:
-            header.Unbind(wx.EVT_MOTION, handler=self._onHeaderMotion)
+            header.Unbind(wx.EVT_MOTION, handler=self._on_header_motion)
             # Reset cursor to default
             header.SetCursor(wx.STANDARD_CURSOR)
 
-    def _onHeaderMotion(self, event):
+    def _on_header_motion(self, event):
         """Handle mouse motion over header to show appropriate cursor.
 
         Shows 'no entry' cursor when hovering over the resize border of
-        the auto-fill column (ResizeColumn), since it cannot be manually resized.
+        the auto-fill column (ResizeColumn), since it cannot be manually
+        resized.
 
-        When on a non-resizable border, we don't call Skip() to prevent the
-        native wx.ListCtrl header from overriding our cursor.
+        When on a non-resizable border, we don't call Skip() to prevent
+        the native wx.ListCtrl header from overriding our cursor.
         """
-        header = self._getHeaderWindow()
+        header = self._get_header_window()
         if not header:
             event.Skip()
             return
 
         x = event.GetX()
         # Determine which column border (if any) the mouse is near
-        column_at_border = self._getColumnBorderAtX(x)
+        column_at_border = self._get_column_border_at_x(x)
 
         if (
             column_at_border is not None
@@ -156,11 +162,11 @@ class AutoColumnWidthMixin(object):
             # Let native handling take over for other cases
             event.Skip()
 
-    def _getColumnBorderAtX(self, x, tolerance=3):
+    def _get_column_border_at_x(self, x, tolerance=3):
         """Get the column index whose right border is at x position.
 
-        Returns column index if x is within tolerance of a column's right edge,
-        or None if not near any border.
+        Returns column index if x is within tolerance of a column's
+        right edge, or None if not near any border.
         """
         cumulative_width = 0
         for col_index in range(self.GetColumnCount()):
@@ -169,14 +175,15 @@ class AutoColumnWidthMixin(object):
                 return col_index
         return None
 
-    def OnResize(self, event):
+    def on_resize(self, event):
         event.Skip()
-        # Always defer column resize to avoid cascade repaints during resize operations.
-        # This is especially important during AUI sash drag where immediate column
-        # recalculation can cause flickering.
-        patterns.later.soon(self, self.DoResize)
+        # Always defer column resize to avoid cascade repaints during
+        # resize operations. This is especially important during AUI
+        # sash drag where immediate column recalculation can cause
+        # flickering.
+        patterns.later.soon(self, self.do_resize)
 
-    def DoResize(self):
+    def do_resize(self):
         if not self:
             return  # Avoid a potential PyDeadObject error
         if not self.IsAutoResizing():
@@ -189,22 +196,22 @@ class AutoColumnWidthMixin(object):
         if self.GetColumnCount() <= self.ResizeColumn:
             return  # Nothing to resize.
 
-        unused_width = max(self.AvailableWidth - self.NecessaryWidth, 0)
-        resize_column_width = self.ResizeColumnMinWidth + unused_width
+        unused_width = max(self.available_width - self.necessary_width, 0)
+        resize_column_width = self.resize_column_min_width + unused_width
         self.SetColumnWidth(self.ResizeColumn, resize_column_width)
 
-    def GetResizeColumn(self):
+    def get_resize_column(self):
         if self.__resize_column == -1:
             return self.GetColumnCount() - 1
         else:
             return self.__resize_column
 
-    def SetResizeColumn(self, column_index):
-        self.__resize_column = column_index  # pylint: disable=W0201
+    def set_resize_column(self, column_index):
+        self.__resize_column = column_index
 
-    ResizeColumn = property(GetResizeColumn, SetResizeColumn)
+    ResizeColumn = property(get_resize_column, set_resize_column)
 
-    def GetAvailableWidth(self):
+    def get_available_width(self):
         available_width = int(self.GetClientSize().width)
         if (
             self.__is_scrollbar_visible()
@@ -214,44 +221,44 @@ class AutoColumnWidthMixin(object):
             available_width -= scrollbar_width
         return available_width
 
-    AvailableWidth = property(GetAvailableWidth)
+    available_width = property(get_available_width)
 
-    def GetNecessaryWidth(self):
+    def get_necessary_width(self):
         necessary_width = 0
         for column_index in range(self.GetColumnCount()):
             if column_index == self.ResizeColumn:
-                necessary_width += self.ResizeColumnMinWidth
+                necessary_width += self.resize_column_min_width
             else:
                 necessary_width += int(self.GetColumnWidth(column_index))
         return necessary_width
 
-    NecessaryWidth = property(GetNecessaryWidth)
+    necessary_width = property(get_necessary_width)
 
-    # Override all methods that manipulate columns to be able to resize the
-    # columns after any additions or removals.
+    # Override all methods that manipulate columns to be able to resize
+    # the columns after any additions or removals.
 
     def InsertColumn(self, *args, **kwargs):
         """Insert the new column and then resize."""
         result = super().InsertColumn(*args, **kwargs)
-        patterns.later.soon(self, self.DoResize)
+        patterns.later.soon(self, self.do_resize)
         return result
 
     def DeleteColumn(self, *args, **kwargs):
         """Delete the column and then resize."""
         result = super().DeleteColumn(*args, **kwargs)
-        patterns.later.soon(self, self.DoResize)
+        patterns.later.soon(self, self.do_resize)
         return result
 
     def RemoveColumn(self, *args, **kwargs):
         """Remove the column and then resize."""
         result = super().RemoveColumn(*args, **kwargs)
-        patterns.later.soon(self, self.DoResize)
+        patterns.later.soon(self, self.do_resize)
         return result
 
     def AddColumn(self, *args, **kwargs):
         """Add the column and then resize."""
         result = super().AddColumn(*args, **kwargs)
-        patterns.later.soon(self, self.DoResize)
+        patterns.later.soon(self, self.do_resize)
         return result
 
     # Private helper methods:
@@ -260,22 +267,26 @@ class AutoColumnWidthMixin(object):
         return self.MainWindow.HasScrollbar(wx.VERTICAL)
 
     def __is_scrollbar_included_in_client_size(self):
-        """Determine if scrollbar width should be subtracted from client size.
+        """Determine if scrollbar width should be subtracted from client
+        size.
 
         This depends on whether the platform uses overlay scrollbars:
-        - Overlay scrollbars: render on top of content, don't take layout space
-        - Fixed scrollbars: take up layout space, may be included in client size
+        - Overlay scrollbars: render on top of content, don't take
+          layout space
+        - Fixed scrollbars: take up layout space, may be included in
+          client size
 
-        Returns True if we need to subtract scrollbar width from available width.
-        """
-        if operating_system.isWindows():
-            # Windows Win32: fixed scrollbars, but only included in client size
-            # for HyperTreeList widgets
+        Returns True if we need to subtract scrollbar width from
+        available width."""
+        if operating_system.is_windows():
+            # Windows Win32: fixed scrollbars, but only included in
+            # client size for HyperTreeList widgets
             return isinstance(self, hypertreelist.HyperTreeList)
 
-        if operating_system.isMac():
+        if operating_system.is_mac():
             # macOS: overlay scrollbars by default since 10.7
-            # User can change in System Preferences, but overlay is the norm
+            # User can change in System Preferences, but overlay is the
+            # norm
             return False
 
         # Linux/BSD with GTK
@@ -288,10 +299,12 @@ class AutoColumnWidthMixin(object):
             return True
 
     def __has_overlay_scrollbars(self):
-        """Detect if the system uses overlay scrollbars (GTK3/GTK4 default).
+        """Detect if the system uses overlay scrollbars (GTK3/GTK4
+        default).
 
-        GTK3 and GTK4 use overlay scrollbars by default. This can be disabled
-        by setting GTK_OVERLAY_SCROLLING=0 environment variable.
+        GTK3 and GTK4 use overlay scrollbars by default. This can be
+        disabled by setting GTK_OVERLAY_SCROLLING=0 environment
+        variable.
         GTK2 always uses fixed scrollbars.
         """
         # Check for GTK3 or GTK4 in wx.PlatformInfo

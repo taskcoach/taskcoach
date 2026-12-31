@@ -24,7 +24,7 @@ import wx
 import textwrap
 
 
-class ToolTipMixin(object):
+class ToolTipMixin:
     """Subclass this and override on_before_show_tooltip to provide
     dynamic tooltip over a control."""
 
@@ -46,7 +46,7 @@ class ToolTipMixin(object):
     def PopupMenu(self, menu):
         self.__frozen = False
         # Hide any visible tooltip first to avoid Wayland popup parent
-        # conflict (GTK bug #1785: popup menus fail when tooltip is
+        # conflict (a GTK bug: popup menus fail when tooltip is
         # visible)
         self.hide_tip()
         super().PopupMenu(menu)
@@ -100,7 +100,7 @@ class ToolTipMixin(object):
     def on_before_show_tooltip(self, x, y):
         """Should return a wx.Frame instance that will be displayed as
         the tooltip, or None."""
-        raise NotImplementedError  # pragma: no cover
+        raise NotImplementedError
 
     def __on_motion(self, event):
         x, y = event.GetPosition()
@@ -112,7 +112,7 @@ class ToolTipMixin(object):
 
         event.Skip()
 
-    def __on_tip_motion(self, event):  # pylint: disable=W0613
+    def __on_tip_motion(self, event):
         self.hide_tip()
 
     def __on_leave(self, event):
@@ -135,7 +135,7 @@ class _WindowsToolTipBase(wx.MiniFrame):
         style = wx.FRAME_NO_TASKBAR | wx.FRAME_FLOAT_ON_PARENT | wx.NO_BORDER
         super().__init__(parent, wx.ID_ANY, "Tooltip", style=style)
 
-    def Show(self, x, y, w, h):  # pylint: disable=W0221
+    def Show(self, x, y, w, h):
         self.SetSize(x, y, w, h)
         super().Show()
 
@@ -147,24 +147,24 @@ class _MacToolTipBase(wx.Frame):
     screen as an empty grey box after a display change, and Show()
     makes a frame the key window (docs/MACOS.md#tooltip-windows)."""
 
-    def __init__(self, parent):  # pylint: disable=E1003
+    def __init__(self, parent):
         style = wx.FRAME_NO_TASKBAR | wx.FRAME_FLOAT_ON_PARENT | wx.NO_BORDER
         super().__init__(parent, wx.ID_ANY, "ToolTip", style=style)
 
-    def Show(self, x, y, width, height):  # pylint: disable=W0221
+    def Show(self, x, y, width, height):
         self.SetSize(x, y, width, height)
         self.ShowWithoutActivating()
 
 
 class _PopupToolTipBase(wx.PopupWindow):
-    def Show(self, x, y, width, height):  # pylint: disable=E1003,W0221
+    def Show(self, x, y, width, height):
         self.SetSize(x, y, width, height)
         super().Show()
 
 
-if operating_system.isMac():
+if operating_system.is_mac():
     ToolTipBase = _MacToolTipBase
-elif operating_system.isWindows():
+elif operating_system.is_windows():
     ToolTipBase = _WindowsToolTipBase
 else:
     ToolTipBase = _PopupToolTipBase
@@ -219,7 +219,7 @@ class SimpleToolTip(ToolTipBase):
     def _calculate_line_size(self, dc, line):
         return dc.GetTextExtent(line)
 
-    def on_paint(self, event):  # pylint: disable=W0613
+    def on_paint(self, event):
         dc = wx.PaintDC(self)
         self._set_font_brush_and_pen(dc)
         self._draw_border(dc)

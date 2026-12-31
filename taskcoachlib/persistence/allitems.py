@@ -47,9 +47,9 @@ _TYPES = {
 
 # The sorters' options and the view settings that hold them
 _SORT_OPTIONS = dict(
-    sortBy="sortby",
-    sortCaseSensitive="sortcasesensitive",
-    sortByTaskStatusFirst="sortbystatusfirst",
+    sort_by="sortby",
+    sort_case_sensitive="sortcasesensitive",
+    sort_by_task_status_first="sortbystatusfirst",
 )
 
 

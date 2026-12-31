@@ -24,15 +24,24 @@ _SAMPLE_RATE = 22050
 def _generate_wav(samples_func):
     """Generate a WAV file from a sample generator function."""
     samples = samples_func(_SAMPLE_RATE)
-    data = b''.join(
-        struct.pack('<h', max(-32767, min(32767, s))) for s in samples
+    data = b"".join(
+        struct.pack("<h", max(-32767, min(32767, s))) for s in samples
     )
     header = struct.pack(
-        '<4sI4s4sIHHIIHH4sI',
-        b'RIFF', 36 + len(data), b'WAVE',
-        b'fmt ', 16, 1, 1, _SAMPLE_RATE,
-        _SAMPLE_RATE * 2, 2, 16,
-        b'data', len(data),
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF",
+        36 + len(data),
+        b"WAVE",
+        b"fmt ",
+        16,
+        1,
+        1,
+        _SAMPLE_RATE,
+        _SAMPLE_RATE * 2,
+        2,
+        16,
+        b"data",
+        len(data),
     )
     return header + data
 
@@ -47,6 +56,7 @@ def _envelope(t, duration, attack=0.01, release=0.05):
 
 
 # --- Gentle/Subtle ---
+
 
 def _gentle_chime(sr):
     """Soft single-note chime at C6 (1047 Hz)."""
@@ -104,16 +114,21 @@ def _music_box(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.001, release=0.4)
         decay = math.exp(-t * 3.5)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.15 * math.sin(2 * math.pi * freq * 2 * t)
-            + 0.08 * math.sin(2 * math.pi * freq * 4 * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.15 * math.sin(2 * math.pi * freq * 2 * t)
+                + 0.08 * math.sin(2 * math.pi * freq * 4 * t)
+            )
         )
         samples.append(int(32767 * 0.6 * value))
     return samples
 
 
 # --- Bells/Chimes ---
+
 
 def _bright_bell(sr):
     """Clear bell ring at E6 (1319 Hz)."""
@@ -137,10 +152,14 @@ def _bell_classic(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.001, release=0.3)
         decay = math.exp(-t * 3)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.5 * math.sin(2 * math.pi * freq * 2.76 * t)
-            + 0.25 * math.sin(2 * math.pi * freq * 5.04 * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.5 * math.sin(2 * math.pi * freq * 2.76 * t)
+                + 0.25 * math.sin(2 * math.pi * freq * 5.04 * t)
+            )
         )
         samples.append(int(32767 * 0.5 * value))
     return samples
@@ -154,11 +173,15 @@ def _temple_bell(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.005, release=0.6)
         decay = math.exp(-t * 1.8)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.6 * math.sin(2 * math.pi * freq * 2.4 * t)
-            + 0.4 * math.sin(2 * math.pi * freq * 3.8 * t)
-            + 0.2 * math.sin(2 * math.pi * freq * 5.1 * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.6 * math.sin(2 * math.pi * freq * 2.4 * t)
+                + 0.4 * math.sin(2 * math.pi * freq * 3.8 * t)
+                + 0.2 * math.sin(2 * math.pi * freq * 5.1 * t)
+            )
         )
         samples.append(int(32767 * 0.4 * value))
     return samples
@@ -172,11 +195,15 @@ def _sleigh_bell(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.001, release=0.2)
         decay = math.exp(-t * 6)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.8 * math.sin(2 * math.pi * (freq * 1.07) * t)
-            + 0.6 * math.sin(2 * math.pi * (freq * 1.17) * t)
-            + 0.4 * math.sin(2 * math.pi * (freq * 0.93) * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.8 * math.sin(2 * math.pi * (freq * 1.07) * t)
+                + 0.6 * math.sin(2 * math.pi * (freq * 1.17) * t)
+                + 0.4 * math.sin(2 * math.pi * (freq * 0.93) * t)
+            )
         )
         value *= 1.0 + 0.3 * math.sin(2 * math.pi * 25 * t)
         samples.append(int(32767 * 0.3 * value))
@@ -184,6 +211,7 @@ def _sleigh_bell(sr):
 
 
 # --- Alert/Alarm ---
+
 
 def _soft_alarm(sr):
     """Gentle two-pulse alarm tone at A5 (880 Hz)."""
@@ -247,6 +275,7 @@ def _urgent_beep(sr):
 
 # --- Musical ---
 
+
 def _piano_note(sr):
     """Single piano-like note at A4 (440 Hz)."""
     duration, freq = 0.8, 440
@@ -255,11 +284,15 @@ def _piano_note(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.005, release=0.4)
         decay = math.exp(-t * 2.5)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.5 * math.sin(2 * math.pi * freq * 2 * t)
-            + 0.25 * math.sin(2 * math.pi * freq * 3 * t)
-            + 0.12 * math.sin(2 * math.pi * freq * 4 * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.5 * math.sin(2 * math.pi * freq * 2 * t)
+                + 0.25 * math.sin(2 * math.pi * freq * 3 * t)
+                + 0.12 * math.sin(2 * math.pi * freq * 4 * t)
+            )
         )
         samples.append(int(32767 * 0.5 * value))
     return samples
@@ -273,10 +306,14 @@ def _xylophone(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.001, release=0.2)
         decay = math.exp(-t * 7)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.4 * math.sin(2 * math.pi * freq * 3 * t)
-            + 0.15 * math.sin(2 * math.pi * freq * 6 * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.4 * math.sin(2 * math.pi * freq * 3 * t)
+                + 0.15 * math.sin(2 * math.pi * freq * 6 * t)
+            )
         )
         samples.append(int(32767 * 0.6 * value))
     return samples
@@ -290,10 +327,14 @@ def _marimba(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.002, release=0.25)
         decay = math.exp(-t * 4)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.3 * math.sin(2 * math.pi * freq * 4 * t)
-            + 0.1 * math.sin(2 * math.pi * freq * 10 * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.3 * math.sin(2 * math.pi * freq * 4 * t)
+                + 0.1 * math.sin(2 * math.pi * freq * 10 * t)
+            )
         )
         samples.append(int(32767 * 0.6 * value))
     return samples
@@ -322,6 +363,7 @@ def _harp_gliss(sr):
 
 # --- Digital/Modern ---
 
+
 def _two_tone(sr):
     """Ascending two-note alert (C5 then E5)."""
     note_dur, gap = 0.25, 0.05
@@ -346,9 +388,13 @@ def _electronic_ping(sr):
         t = i / sr
         env = _envelope(t, duration, attack=0.001, release=0.12)
         decay = math.exp(-t * 10)
-        value = env * decay * (
-            math.sin(2 * math.pi * freq * t)
-            + 0.1 * math.sin(2 * math.pi * freq * 2 * t)
+        value = (
+            env
+            * decay
+            * (
+                math.sin(2 * math.pi * freq * t)
+                + 0.1 * math.sin(2 * math.pi * freq * 2 * t)
+            )
         )
         samples.append(int(32767 * 0.7 * value))
     return samples
@@ -380,10 +426,14 @@ def _doorbell(sr):
             t = i / sr
             env = _envelope(t, note_dur, attack=0.003, release=0.15)
             decay = math.exp(-t * 3)
-            value = env * decay * (
-                math.sin(2 * math.pi * freq * t)
-                + 0.4 * math.sin(2 * math.pi * freq * 2 * t)
-                + 0.15 * math.sin(2 * math.pi * freq * 3 * t)
+            value = (
+                env
+                * decay
+                * (
+                    math.sin(2 * math.pi * freq * t)
+                    + 0.4 * math.sin(2 * math.pi * freq * 2 * t)
+                    + 0.15 * math.sin(2 * math.pi * freq * 3 * t)
+                )
             )
             samples.append(int(32767 * 0.55 * value))
         samples.extend([0] * int(sr * gap))
@@ -421,7 +471,7 @@ if __name__ == "__main__":
     for filename, generator in sorted(SOUNDS.items()):
         path = os.path.join(_DIR, filename)
         wav_data = _generate_wav(generator)
-        with open(path, 'wb') as f:
+        with open(path, "wb") as f:
             f.write(wav_data)
         size = len(wav_data)
         total += size

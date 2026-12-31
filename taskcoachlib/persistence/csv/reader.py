@@ -52,7 +52,7 @@ def _system_names():
 
 def _local_word(name):
     """The word dateutil sees for a name: its last run of letters ("de
-    gener", "d’abril", "janv."), or None for a name with a number
+    gener", "d'abril", "janv."), or None for a name with a number
     ("1月")."""
     words = _LETTERS.findall(name.lower())
     if words and not _NUMBER.search(name):
@@ -110,15 +110,15 @@ def _own_abbreviated(match):
     return "%s-%s-%s" % (year, month, day)
 
 
-class CSVReader(object):
-    def __init__(self, taskList, category_list):
-        self.taskList = taskList
-        self.categoryList = category_list
+class CSVReader:
+    def __init__(self, task_list, category_list):
+        self.task_list = task_list
+        self.category_list = category_list
         self.__parser_info = _parser_info()
 
-    def createReader(self, fp, dialect, hasHeaders):
+    def create_reader(self, fp, dialect, has_headers):
         reader = csv.reader(fp, dialect=dialect)
-        if hasHeaders:
+        if has_headers:
             next(reader)
         return reader
 
@@ -131,7 +131,9 @@ class CSVReader(object):
             errors="replace",
         ) as fp:
             rows = list(
-                self.createReader(fp, kwargs["dialect"], kwargs["hasHeaders"])
+                self.create_reader(
+                    fp, kwargs["dialect"], kwargs["has_headers"]
+                )
             )
 
         rx1 = re.compile(r"^(\d+):(\d+)$")
@@ -143,8 +145,8 @@ class CSVReader(object):
 
         for index, line in enumerate(rows):
             if (
-                kwargs["importSelectedRowsOnly"]
-                and index not in kwargs["selectedRows"]
+                kwargs["import_selected_rows_only"]
+                and index not in kwargs["selected_rows"]
             ):
                 continue
             subject = _("No subject")
@@ -174,9 +176,9 @@ class CSVReader(object):
                     name = field_value
                     if name.startswith("(") and name.endswith(")"):
                         continue  # Skip categories of subitems
-                    cat = self.categoryList.findCategoryByName(name)
+                    cat = self.category_list.find_category_by_name(name)
                     if not cat:
-                        cat = self.createCategory(name)
+                        cat = self.create_category(name)
                     categories.append(cat)
                 elif kwargs["mappings"][idx] == _("Priority"):
                     try:
@@ -247,34 +249,35 @@ class CSVReader(object):
                 subject=subject,
                 description=description.getvalue(),
                 priority=priority,
-                actualStartDateTime=actual_start_date_time,
-                plannedStartDateTime=planned_start_date_time,
-                dueDateTime=due_date_time,
-                completionDateTime=completion_date_time,
+                actual_start_date_time=actual_start_date_time,
+                planned_start_date_time=planned_start_date_time,
+                due_date_time=due_date_time,
+                completion_date_time=completion_date_time,
                 reminder=reminder_date_time,
                 budget=budget,
-                fixedFee=fixed_fee,
-                hourlyFee=hourly_fee,
-                percentageComplete=percent_complete,
+                fixed_fee=fixed_fee,
+                hourly_fee=hourly_fee,
+                percentage_complete=percent_complete,
             )
 
             if id_ is not None:
                 tasks_by_id[id_] = task
 
             for category in categories:
-                task.addCategory(category)
+                task.add_category(category)
 
             tasks.append(task)
 
-        # OmniFocus uses the task's ID to keep track of hierarchy: 1 => 1.1 and 1.2, etc...
+        # OmniFocus uses the task's ID to keep track of hierarchy: 1 =>
+        # 1.1 and 1.2, etc...
 
         if tasks_by_id:
             ids = []
-            for id_, task in list(tasks_by_id.items()):
+            for id_, task in tasks_by_id.items():
                 try:
                     ids.append(tuple(map(int, id_.split("."))))
                 except ValueError:
-                    self.taskList.append(task)
+                    self.task_list.append(task)
 
             ids.sort()
             ids.reverse()
@@ -284,24 +287,24 @@ class CSVReader(object):
                 if len(id_) >= 2:
                     pid = ".".join(map(str, id_[:-1]))
                     if pid in tasks_by_id:
-                        tasks_by_id[pid].addChild(tasks_by_id[sid])
+                        tasks_by_id[pid].add_child(tasks_by_id[sid])
                 else:
-                    self.taskList.append(tasks_by_id[sid])
+                    self.task_list.append(tasks_by_id[sid])
         else:
-            self.taskList.extend(tasks)
+            self.task_list.extend(tasks)
 
-    def createCategory(self, name):
+    def create_category(self, name):
         if " -> " in name:
             parent_name, child_name = name.rsplit(" -> ", 1)
-            parent = self.categoryList.findCategoryByName(parent_name)
+            parent = self.category_list.find_category_by_name(parent_name)
             if not parent:
-                parent = self.createCategory(parent_name)
+                parent = self.create_category(parent_name)
             new_category = Category(subject=child_name)
-            parent.addChild(new_category)
+            parent.add_child(new_category)
             new_category.set_parent(parent)
         else:
             new_category = Category(subject=name)
-        self.categoryList.append(new_category)
+        self.category_list.append(new_category)
         return new_category
 
     def parse_date_time(

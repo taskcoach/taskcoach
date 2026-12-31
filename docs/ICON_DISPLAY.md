@@ -28,7 +28,7 @@ Nothing to do.
 ## Single-Image Columns
 
 Most columns display one icon per cell (subject, status, attachments, notes).
-The Column class holds an `imageIndicesCallback` that returns a dict mapping
+The Column class holds an `image_indices_callback` that returns a dict mapping
 item states (normal/expanded) to image list indices. During refresh, the
 tree control calls the adapter which calls the column callback, then sets
 the image on the tree item. HyperTreeList's PaintItem reads the stored
@@ -39,13 +39,13 @@ image index and draws it.
 ## Multi-Image Columns
 
 Some columns display multiple icons side by side in a single cell. The
-Column class accepts a `multiImageIndicesCallback` that returns a list of
+Column class accepts a `multi_image_indices_callback` that returns a list of
 image indices. The tree refresh checks the adapter for multi-image columns
 first; if true, stores the list on the tree item via `SetImages`. PaintItem
 checks for multi-images before single images and draws each icon at
 successive x positions, spaced by icon width + 1 pixel.
 
-A column with `multiImageIndicesCallback` reports `hasImages() == True`
+A column with `multi_image_indices_callback` reports `has_images() == True`
 so the existing image refresh path includes it without needing separate
 column scanning.
 
@@ -56,11 +56,13 @@ column scanning.
 Displays icons for all categories assigned to a task, sorted by category
 style priority descending.
 
-The column subscribes to category add/remove and appearance change events.
-When refreshed, the callback sorts the task's categories by `stylePriority`,
-collects each category's `effectiveIcon`, and maps the icon names to image
-list indices. No domain Attribute is needed — icons are computed on demand,
-same pattern as the categories column's text render.
+The column subscribes to category add/remove events; a category's icon
+change redraws the rows of its tasks, which the category names in its
+`effective.icon` event. When refreshed, the callback sorts the task's
+categories by `style_priority()`, collects each category's
+`effective_icon()`, and maps the icon names to image list indices. No
+domain Attribute is needed: icons are computed on demand, same pattern
+as the categories column's text render.
 
 ---
 
@@ -83,8 +85,8 @@ so the domain model and settings always store current names.
 |------------|------|--------|------------|----------|
 | XML reader `__parse_icon` | .tsk file load | data file | `icon_catalog.normalize_icon_id()` | `reader.py` |
 | Object constructor | object creation | data file | `icon_catalog.normalize_icon_id()` | `object.py` |
-| `setIcon()` | icon assignment | icon picker | `icon_catalog.normalize_icon_id()` | `object.py` |
-| Settings `get()` | INI read | settings file | `icon_catalog.normalize_icon_id()` | `settings.py` |
+| `set_icon_id()` | icon assignment | icon picker | `icon_catalog.normalize_icon_id()` | `object.py` |
+| Settings `_upgraded()` | ini file load | settings file | `icon_catalog.normalize_icon_id()` | `settings.py` |
 | `icon_catalog.get_icon()` | read time | any | logging safety check, but should never get here | `icon_library.py` |
 
 ### Design
@@ -106,7 +108,7 @@ catalog are `Icon` instances regardless of theme. Synthetic icons hold a
 `SyntheticIconGenerator` instance (`_synthetic_icon_generator`):
 
 - `get_bitmap(size)`: if `theme == "synthetic"`, calls `_synthetic_icon_generator.render_bitmap(size)`; otherwise loads from file
-- `get_cursor(size)`: if `theme == "synthetic"`, calls `_synthetic_icon_generator.render_cursor(size)`; otherwise errors
+- `get_cursor(window=None)`: if `theme == "synthetic"`, calls `_synthetic_icon_generator.render_cursor(size)`; otherwise errors
 - The `SyntheticIconGenerator` errors if the wrong render method is called for its route type
 
 | Member | Type | Returns / Description |
@@ -117,12 +119,12 @@ catalog are `Icon` instances regardless of theme. Synthetic icons hold a
 | `.hints` | attr | `list` — search hints |
 | `.icon_id` | attr | `str` — unique identifier |
 | `.label` | attr | `str` — display name |
-| `.theme` | attr | `str` — theme name (e.g. "nuvola", "legacy", "synthetic") |
+| `.theme` | attr | `str` — theme name (e.g. "nuvola", "taskcoach", "synthetic") |
 | `.theme_label` | attr | `str` — display name for theme |
 | `._synthetic_icon_generator` | attr | `SyntheticIconGenerator or None` — set for synthetic icons only |
 | `.sizes` | property | `list[int]` — sorted available sizes |
 | `.get_bitmap(size)` | method | `Bitmap or None` — If synthetic, calls `.render_bitmap()`, otherwise loads from file |
-| `.get_cursor(window=None)` | method | `Cursor or None` — HiDPI size from window, `get_bitmap` → centered hotspot → `wx.Cursor` |
+| `.get_cursor(window=None)` | method | `Cursor or None` — synthetic icons only: `render_cursor()`, at 16 pixels whatever the window's scale factor |
 | `.get_wx_icon(size)` | method | `wx.Icon or None` — bitmap with alpha-to-mask |
 | `.get_icon_bundle()` | method | `IconBundle` — all available sizes via `self.sizes` |
 | `.path(size)` | method | `str or None` — absolute file path; logs error + returns None for synthetic |
@@ -148,7 +150,7 @@ Registry — store, retrieve, load themes, resolve duplicates.
 | `._load_all_themes()` | method | File-based themes from icons_parsed.py + synthetic icons |
 | `._load_synthetic_icons()` | method | Create synthetic `Icon` + `SyntheticIconGenerator` instances from `get_icon_defs()` |
 | `._load_theme(theme)` | method | Load one theme's icons from icons_parsed.py |
-| `._load_theme_catalog()` | method | `list[str]` — active file-based themes from JSON (excludes legacy/synthetic) |
+| `._load_theme_catalog()` | method | `list[str]` — active file-based themes from JSON (excludes synthetic) |
 | `._normalize_deprecated(icon_id)` | method | `str` — deprecated → modern, logs if converted, returns id unchanged if no match |
 | `._normalize_duplicate(icon_id)` | method | `str` — duplicate → primary, logs if converted, returns id unchanged if no match |
 | `._get_fallback_icon(icon_id)` | method | `Icon or None` — returns fallback icon, logs CRITICAL if icon_id is itself the fallback or fallback missing |
@@ -177,9 +179,9 @@ icon picker. Icons are loaded lazily on first `get_index()` call — only icons
 actually rendered get loaded. All consumers borrow the list via `SetImageList()`
 (no ownership transfer), so destroying a viewer does not delete the shared list.
 The icon picker uses this cache too, through `get_index()` and
-`SetImageList()` like the viewers; opening the picker loads all catalog
-icons into the cache, where they remain for the app lifetime.
-`createImageList()` in `gui/viewer/base.py` returns the shared list.
+`SetImageList()` like the viewers. Its list is virtual: only the rows
+shown load their icons, which remain for the app lifetime.
+`create_image_list()` in `gui/viewer/base.py` returns the shared list.
 
 Created in `init()` after the catalog is loaded. The fallback icon is loaded
 as the first entry during construction, so `get_index()` never returns -1 for
@@ -239,13 +241,13 @@ image_list_cache.init()
 ```python
 # In viewer create_widget — borrow the shared list:
 widget.SetImageList(image_list_cache.image_list)              # tree viewers
-widget.SetImageList(image_list_cache.image_list, image_list_cache.size)  # list viewers
+widget.SetImageList(image_list_cache.image_list, wx.IMAGE_LIST_SMALL)  # list viewers
 
 # Replaces all self.imageIndex["foo"] lookups:
 image_list_cache.get_index("nuvola_apps_knotes")
 
 # In image indices callbacks (called per row during render):
-image_list_cache.get_index(item.icon_id())
+image_list_cache.get_index(item.shown_icon_id())
 image_list_cache.get_index(task.status_icon_id())
 ```
 
@@ -260,10 +262,12 @@ the same way for all icons.
 
 ### Callers
 
-- **Status filter overlays** (`synthetic_hide_*`): `taskcoachlib/gui/uicommand/uicommand.py:1423` —
-  toolbar buttons for hiding tasks by status, icon constructed as `"synthetic_hide_%s" % status_string`
-- **DnD cursors** (`synthetic_dnd_cursor_*`): `taskcoachlib/widgets/draganddrop.py:29,35` —
-  `_link_cursor()` and `_home_cursor()` call `get_cursor()` from `synthetic_icon_generator.py`
+- **Status filter overlays** (`synthetic_hide_*`): `ViewerHideTasks` in
+  `taskcoachlib/gui/uicommand/uicommand.py`, the toolbar buttons for
+  hiding tasks by status, icon constructed as `"synthetic_hide_%s" % status_string`
+- **DnD cursors** (`synthetic_dnd_cursor_*`): `_link_cursor()` and
+  `_home_cursor()` in `taskcoachlib/widgets/draganddrop.py` call
+  `icon_catalog.get_cursor()`
 - **Not-allowed cursor** (`synthetic_cursor_not_allowed`): `not_allowed_cursor()` in
   `taskcoachlib/widgets/draganddrop.py`, for a refused drop and for a column border that cannot
   be dragged (`widgets/autowidth.py`, the bundled `hypertreelist.py` header). wx's no-entry
@@ -282,7 +286,7 @@ The icon catalog creates and registers `Icon` instances.
 
 `icon_catalog.get_icon(icon_id)` returns the `Icon`. `Icon.get_bitmap(size)` branches
 on `self.theme` — for `"synthetic"`, calls `_synthetic_icon_generator.render_bitmap(size)`.
-`Icon.get_cursor(size)` calls `.render_cursor()` on the instance for synthetic
+`Icon.get_cursor(window)` calls `.render_cursor()` on the instance for synthetic
 icons, errors otherwise. Note: the `SyntheticIconGenerator` instance is created
 in advance by `_load_synthetic_icons()` and stored on the `Icon`.
 
@@ -293,7 +297,7 @@ in advance by `_load_synthetic_icons()` and stored on the `Icon`.
 | `.__init__(icon_id)` | method | Stores icon_id, _last_base_icon_id=None, _bitmaps={} |
 | `._bitmaps` | attr | `{size: Bitmap}` — per-instance cache |
 | `._last_base_icon_id` | attr | `str or None` — cache invalidation key |
-| `.icon_id` | attr | `str` — e.g. `"synthetic_hide_inactive"`, `"cursor_link"` |
+| `.icon_id` | attr | `str` — e.g. `"synthetic_hide_inactive"`, `"synthetic_dnd_cursor_link"` |
 | `.render_bitmap(size)` | method | `Bitmap or None` — dispatches to bitmap route; logs error if cursor route |
 | `.render_cursor(size)` | method | `Cursor or None` — dispatches to cursor route; logs error if bitmap route |
 | `._compose(base_id, overlay_id, size)` | method | `Bitmap or None` — alpha-blend at half-size bottom-right |
@@ -360,18 +364,18 @@ callers that require a valid bitmap.
 `icon_library.py`.
 
 **When it applies:**
-- Theme icon path not found (missing size or missing from icons.json)
-- Legacy icon path not found (PNG file missing)
+- Icon not in the catalog, or without the size asked for
+- Icon's PNG file missing
 - Image file corrupt or unreadable
 - Data icon (category/task) no longer found
 
 **When it does NOT apply:**
 - No icon specified (`icon_id` is empty/None) — intentional, returns NullBitmap
-- Synthetic icons — handled by the synthetic branch in `Icon.get_bitmap()`
 
-**Init-time verification:** `init()` loads the fallback icon after loading all
-themes. If it fails, a `CRITICAL` log message is emitted — the icon system
-itself is broken.
+**Init-time verification:** `image_list_cache.init()`, called right
+after `icon_library.init()`, loads the fallback icon as its first
+entry. If it fails, a `CRITICAL` log message is emitted: the icon
+system itself is broken.
 
 **Recursion guard:** `_fallback_bitmap()` checks if the failing icon IS the
 fallback icon. If so, it returns NullBitmap to avoid infinite recursion.
@@ -388,7 +392,7 @@ See [SYSTEM_TRAY.md — Platform Detection Flow](SYSTEM_TRAY.md#platform-detecti
 
 - Column class (single + multi image): `taskcoachlib/widgets/itemctrl.py`
 - Viewer adapter: `taskcoachlib/gui/viewer/base.py`
-- Tree refresh: `taskcoachlib/widgets/treectrl.py` (`_refreshImage`)
+- Tree refresh: `taskcoachlib/widgets/treectrl.py` (`_refresh_image`)
 - HyperTreeList storage + painting: `taskcoachlib/patches/hypertreelist.py`
 - Category icons column + callback: `taskcoachlib/gui/viewer/task.py`
 - Synthetic icon composition + cache: `taskcoachlib/gui/icons/synthetic_icon_generator.py`

@@ -32,25 +32,25 @@ This document describes the packaging setup for Task Coach on Linux (Debian, Ubu
 
 | Package | Min Version | Why Required | Distros with Old Versions |
 |---------|-------------|--------------|---------------------------|
-| Python | >=3.10 | The oldest supported distribution's, Ubuntu 22.04 (the code itself needs 3.8) | n/a |
-| wxPython | >=4.2.0 | HyperTreeList stability | n/a |
+| Python | >=3.10 | The oldest supported distribution's, Ubuntu 22.04 (the code itself needs 3.9) | n/a |
+| wxPython | >=4.0.7 | The oldest supported distribution's, Ubuntu 22.04 | n/a |
 | wxPython | >=4.3.0 | Native dark mode on Windows (optional, see [WINDOWS.md](WINDOWS.md#dark-mode)) | Windows builds pin 4.3.1 |
 
 **Note**: the tree views run on Task Coach's own copy of wxPython's tree widget (`taskcoachlib/patches/`) on every wxPython version, so the installed wxPython's (4.0.7 to 4.3.1 across the builds) does not matter for them ([BUNDLED_TREE_WIDGET.md](BUNDLED_TREE_WIDGET.md)).
 
 ## Install Overview by Build Target
 
-This table shows how dependencies are handled in **built packages** and **setup scripts**.
+This table shows how the **built packages** get each dependency.
 
 | Package | debian12 | ubuntu22 | debian13 | ubuntu24 | ubuntu2604 | ubuntu2610 | arch | fedora | appimage | ~~flatpak~~ | windows | macos |
 |---------|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:----:|:------:|:--------:|:-------:|:-------:|:-----:|
 | wxpython | distro | distro | distro | distro | distro | distro | distro | distro | bundled | bundled | pip | pip |
-| squaremap | distro | distro | distro | distro | distro | distro | **pip** | **pip** | bundled | bundled | pip | pip |
+| squaremap | optional | optional | optional | optional | optional | optional | **pip** | **pip** | bundled | bundled | pip | pip |
 | chardet | distro | distro | distro | distro | distro | distro | distro | distro | bundled | bundled | pip | pip |
 | python-dateutil | distro | distro | distro | distro | distro | distro | distro | distro | bundled | bundled | pip | pip |
 | pyenchant | distro | distro | distro | distro | distro | distro | distro | distro | bundled | bundled | pip | pip |
 | hunspell-en-us | optional | optional | optional | optional | optional | optional | optional | optional | optional | optional | n/a | n/a |
-| ayatana-appindicator | distro | distro | distro | distro | distro | distro | distro | distro | host | bundled | n/a | n/a |
+| ayatana-appindicator | distro | distro | distro | distro | distro | distro | distro | distro | n/a | bundled | n/a | n/a |
 | hypertreelist, customtreectrl | **patch** | **patch** | **patch** | **patch** | **patch** | **patch** | **patch** | **patch** | **patch** | **patch** | **patch** | **patch** |
 | pywin32 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | pip | n/a |
 | python3-pywayland | n/a | n/a | optional | n/a | n/a | n/a | optional | optional | n/a | n/a | n/a | n/a |
@@ -61,8 +61,7 @@ This table shows how dependencies are handled in **built packages** and **setup 
 - `pip` = Bundled via pip in package build (version too old or not in repos)
 - `patch` = Task Coach's copy of wxPython's tree widget in `taskcoachlib/patches/` ([BUNDLED_TREE_WIDGET.md](BUNDLED_TREE_WIDGET.md))
 - `bundled` = Bundled in package (thirdparty/ for .deb/.rpm, inside the AppImage, or built into the Flatpak). For Flatpak this means pip-installed or built as a manifest module at build time; the base Python, GTK and PyGObject come from the GNOME runtime, not from these rows.
-- ~~`flatpak`~~ (struck through) = **Flathub release postponed** (2026); the Flatpak build still works for a direct `.flatpak` install but is not actively published n/a see [Flatpak Packaging](#flatpak-packaging).
-- `host` = Uses host system library (AppImage); install on host for Wayland tray support
+- ~~`flatpak`~~ (struck through) = **Flathub release postponed** (2026); each release has the `.flatpak` for a direct install, see [Flatpak Packaging](#flatpak-packaging).
 - `AUR` = Arch User Repository (rolling release)
 - `n/a` = Not applicable for this platform
 
@@ -82,8 +81,8 @@ is **never** a hard dependency and never committed as a blanket line
 in the shared `debian/control`. Fedora `.spec` and Arch `PKGBUILD`
 are per-distro files and declare it directly. For the six
 Debian/Ubuntu targets it is injected into `Recommends:` **per
-codename by the `build-deb.yml` CI step** (same `case "$CODENAME"`
-mechanism as pip-bundling), on `trixie` and on any codename whose KWin
+codename by the `build-deb.yml` CI step** (a `case "$CODENAME"`),
+on `trixie` and on any codename whose KWin
 is 6.8 or later: an earlier KWin does not offer the protocol to Task
 Coach ([DEPENDENCIES.md](DEPENDENCIES.md#pywayland-to-do-88)), so
 Resolute and Stonking omit it. It is deliberately omitted on
@@ -103,7 +102,8 @@ backends.
 | [Ubuntu 26.10 Stonking Stingray](#debianubuntu-packaging) | ubuntu2610 | 3.14 | 4.2.5 | `setup.sh` | `build-deb.yml` | Distro deps sufficient |
 | [Arch Linux](#arch-linux--manjaro-packaging) | arch | latest | latest | `setup_arch.sh` | `build-arch.yml` | pip: squaremap |
 | [Manjaro](#arch-linux--manjaro-packaging) | arch | latest | latest | `setup_arch.sh` | `build-arch.yml` | pip: squaremap |
-| [Fedora 43](#fedora-packaging) | fedora43 | 3.14 | 4.2.4 | `setup_fedora.sh` | `build-rpm.yml` | pip: squaremap |
+| [Fedora 44](#fedora-packaging) | fedora44 | 3.14 | 4.2.4 | `setup_fedora.sh` | `build-rpm.yml` | pip: squaremap |
+| [Fedora 45](#fedora-packaging) | fedora45 | 3.15 | 4.2.5 | `setup_fedora.sh` | `build-rpm.yml` | pip: squaremap |
 | [**AppImage**](#appimage-packaging) | appimage | **3.13** | **4.2.5** | n/a | `build-appimage.yml` | Bundles Python + all deps |
 | [~~**Flatpak**~~](#flatpak-packaging) | flatpak | runtime | **4.3.1 (source)** | `scripts/build-flatpak.sh` | `build-flatpak.yml` | **Flathub release postponed**; GNOME runtime; wxPython from sdist (builds its own bundled wxWidgets) |
 | [**Windows**](#windows-packaging) | windows | **3.13** | **4.3.1** | n/a | `build-windows.yml` | Python embed + Inno Setup |
@@ -398,27 +398,19 @@ ls build-area/*.pkg.tar.zst
 
 #### Manual Build with makepkg
 
+`PKGBUILD` names an old release and downloads it; `build-arch.sh`
+leaves a copy for the current source in `build-area/arch/`, to build
+again by hand:
+
 ```bash
-cd build.in/arch
-
-# Create source tarball (from project root)
-VERSION=$(python3 -c "from taskcoachlib.meta import data; print(data.version_full)")
-tar -czf "taskcoach-$VERSION.tar.gz" --transform "s,^,taskcoach-$VERSION/," \
-    --exclude='.git' --exclude='build-area' -C ../.. .
-
-# Update PKGBUILD version and checksums
-updpkgsums
-
-# Build package
+cd build-area/arch
 makepkg -sf
-
-# Install
 sudo pacman -U taskcoach-*.pkg.tar.zst
 ```
 
 ### Dependencies
 
-See `PKGBUILD` (linked above) for runtime, build, and optional dependencies. `python-squaremap` requires AUR.
+See `PKGBUILD` (linked above) for runtime, build, and optional dependencies. squaremap is not in Arch's repositories: the build adds it to the package with pip.
 
 ### Setup Script
 
@@ -434,8 +426,8 @@ For development or running from source:
 
 The setup script:
 1. Installs packages from official Arch repos via pacman
-2. Prompts for AUR packages if yay/paru is available
-3. Creates a virtual environment with system site-packages
+2. Creates a virtual environment with system site-packages
+3. Installs squaremap into it with pip
 4. Tests the installation
 
 ### Supported Distributions
@@ -471,7 +463,8 @@ build.in/fedora/
 
 ```bash
 # Install build dependencies
-sudo dnf install rpm-build rpmdevtools python3-devel python3-setuptools
+sudo dnf install rpm-build rpmdevtools python3-devel python3-setuptools \
+    python3-pip desktop-file-utils libappstream-glib
 
 # Set up RPM build tree
 rpmdev-setuptree
@@ -479,8 +472,9 @@ rpmdev-setuptree
 # Copy spec file
 cp build.in/fedora/taskcoach.spec ~/rpmbuild/SPECS/
 
-# Create source tarball
+# Set the version and create the source tarball
 VERSION=$(python3 -c "from taskcoachlib.meta import data; print(data.version_full)")
+sed -i "s/^Version:.*/Version:        $VERSION/" ~/rpmbuild/SPECS/taskcoach.spec
 tar -czf ~/rpmbuild/SOURCES/taskcoach-$VERSION.tar.gz \
     --transform "s,^,taskcoach-main/," --exclude='.git' .
 
@@ -503,11 +497,12 @@ See `taskcoach.spec` (linked above) for runtime, build, and optional dependencie
 
 #### Build Notes
 
-| Distro | Python | Notes |
+| Distro | Python | Supported until |
 |--------|--------|-------|
-| Fedora 43 | 3.13 | Current stable release |
+| Fedora 44 | 3.14 | 2027-06-02 |
+| Fedora 45 | 3.15 | 2027-12-08 |
 
-**Fedora 42 (disabled):** Fedora 42 and 43 builds are identical (same dependencies, same spec file). The noarch RPM built on Fedora 43 works on both. To reactivate Fedora 42 builds, uncomment the matrix entry in `.github/workflows/build-rpm.yml`.
+Each supported release is built, as an RPM belongs to the Python of the Fedora it is built on. A Fedora release is supported for about 13 months and has no long-term support, so its package goes when it ends: **Fedora 43** ended 2026-12-02.
 
 **Spec file approach:** We use `%py3_build` and `%py3_install` macros. While Fedora's newest guidelines prefer `%pyproject_wheel`/`%pyproject_install`, the older macros provide broader compatibility.
 
@@ -515,7 +510,7 @@ See `taskcoach.spec` (linked above) for runtime, build, and optional dependencie
 
 | Distribution | Version | Tested | Notes |
 |--------------|---------|--------|-------|
-| Fedora | 43 | ✓ | Primary target (noarch RPM works on 42 too) |
+| Fedora | 44, 45 | ✓ | Built, installed and started |
 
 ---
 
@@ -633,7 +628,8 @@ notarized; nothing may write into the app after the build
 
 ### Dependency Installation Strategy
 
-All build scripts follow the same simple strategy:
+The deb, rpm and Arch packages follow the same simple strategy (the
+AppImage, Flatpak, Windows and macOS builds bundle every package):
 
 1. **Distro packages first**: Install all available dependencies from distro repos
 2. **Pip fallback**: Only use pip for packages not in distro repos or with version issues

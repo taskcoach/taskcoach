@@ -68,7 +68,7 @@ the first frame drawn has the tabs and fields. Preferences, the other
 The 2 left: the one AGW queues itself while the notebook is made,
 before Task Coach can take it over, and one asked after the build;
 both find the layout done. Tests: `EditorTest` (nothing moves when the
-queued work runs after the build), `AuiManagerTest` (three requests,
+queued work runs after the build), `test_aui_manager.py` (three requests,
 one layout).
 
 ## Before the Window Appears
@@ -107,7 +107,7 @@ notebook empty, until the thaw repainted it.
 Fix: no forced paint during a tab change. The new tab shows selected,
 the next frame the new page, the old page staying until then; nothing
 shows empty, and no page draws over the tabs (each tab's first visit
-checked, the editor resized to the screen). Tests: `AuiManagerTest`.
+checked, the editor resized to the screen). Tests: `test_aui_manager.py`.
 
 The work per tab change, timed in the app (py-spy's native sampling
 slowed the app many times over here, its numbers are not times):

@@ -31,13 +31,13 @@ class TimeExpressionEntry(wx.TextCtrl):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.__defaultColor = self.GetBackgroundColour()
-        self.__invalidColor = wx.Colour(255, 128, 128)
+        self.__default_color = self.GetBackgroundColour()
+        self.__invalid_color = wx.Colour(255, 128, 128)
 
-        self.Bind(wx.EVT_TEXT, self._onTextChanged)
+        self.Bind(wx.EVT_TEXT, self._on_text_changed)
 
     @staticmethod
-    def isValid(value):
+    def is_valid(value):
         if value:
             try:
                 timeexpression.parse(value)
@@ -45,12 +45,12 @@ class TimeExpressionEntry(wx.TextCtrl):
                 return False
         return True  # Empty is valid.
 
-    def _onTextChanged(self, event):
+    def _on_text_changed(self, event):
         event.Skip()
         self.SetBackgroundColour(
-            self.__defaultColor
-            if self.isValid(self.GetValue())
-            else self.__invalidColor
+            self.__default_color
+            if self.is_valid(self.GetValue())
+            else self.__invalid_color
         )
 
 
@@ -62,207 +62,207 @@ class TemplatesDialog(sized_controls.SizedDialog):
         )
         pane = self.GetContentsPane()
         pane.SetSizerType("vertical")
-        self.createInterior(pane)
-        self._buttonSizer = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
-        self.SetButtonSizer(self._buttonSizer)
+        self.create_interior(pane)
+        self._button_sizer = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
+        self.SetButtonSizer(self._button_sizer)
         self.Fit()
         self.SetMinSize(self.GetSize())  # Current size is min size
-        wxhelper.get_dialog_button(self._buttonSizer, wx.ID_OK).Bind(
+        wxhelper.get_dialog_button(self._button_sizer, wx.ID_OK).Bind(
             wx.EVT_BUTTON, self.ok
         )
         wxhelper.centre_on_parent(self)
 
-    def createInterior(self, pane):
-        self.createTemplateList(pane)
-        self.createTemplateEntries(pane)
+    def create_interior(self, pane):
+        self.create_template_list(pane)
+        self.create_template_entries(pane)
 
-    def createTemplateList(self, pane):
+    def create_template_list(self, pane):
         panel = sized_controls.SizedPanel(pane)
         panel.SetSizerType("horizontal")
         panel.SetSizerProps(expand=True, proportion=1)
-        self._templateList = wx.TreeCtrl(
+        self._template_list = wx.TreeCtrl(
             panel, style=wx.TR_HAS_BUTTONS | wx.TR_HIDE_ROOT | wx.TR_SINGLE
         )
-        self._templateList.SetMinSize((300, 200))
-        self._templateList.SetSizerProps(expand=True, proportion=1)
-        self._templateList.Bind(
-            wx.EVT_TREE_SEL_CHANGED, self.OnSelectionChanged
+        self._template_list.SetMinSize((300, 200))
+        self._template_list.SetSizerProps(expand=True, proportion=1)
+        self._template_list.Bind(
+            wx.EVT_TREE_SEL_CHANGED, self.on_selection_changed
         )
         self._templates = persistence.TemplateList(settings.templates_dir())
-        self._root = self._templateList.AddRoot("Root")
+        self._root = self._template_list.AddRoot("Root")
         for task in self._templates.tasks():
-            item = self.appendTemplate(self._root, task)
-            if operating_system.isMac():
+            item = self.append_template(self._root, task)
+            if operating_system.is_mac():
                 # See http://trac.wxwidgets.org/ticket/10085
-                self._templateList.SetItemText(item, task.subject())
-        self.createTemplateListButtons(panel)
+                self._template_list.SetItemText(item, task.subject())
+        self.create_template_list_buttons(panel)
         panel.Fit()
 
-    def createTemplateListButtons(self, pane):
+    def create_template_list_buttons(self, pane):
         panel = sized_controls.SizedPanel(pane)
         panel.SetSizerType("vertical")
-        self._btnDelete = self.createButton(
-            panel, "nuvola_status_dialog-error", self.OnDelete, enable=False
+        self._btn_delete = self.create_button(
+            panel, "nuvola_status_dialog-error", self.on_delete, enable=False
         )
-        self._btnUp = self.createButton(
-            panel, "nuvola_actions_go-up", self.OnUp, enable=False
+        self._btn_up = self.create_button(
+            panel, "nuvola_actions_go-up", self.on_up, enable=False
         )
-        self._btnDown = self.createButton(
-            panel, "nuvola_actions_go-down", self.OnDown, enable=False
+        self._btn_down = self.create_button(
+            panel, "nuvola_actions_go-down", self.on_down, enable=False
         )
-        self.createButton(panel, "nuvola_actions_list-add", self.OnAdd)
+        self.create_button(panel, "nuvola_actions_list-add", self.on_add)
         panel.Fit()
 
-    def createButton(self, parent, icon_id, handler, enable=True):
+    def create_button(self, parent, icon_id, handler, enable=True):
         bitmap = icon_catalog.get_bitmap(icon_id, LIST_ICON_SIZE)
         button = wx.BitmapButton(parent, bitmap=bitmap)
         button.Bind(wx.EVT_BUTTON, handler)
         button.Enable(enable)
         return button
 
-    def createTemplateEntries(self, pane):
+    def create_template_entries(self, pane):
         panel = sized_controls.SizedPanel(pane)
         panel.SetSizerType("form")
         panel.SetSizerProps(expand=True)
         label = wx.StaticText(panel, label=_("Subject"))
         label.SetSizerProps(valign="center")
-        self._subjectCtrl = wx.TextCtrl(panel)
+        self._subject_ctrl = wx.TextCtrl(panel)
         label = wx.StaticText(panel, label=_("Planned start date"))
         label.SetSizerProps(valign="center")
-        self._plannedStartDateTimeCtrl = TimeExpressionEntry(panel)
+        self._planned_start_date_time_ctrl = TimeExpressionEntry(panel)
         label = wx.StaticText(panel, label=_("Due date"))
         label.SetSizerProps(valign="center")
-        self._dueDateTimeCtrl = TimeExpressionEntry(panel)
+        self._due_date_time_ctrl = TimeExpressionEntry(panel)
         label = wx.StaticText(panel, label=_("Completion date"))
         label.SetSizerProps(valign="center")
-        self._completionDateTimeCtrl = TimeExpressionEntry(panel)
+        self._completion_date_time_ctrl = TimeExpressionEntry(panel)
         label = wx.StaticText(panel, label=_("Reminder"))
         label.SetSizerProps(valign="center")
-        self._reminderDateTimeCtrl = TimeExpressionEntry(panel)
-        self._taskControls = (
-            self._subjectCtrl,
-            self._plannedStartDateTimeCtrl,
-            self._dueDateTimeCtrl,
-            self._completionDateTimeCtrl,
-            self._reminderDateTimeCtrl,
+        self._reminder_date_time_ctrl = TimeExpressionEntry(panel)
+        self._task_controls = (
+            self._subject_ctrl,
+            self._planned_start_date_time_ctrl,
+            self._due_date_time_ctrl,
+            self._completion_date_time_ctrl,
+            self._reminder_date_time_ctrl,
         )
-        for ctrl in self._taskControls:
+        for ctrl in self._task_controls:
             ctrl.SetSizerProps(valign="center", expand=True)
-            ctrl.Bind(wx.EVT_TEXT, self.onValueChanged)
-        self.enableEditPanel(False)
+            ctrl.Bind(wx.EVT_TEXT, self.on_value_changed)
+        self.enable_edit_panel(False)
         panel.Fit()
 
-    def enableEditPanel(self, enable=True):
-        for ctrl in self._taskControls:
+    def enable_edit_panel(self, enable=True):
+        for ctrl in self._task_controls:
             ctrl.Enable(enable)
 
-    def appendTemplate(self, parent_item, task):
-        item = self._templateList.AppendItem(parent_item, task.subject())
-        self._templateList.SetItemData(item, task)
+    def append_template(self, parent_item, task):
+        item = self._template_list.AppendItem(parent_item, task.subject())
+        self._template_list.SetItemData(item, task)
         for child in task.children():
-            self.appendTemplate(item, child)
+            self.append_template(item, child)
         return item
 
-    def onValueChanged(self, event):
+    def on_value_changed(self, event):
         event.Skip()
-        if self._GetSelection().IsOk() and not self._changing:
-            task = self._templateList.GetItemData(self._GetSelection())
-            task.setSubject(self._subjectCtrl.GetValue())
+        if self._get_selection().IsOk() and not self._changing:
+            task = self._template_list.GetItemData(self._get_selection())
+            task.set_subject(self._subject_ctrl.GetValue())
             for ctrl, name in [
-                (self._plannedStartDateTimeCtrl, "plannedstartdatetmpl"),
-                (self._dueDateTimeCtrl, "duedatetmpl"),
-                (self._completionDateTimeCtrl, "completiondatetmpl"),
-                (self._reminderDateTimeCtrl, "remindertmpl"),
+                (self._planned_start_date_time_ctrl, "plannedstartdatetmpl"),
+                (self._due_date_time_ctrl, "duedatetmpl"),
+                (self._completion_date_time_ctrl, "completiondatetmpl"),
+                (self._reminder_date_time_ctrl, "remindertmpl"),
             ]:
-                if TimeExpressionEntry.isValid(ctrl.GetValue()):
+                if TimeExpressionEntry.is_valid(ctrl.GetValue()):
                     setattr(task, name, ctrl.GetValue() or None)
 
-    def _GetSelection(self):
-        return self._templateList.GetSelection()
+    def _get_selection(self):
+        return self._template_list.GetSelection()
 
-    def OnSelectionChanged(self, event):  # pylint: disable=W0613
+    def on_selection_changed(self, event):
         self._changing = True
         try:
-            selection = self._GetSelection()
+            selection = self._get_selection()
             selection_ok = selection.IsOk() and selection != self._root
             selection_at_root = False
             if selection_ok:
                 selection_at_root = (
-                    self._templateList.GetItemParent(selection) == self._root
+                    self._template_list.GetItemParent(selection) == self._root
                 )
-            self._btnDelete.Enable(selection_at_root)
-            self._btnUp.Enable(
+            self._btn_delete.Enable(selection_at_root)
+            self._btn_up.Enable(
                 selection_at_root
-                and self._templateList.GetPrevSibling(selection).IsOk()
+                and self._template_list.GetPrevSibling(selection).IsOk()
             )
-            self._btnDown.Enable(
+            self._btn_down.Enable(
                 selection_at_root
-                and self._templateList.GetNextSibling(selection).IsOk()
+                and self._template_list.GetNextSibling(selection).IsOk()
             )
-            self.enableEditPanel(selection_ok)
+            self.enable_edit_panel(selection_ok)
             if selection_ok:
-                task = self._templateList.GetItemData(selection)
+                task = self._template_list.GetItemData(selection)
                 if task is None:
-                    for ctrl in self._taskControls:
+                    for ctrl in self._task_controls:
                         ctrl.SetValue("")
                 else:
-                    self._subjectCtrl.SetValue(task.subject())
-                    self._plannedStartDateTimeCtrl.SetValue(
+                    self._subject_ctrl.SetValue(task.subject())
+                    self._planned_start_date_time_ctrl.SetValue(
                         task.plannedstartdatetmpl or ""
                     )
-                    self._dueDateTimeCtrl.SetValue(task.duedatetmpl or "")
-                    self._completionDateTimeCtrl.SetValue(
+                    self._due_date_time_ctrl.SetValue(task.duedatetmpl or "")
+                    self._completion_date_time_ctrl.SetValue(
                         task.completiondatetmpl or ""
                     )
-                    self._reminderDateTimeCtrl.SetValue(
+                    self._reminder_date_time_ctrl.SetValue(
                         task.remindertmpl or ""
                     )
             else:
-                for ctrl in self._taskControls:
+                for ctrl in self._task_controls:
                     ctrl.SetValue("")
         finally:
             self._changing = False
 
-    def OnDelete(self, event):  # pylint: disable=W0613
-        task = self._templateList.GetItemData(self._GetSelection())
+    def on_delete(self, event):
+        task = self._template_list.GetItemData(self._get_selection())
         index = self._templates.tasks().index(task)
-        self._templates.deleteTemplate(index)
-        self._templateList.Delete(self._GetSelection())
+        self._templates.delete_template(index)
+        self._template_list.Delete(self._get_selection())
 
-    def OnUp(self, event):  # pylint: disable=W0613
-        selection = self._GetSelection()
-        prev = self._templateList.GetPrevSibling(selection)
-        prev = self._templateList.GetPrevSibling(prev)
-        task = self._templateList.GetItemData(selection)
-        self._templateList.Delete(selection)
+    def on_up(self, event):
+        selection = self._get_selection()
+        prev = self._template_list.GetPrevSibling(selection)
+        prev = self._template_list.GetPrevSibling(prev)
+        task = self._template_list.GetItemData(selection)
+        self._template_list.Delete(selection)
         if prev.IsOk():
-            item = self._templateList.InsertItem(
+            item = self._template_list.InsertItem(
                 self._root, prev, task.subject()
             )
-            self._templateList.SetItemData(item, task)
+            self._template_list.SetItemData(item, task)
         else:
-            item = self._templateList.PrependItem(self._root, task.subject())
-            self._templateList.SetItemData(item, task)
+            item = self._template_list.PrependItem(self._root, task.subject())
+            self._template_list.SetItemData(item, task)
         for child in task.children():
-            self.appendTemplate(item, child)
+            self.append_template(item, child)
         index = self._templates.tasks().index(task)
-        self._templates.swapTemplates(index - 1, index)
-        self._templateList.SelectItem(item)
+        self._templates.swap_templates(index - 1, index)
+        self._template_list.SelectItem(item)
 
-    def OnDown(self, event):  # pylint: disable=W0613
-        selection = self._GetSelection()
-        next = self._templateList.GetNextSibling(selection)
-        task = self._templateList.GetItemData(selection)
-        self._templateList.Delete(selection)
-        item = self._templateList.InsertItem(self._root, next, task.subject())
-        self._templateList.SetItemData(item, task)
+    def on_down(self, event):
+        selection = self._get_selection()
+        next = self._template_list.GetNextSibling(selection)
+        task = self._template_list.GetItemData(selection)
+        self._template_list.Delete(selection)
+        item = self._template_list.InsertItem(self._root, next, task.subject())
+        self._template_list.SetItemData(item, task)
         for child in task.children():
-            self.appendTemplate(item, child)
+            self.append_template(item, child)
         index = self._templates.tasks().index(task)
-        self._templates.swapTemplates(index, index + 1)
-        self._templateList.SelectItem(item)
+        self._templates.swap_templates(index, index + 1)
+        self._template_list.SelectItem(item)
 
-    def OnAdd(self, event):  # pylint: disable=W0613
+    def on_add(self, event):
         template = Task(subject=_("New task template"))
         for name in (
             "plannedstartdatetmpl",
@@ -272,7 +272,7 @@ class TemplatesDialog(sized_controls.SizedDialog):
         ):
             setattr(template, name, None)
         the_task = self._templates.add_template(template)
-        self.appendTemplate(self._root, the_task)
+        self.append_template(self._root, the_task)
 
     def ok(self, event):
         self._templates.save()

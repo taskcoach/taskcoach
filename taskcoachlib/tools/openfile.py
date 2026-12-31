@@ -17,7 +17,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 Open files with the system's default application.
 
-This module provides cross-platform file opening using native OS mechanisms:
+This module provides cross-platform file opening using native OS
+mechanisms:
 - Linux: xdg-open (freedesktop.org standard)
 - macOS: open command
 - Windows: os.startfile()

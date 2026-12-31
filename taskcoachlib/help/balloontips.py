@@ -22,11 +22,11 @@ from taskcoachlib.widgets import balloontip
 
 
 class BalloonTipManager(balloontip.BalloonTipManager):
-    def AddBalloonTip(
+    def add_balloon_tip(
         self, name, target, message=None, title=None, get_rect=None
     ):
         if settings.get("balloontips", name):
-            super().AddBalloonTip(
+            super().add_balloon_tip(
                 target,
                 message=message,
                 title=title,

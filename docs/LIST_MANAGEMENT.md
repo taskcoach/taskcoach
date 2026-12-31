@@ -69,7 +69,7 @@ Multiple viewers can show the same data (e.g., two task list windows). When data
 Domain layer changes (e.g., task deleted)
     │
     ▼
-onPresentationChanged() fires to ALL viewers
+on_presentation_changed() fires to ALL viewers
     │
     ├── Window A receives event
     │   └── Handles based on its own widget state
@@ -132,7 +132,7 @@ sibling, else the parent, until 2026-08-24 (f776d544d), when a fix of
 the focus and scroll after a delete also made the trees take the row
 above, with no ruling; the lists kept the same line. Changing this
 rule takes a new ruling ([DEVELOPMENT.md](DEVELOPMENT.md#design));
-`ViewerTest.py` and `EffortViewerTest.py` test it on rows where the
+`test_viewer.py` and `test_effort_viewer.py` test it on rows where the
 two rules differ.
 
 ### Solution: Capture Neighbouring Rows Before Refresh
@@ -259,7 +259,7 @@ Status bar displays info about current selection. Uses debouncing to avoid exces
 Selection changes in widget
     │
     ▼
-onSelect() fires
+on_select() fires
     │
     ▼
 send_viewer_status_event() - sends a Publisher event
@@ -286,10 +286,10 @@ StatusBar displays status
 See [MENUS.md](MENUS.md) for the menu-side architecture (menu items answer
 wx's `EVT_UPDATE_UI` when a menu opens and before a shortcut).
 
-Toolbar and menu commands that depend on selection state (Edit, Delete, Cut,
-Copy, etc.) update their enabled state via Publisher signal — not polling.
-The viewer computes selection state once on selection change and fires a
-per-instance event. Each command subscribes directly.
+Toolbar buttons that depend on selection state (Edit, Delete, Cut,
+Copy, etc.) update their enabled state via Publisher signal, not polling.
+The viewer fires a per-instance event on each selection change; each
+command subscribes directly.
 
 This replaces the former `EVT_UPDATE_UI` polling pattern where ~15 buttons
 called `curselection()` (walking `GetSelections()` + `GetItemPyData()`)
@@ -300,16 +300,16 @@ problem description.
 
 ```
 EVT_TREE_SEL_CHANGED / EVT_LIST_ITEM_SELECTED / DESELECTED
-    └── widget.onSelect()
-        └── selectCommand() → viewer.onSelect()
-            ├── patterns.Event(selection_changed_event_type, self, has_selection).send()
+    └── widget.on_select()
+        └── select_command() → viewer.on_select()
+            ├── patterns.Event(selection_changed_event_type(), self).send()
             │   └── _SelectionSync._on_selection_changed(event)
             │       └── toolbar.EnableTool(id, command.enabled(None))
-            └── patterns.later.soon(sendViewerStatusEvent)  [existing]
+            └── patterns.later.soon(self, send_viewer_status_event)
 
 EVT_TREE_ITEM_EXPANDED / COLLAPSED, the selection changed since
 EXPANDING / COLLAPSING (tree views)
-    └── viewer.onSelect()   (as above)
+    └── viewer.on_select()   (as above)
 ```
 
 Collapsing a parent drops its hidden children from the selection
@@ -325,7 +325,7 @@ the tree mode toggle — see
 [PUBLISHER_OBSERVER.md — Case Study: Tree Mode Toggle](PUBLISHER_OBSERVER.md#case-study-tree-mode-toggle).
 
 **Helper** (`_SelectionSync` in `uicommand.py`): A small wiring object
-that subscribes to the viewer's selection signal via `registerObserver`
+that subscribes to the viewer's selection signal via `register_observer`
 and calls `command.enabled()` → `toolbar.EnableTool()` on change. Each
 command creates one in its `append_to_toolbar`.
 
@@ -359,7 +359,7 @@ reopen? No!").
 
 | File | Role |
 |------|------|
-| `taskcoachlib/gui/viewer/base.py` | Cache, properties, Publisher event |
+| `taskcoachlib/gui/viewer/base.py` | `curselection()`, `has_selection`, Publisher event |
 | `taskcoachlib/gui/uicommand/uicommand.py` | `_SelectionSync`, command wiring |
 | `taskcoachlib/gui/uicommand/base_uicommand.py` | `MenuItem` subclass, `UICommand` base |
 
@@ -397,7 +397,7 @@ carries no data — receivers read current state from the viewer/settings.
 
 **Helper** (`_ViewSettingsSync` in `uicommand.py`): Sets the
 initial enabled state via `command.enabled()`, then subscribes to
-the viewer's settings event via `registerObserver`. On change, calls
+the viewer's settings event via `register_observer`. On change, calls
 `command.enabled()` → `toolbar.EnableTool()`.
 
 **Commands**: `ViewExpandAll` and `ViewCollapseAll` each create a
@@ -425,7 +425,7 @@ After filter changes, search clears, or category toggles, the selected item scro
 
 ### Root Cause
 
-HyperTreeList's `ScrollTo()` (upstream, in `hypertreelist.py`) calls `CalculatePositions()` when `_dirty` but never calls `AdjustMyScrollbars()`. During normal use (click, keyboard), scrollbars are already current. But after a freeze/thaw rebuild cycle (`RefreshAllItems` in `treectrl.py`), the scrollbar range is stale. `Scroll()` gets clamped to the old range and silently does nothing.
+HyperTreeList's `ScrollTo()` (upstream, in `hypertreelist.py`) calls `CalculatePositions()` when `_dirty` but never calls `AdjustMyScrollbars()`. During normal use (click, keyboard), scrollbars are already current. But after a freeze/thaw rebuild cycle (`refresh_all_items` in `treectrl.py`), the scrollbar range is stale. `Scroll()` gets clamped to the old range and silently does nothing.
 
 This is an upstream design limitation (same in wxPython 4.2.0 and current master), not a bug in our code. The bundled widget since To Do 67 (wxPython 4.3.1's) adjusts the scrollbars at the end of `CalculatePositions()`, so `ScrollTo()` on a dirty tree now gets the range right; the explicit adjustment below stays until checked on Windows (P138).
 
@@ -436,7 +436,8 @@ This is an upstream design limitation (same in wxPython 4.2.0 and current master
 Both methods live on the tree control subclass in `treectrl.py`. Both call `AdjustMyScrollbars()` before scrolling to fix the stale range.
 
 **`scroll_to_selection()`** - Minimal scroll to make first selected item visible.
-- Called from: `treectrl.py:RefreshAllItems()` - fires for ALL callers (init, file load, expand/collapse, sort, etc.)
+- Called from: `treectrl.py:_do_full_rebuild()` (init, file load, expand all,
+  etc.) and `reorder_items()` (sort), with auto-scroll on
 - Reference: `treectrl.py:TreeListCtrl.scroll_to_selection`
 
 **`scroll_to_selection_centered()`** - Centers viewport on first selected item.
@@ -450,7 +451,7 @@ Both methods live on the tree control subclass in `treectrl.py`. Both call `Adju
 ```
 on_presentation_changed (base.py)
   -> refresh()
-    -> widget.RefreshAllItems() (treectrl.py)
+    -> widget.refresh_all_items() (treectrl.py)
       -> Freeze -> DeleteAll -> Add -> Thaw -> restore selection
       -> scroll_to_selection()                 (ensure-visible)
   -> scroll_to_selection_centered()            (center on selected)
@@ -462,8 +463,8 @@ viewer.set_tree_mode(value) (task.py)
   -> self.options.treemode = value          (persistence)
   -> presentation().set_tree_mode(value)
     -> Sorter.reset() -> fires sort_event_type (NOT add/remove)
-      -> on_sort_order_changed (mixin.py) -> refresh()
-        -> widget.RefreshAllItems()
+      -> on_sort_order_changed (mixin.py) -> refresh_order() -> refresh()
+        -> widget.refresh_all_items()
           -> scroll_to_selection()           (ensure-visible, selection-gated)
   -> widget._schedule_scrollbar_adjustment() (recompute range, deferred on Windows)
   -> scroll_to_selection_centered()          (center on selected, selection-gated)
@@ -482,7 +483,7 @@ for the full signal flow.
 ### Scroll Behavior by User Action
 
 All tree-based viewers (task tree, category tree, note tree) follow this table.
-List-only viewers (effort, attachments) always use `ensureSelectionVisible` (native wx).
+List-only viewers (effort, attachments) always use `ensure_selection_visible` (native wx).
 
 | User Action                     | Scroll Behavior | Path                                     |
 |---------------------------------|-----------------|------------------------------------------|
@@ -493,10 +494,10 @@ List-only viewers (effort, attachments) always use `ensureSelectionVisible` (nat
 | Delete selected item            | Center          | `on_presentation_changed` -> centered    |
 | Add new item                    | Center          | `on_presentation_changed` -> centered    |
 | Window resize                   | Center          | `EVT_SIZE` -> `patterns.later.soon` -> centered |
-| Sort change                     | Ensure-visible  | `refresh()` only, no `on_presentation_changed` |
+| Sort change                     | Ensure-visible  | `refresh_order()` only, no `on_presentation_changed` |
 | Expand all / Collapse all       | Ensure-visible  | `refresh()` only, no `on_presentation_changed` |
-| Item edit (attribute change)    | No scroll       | `RefreshItems()`, not `RefreshAllItems`  |
-| File load                       | Ensure-visible  | `onEndIO` → `refresh()` only             |
+| Item edit (attribute change)    | No scroll       | `RefreshItems()`, not `refresh_all_items`  |
+| File load                       | Ensure-visible  | `on_end_io` → `refresh()` only             |
 | Initial startup                 | Ensure-visible  | `__init__` → `refresh()` only            |
 
 **Center** = `scroll_to_selection_centered()` - viewport centers on first selected item
@@ -521,7 +522,7 @@ itself):
   restores it afterwards instead of calling `scroll_to_selection()`.
   The restore also cancels the implicit `EnsureVisible` that restoring
   the selection triggers in upstream `customtreectrl`.
-- `VirtualListCtrl.ensureSelectionVisible()` returns early (list views).
+- `VirtualListCtrl.ensure_selection_visible()` returns early (list views).
 
 User-initiated scrolling (mouse click, keyboard navigation) is not
 affected. When the setting is turned back on, each viewer re-centers
@@ -529,8 +530,8 @@ its widget on the selection immediately
 (`Viewer.on_auto_scroll_changed` in `viewer/base.py`). The toolbar
 buttons stay in sync with each other and with the menu the same way
 (`ToggleAutoScroll._on_setting_change`). Both use legacy Publisher
-dispatch (`registerObserver` on event type `view.autoscrollselection`
-with the settings object as source); see PUBLISHER_OBSERVER.md.
+dispatch (`register_observer` on event type `view.autoscrollselection`);
+see PUBLISHER_OBSERVER.md.
 
 ---
 
@@ -592,7 +593,7 @@ selection; off: the view stays), and the row under the pointer is
 followed. Anything else (a row added or removed, moved to another
 parent, a branch opened, a row without child rows whose expander no
 longer fits its object, such as the undo of a move between two
-parents shown collapsed or empty) falls back to `RefreshAllItems()`.
+parents shown collapsed or empty) falls back to `refresh_all_items()`.
 The rows
 themselves are refreshed by the attribute changes that moved them
 (`refresh_changed_items()`).
@@ -637,8 +638,8 @@ All tree-based viewers now adjust scrollbars consistently on all platforms:
 
 | User Action                     | Scroll Behavior | Windows | Other Platforms |
 |---------------------------------|-----------------|---------|-----------------|
-| Expand single item              | Ensure-visible  | Deferred via `patterns.later.soon` | Immediate |
-| Collapse single item            | Ensure-visible  | Deferred via `patterns.later.soon` | Immediate |
+| Expand single item              | No scroll       | Deferred via `patterns.later.soon` | Immediate |
+| Collapse single item            | No scroll       | Deferred via `patterns.later.soon` | Immediate |
 | Expand all                      | Ensure-visible  | Deferred via `patterns.later.soon` | Immediate |
 | Collapse all                    | Ensure-visible  | Deferred via `patterns.later.soon` | Immediate |
 | Switch tree <-> list            | Center          | Deferred via `patterns.later.soon` | Immediate |
@@ -673,8 +674,9 @@ parked off-screen ([MACOS.md](MACOS.md#tooltip-windows)).
 
 ### Two-Tone Strategy (W3C WCAG C40)
 
-The outline uses two contrasting 1px lines — inner `SYS_COLOUR_WINDOWTEXT` (fg)
-and outer `SYS_COLOUR_WINDOW` (bg) — so at least one line is always visible
+The outline uses two contrasting lines, each `hoverlinewidth` px wide: inner
+`SYS_COLOUR_WINDOWTEXT` (fg) and outer `SYS_COLOUR_WINDOW` (bg), so at least
+one line is always visible
 regardless of the row's background color (normal, selected, custom, focused or
 unfocused). This is the same technique Chrome/Edge use for keyboard focus
 indicators.
@@ -696,7 +698,7 @@ EVT_MOUSE_EVENTS on TreeListMainWindow
     │           └── _refresh_hover_row(newItem)       ← padded invalidation
     │               └── settings.window.hoverlinewidth  ← direct read
     │
-    └── event.Skip() → tooltip __on_motion fires (tooltip.py)
+    └── before OnMouse(): tooltip __on_motion (tooltip.py), then event.Skip()
         └── settings.view.descriptionpopups        ← direct read
             └── start 200ms timer → on_before_show_tooltip
 ```
@@ -704,8 +706,8 @@ EVT_MOUSE_EVENTS on TreeListMainWindow
 **State:** `TreeListMainWindow._hoverItem` — the currently hovered item, or `None`.
 
 **Drawing:** In `PaintLevel()` in `hypertreelist.py`, after row lines and before
-DC restore. Draws outer 1px bg rect (inflated by 1), then inner 1px fg rect.
-Skipped for drag items.
+DC restore. Draws the outer bg rect, then the inner fg rect, both inside the
+row and `hoverlinewidth` px wide. Skipped for drag items.
 
 **Cleanup:** `EVT_LEAVE_WINDOW` → `SetHoverItem(None)`.
 
@@ -720,9 +722,8 @@ the outline stayed on a gone row until the pointer left that row's
 old place (P141 in
 [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#pre-existing-issues)).
 
-**Ghosting prevention:** `_refresh_hover_row()` inflates the invalidation rect by
-3px (1px inner + 1px outer + safety) so the full two-tone outline is erased on
-repaint.
+**Ghosting prevention:** `_refresh_hover_row()` inflates the invalidation rect
+by `hoverlinewidth` + 1 px so the full two-tone outline is erased on repaint.
 
 ### List Views (VirtualListCtrl)
 
@@ -773,7 +774,8 @@ lambdas, no change subscriptions.
 
 ## Mouse-Move Handler Inventory (Tree Views)
 
-Only two handlers fire on mouse motion. Both call `event.Skip()` so the chain is not broken.
+Only two handlers fire on mouse motion: `__on_motion` first, which calls
+`event.Skip()`, then `OnMouse`, which ends the chain.
 
 | Handler | File | Purpose |
 |---------|------|---------|
@@ -785,10 +787,11 @@ Only two handlers fire on mouse motion. Both call `event.Skip()` so the chain is
 full HitTest + button/drag/tooltip processing (~200 lines skipped). A Y-bounds
 cache skips HitTest entirely when the mouse stays on the same row.
 
-**Drag fast-path:** During drag, a row+column bounds cache skips HitTest when
-the mouse stays on the same cell. Only `dragImage.Move()` runs per pixel.
+**Drag fast-path:** During drag, a row+column bounds cache skips the drop
+target's update when the mouse stays on the same cell. HitTest and
+`dragImage.Move()` still run per pixel.
 
-**Tooltip:** `on_before_show_tooltip()` (which does HitTest + `getItemTooltipData()`
+**Tooltip:** `on_before_show_tooltip()` (which does HitTest + `get_item_tooltip_data()`
 traversing notes, categories, attachments, descriptions) is deferred to the timer
 callback. On every mouse move, only the position is stored and the timer restarted.
 The expensive data extraction runs once after 200ms of stillness.
@@ -804,107 +807,18 @@ wx's default `EVT_UPDATE_UI` mechanism is a polling loop that silently
 consumes CPU even when the application is minimized and the user is doing
 nothing.
 
-### The Problem
+### The Problem (Until 2.0.2.2)
 
-One always-running repeating timer keeps the wx event loop alive:
-
-| Timer | File | Interval | Purpose |
-|-------|------|----------|---------|
-| Global scheduler | `scheduler.py` (`GlobalTimer`) | 1000ms | Fires `timer.second` for reminders, effort tracking; its Python tick also lets SIGINT/SIGTERM handlers run (Linux/Mac) |
-
-Every timer tick generates an event. After each event, wx fires `EVT_IDLE`.
-During idle, wx fires `EVT_UPDATE_UI` for **every visible toolbar button**
-(~30 items across all viewer toolbars). Each one calls `enabled()` to check
-whether the button should be greyed out.
-
-```
-GlobalTimer fires (every second)
-  -> event queue briefly empty -> EVT_IDLE fires
-  -> wx checks: interval elapsed since last UpdateUI? yes
-  -> EVT_UPDATE_UI x ~30 visible toolbar buttons
-  -> each calls enabled() to poll state
-  -> repeat forever, even when minimized
-```
-
-This happens even when no state has changed, because UpdateUI is a **polling**
-mechanism — it re-checks every button on every idle cycle regardless.
-
-### What `enabled()` actually does
-
-Each `onUpdateUI` call runs `event.Enable(bool(self.enabled(event)))`. For
-simple commands like `FileOpen` this is a trivial `return True`. But ~15 of the
-~30 toolbar buttons inherit `NeedsSelectionMixin`, which does real work:
-
-```python
-# mixin_uicommand.py — NeedsSelectionMixin
-def enabled(self, event):
-    return super().enabled(event) and self.viewer.curselection()
-
-# base.py — Viewer.curselection()
-def curselection(self):
-    return self.widget.curselection()  # walks GetSelections() on the tree
-```
-
-So for NewSubItem and others still using mixin-based polling, every 200ms wx:
-
-1. Calls `widget.curselection()` → iterates all selected tree items → maps
-   each to a domain object via `GetItemPyData()`
-2. Some also checked viewer type via `is_task`, `is_note`, etc. properties
-   (previously `curselectionIsInstanceOf()` — now removed)
-
-All to answer "should this button be greyed out?" — when nothing has changed.
-This is pure waste. The correct approach would be event-driven: update button
-states only when selection or data actually changes, not by continuous polling.
-
-### Eliminating UpdateUI Polling (Done)
-
-**Q1: Can we piggyback on the 1-second scheduler tick?** The global scheduler
-timer already fires every second (`scheduler.py`, `GlobalTimer`). Instead of wx polling
-`enabled()` via UpdateUI, we could update toolbar button states once per second
-in the scheduler callback. This would consolidate the work into one place and
-eliminate the UpdateUI overhead entirely.
-
-**Q2: Can we make it event-driven instead?** Selection changes already fire
-`EVT_TREE_SEL_CHANGED` → `onSelect()`. Data changes fire
-`on_presentation_changed()`. Undo/redo state changes when commands execute. We
-could call `UpdateWindowUI()` explicitly at these points and disable the
-polling entirely via `wx.UpdateUIEvent.SetMode(wx.UPDATE_UI_PROCESS_SPECIFIED)`.
-This way button states update immediately on real changes and never poll.
-
-**Q3: Why are static buttons being polled?** Buttons like `FileOpen`, `Print`,
-`TaskNew`, `ViewExpandAll`, `ViewCollapseAll` are **always enabled** — their
-`enabled()` just returns `True`. Yet wx polls them every 200ms anyway. These
-should either be excluded from UpdateUI entirely (don't bind `EVT_UPDATE_UI`
-for them) or their `onUpdateUI` should be a no-op that skips `event.Enable()`.
-
-**Q4: Why grey out buttons at all?** The simplest fix: keep all buttons always
-enabled and make `do_command()` no-op when the action doesn't apply (no
-selection, wrong item type, etc.). This eliminates the entire UpdateUI
-mechanism — no polling, no `enabled()` calls, no `EVT_UPDATE_UI` bindings,
-zero idle CPU. The greyed-out visual is a minor UX hint that doesn't justify
-continuous CPU polling. Clicking "Delete" with nothing selected simply does
-nothing. This is how many modern apps work (e.g. VS Code toolbar buttons
-don't grey out). The `do_command()` methods already guard against invalid state
-in many cases via `on_command_activate()` which checks `self.enabled(event)`.
-
-**Recommended approach (Option A — simplest):** Make all buttons always enabled.
-Remove all `EVT_UPDATE_UI` bindings from `bind()` in `base_uicommand.py`. Keep
-the `enabled()` check inside `on_command_activate()` so commands still no-op
-when they don't apply. Remove `SetUpdateInterval` since it's no longer needed.
-This is the simplest change with the largest impact — eliminates the entire
-UpdateUI polling loop in one stroke.
-
-**Alternative approach (Option B — event-driven):** Combine Q2 and Q3. Remove
-`EVT_UPDATE_UI` bindings from always-enabled buttons (Q3). For the rest, switch
-to `UPDATE_UI_PROCESS_SPECIFIED` mode and explicitly trigger
-`UpdateWindowUI()` on selection change, data change, and undo/redo (Q2). The
-`SetUpdateInterval(200)` stays as a safety fallback. This preserves the
-greyed-out visual feedback for context-sensitive buttons while eliminating the
-continuous polling overhead.
+`GlobalTimer` (`scheduler.py`) wakes the event loop every second. wx fires
+`EVT_IDLE` after each event, and in idle time it sent `EVT_UPDATE_UI` for every
+visible toolbar button (about 30 across all viewer toolbars), at most every
+200 ms. Each called its command's `enabled()`; about 15 read the selection from
+the widget. All to answer "should this button be greyed out?" when nothing had
+changed, even when minimized.
 
 ### Button Inventory by Update Mechanism
 
-**Signal-driven** (no `EVT_UPDATE_UI`, no polling):
+**Toolbar buttons by signal, menu items as their menu opens** (no polling):
 
 | Command | Signal | What drives enable/disable |
 |---------|--------|---------------------------|
@@ -916,11 +830,11 @@ continuous polling overhead.
 | `Mail` | selection | `_SelectionSync` → `command.enabled()` |
 | `ViewExpandAll` | view settings | `_ViewSettingsSync` → `command.enabled()` |
 | `ViewCollapseAll` | view settings | `_ViewSettingsSync` → `command.enabled()` |
-| `TaskMarkActive` | selection | `_SelectionSync` → `command.enabled()` |
-| `TaskMarkInactive` | selection | `_SelectionSync` → `command.enabled()` |
-| `TaskMarkCompleted` | selection | `_SelectionSync` → `command.enabled()` |
-| `EffortStart` | selection | `_SelectionSync` → `command.enabled()` |
-| `EffortStartForEffort` | selection | `_SelectionSync` → `command.enabled()` |
+| `TaskMarkActive` | selection, status | `_StatusSync` → `command.enabled()` |
+| `TaskMarkInactive` | selection, status | `_StatusSync` → `command.enabled()` |
+| `TaskMarkCompleted` | selection, status | `_StatusSync` → `command.enabled()` |
+| `EffortStart` | selection, tracking | `_TrackingSync` → `command.enabled()` |
+| `EffortStartForEffort` | selection, tracking | `_TrackingSync` → `command.enabled()` |
 | `EffortNew` | selection | `_SelectionSync` → `command.enabled()` |
 | `EditPasteAsSubItem` | selection | menu-open → `command.enabled()` |
 | `ResetFilter` | filter change | `Filter.filter_change_event_type()` → `command.enabled()` |
@@ -942,7 +856,6 @@ continuous polling overhead.
 | `ActivateViewer` | `viewer_count() > 1` |
 | `HideCurrentColumn` | `is_hideable_column()` of the column the menu was opened on |
 | `EffortStartForTask` | task not completed/tracked |
-| `EffortStartButton` | any task not completed |
 | `DialogCommand` | dialog is closed |
 | `Anonymize` | `iocontroller.filename()` |
 
@@ -950,8 +863,8 @@ continuous polling overhead.
 
 | Handler | File | Cost |
 |---------|------|------|
-| `on_idle` | `taskbaricon.py:155` | Compares tooltip text + icon strings |
-| `_on_idle` | `windowdimensionstracker.py:469` | Checks ready flag (cheap early return) |
+| `on_idle` | `taskbaricon.py` | Compares tooltip text + icon strings |
+| `_on_idle` | `windowdimensionstracker.py` | Logs a resize's cost until the window has settled, then returns at once |
 
 ### The Fix: No Update Events in Idle Time
 
@@ -967,18 +880,6 @@ turns wx's idle updates off (the documented switch), and
 idle time. Menus are not idle-driven: wx asks their items when a menu
 opens, before a popup menu shows and before a shortcut acts
 ([MENUS.md](MENUS.md)).
-
-### Why only toolbar items, not menu items?
-
-wx only fires `EVT_UPDATE_UI` for **currently visible** UI elements. Toolbar
-buttons are always visible, so they get polled continuously. Menu items only
-receive UpdateUI **when the menu is opened**. This is why the log shows only
-toolbar button names (TaskNew, Edit, Delete, EffortStart, etc.) and not the
-full set of 48+ UICommand subclasses.
-
-Duplicate entries (ResetFilter x2, EditToolBarPerspective x3, EffortStop x2)
-appear because those buttons exist on **multiple viewer toolbars** — each
-viewer panel has its own toolbar with its own bindings.
 
 ### Debug logging points (removed — documented for reference)
 
@@ -1001,11 +902,12 @@ then removed. Re-add any of them to trace a specific path:
 | Timer | File | Interval | Always? | Purpose |
 |-------|------|----------|---------|---------|
 | Global scheduler | `scheduler.py` (`GlobalTimer`) | 1000ms | Yes | Reminders, styles; its `timer.second` tick drives viewer, editor and tray refreshes |
+| Settings save | `application.py` (`save_state`) | 30 s | Yes | Writes the settings file when its text changed ([SETTINGS.md](SETTINGS.md#persistence)) |
 | Notification center | `notifier_universal.py` (`_NotificationCenter`) | 1000ms | While notifications shown | Timeout-based dismissal |
 | Notification anim | `notifier_universal.py` (`AnimatedShow`, `AnimatedMove`) | 100ms | During fade-in only (~1s) | Fade-in/move animation |
 | Geometry trace | `meta/geometry_trace.py` | 10ms for a 2s burst, then 1000ms | Only while a call to it is added for a diagnosis | Logs window geometry ([DEVELOPMENT.md](DEVELOPMENT.md#diagnosing)) |
 
-Only the global scheduler runs at all times. All
+Only the global scheduler and the settings save run at all times. All
 others are conditional and stop when their context ends.
 
 ---
@@ -1072,7 +974,7 @@ timer is cancelled and the filter stays active.
 ### How the layers work together
 
 ```
-RefreshAllItems()
+refresh_all_items()
     ├── snapshot comparison: tree unchanged? -> refresh in place, return
     ├── _input_filter.acquire()  (refcount++, filter active)
     ├── __refreshing = True  (selection events suppressed)
@@ -1104,11 +1006,11 @@ the motion-only input filter is sufficient to prevent the cascade.
 | 5 | Class-level `Repaint` debounce (50ms throttle) | Suppressed ~half, but AUI still cascades |
 | 6 | `wx.WindowDisabler` | Grays out menu bar on GTK3 (calls `gtk_widget_set_sensitive`) |
 | 7 | Always-on paint throttle (1 per 100ms + deferred `Refresh()`) | Ghosting and missing paints everywhere — suppressed paints with empty `PaintDC` leave stale content, deferred `Refresh()` doesn't reliably produce a clean repaint. A guard on repaint does not work because it creates a lot of ghosting/missing-paint problems |
-| 8 | `RefreshAllItems` time-based throttle (skip if <100ms, schedule `CallLater(100, RefreshAllItems)`) | Deferred calls triggered full 80ms rebuilds when only a repaint was needed; cascade of deferred calls from multiple widgets |
+| 8 | `refresh_all_items` time-based throttle (skip if <100ms, schedule `CallLater(100, refresh_all_items)`) | Deferred calls triggered full 80ms rebuilds when only a repaint was needed; cascade of deferred calls from multiple widgets |
 | 9 | Remove `__refreshing` re-entry guard entirely | Empty lists on startup — legitimate refresh calls during 703ms idle wait were no longer blocked, but without `__refreshing` flag the paint debounce and selection suppression also stopped working |
 | 10 | Paint throttle 1-per-100ms during `__refreshing` | Each cascade paint takes ~280ms (291 items), so paints are always >100ms apart — throttle never triggers. Cascade runs unimpeded. Only total suppression (zero paints during refresh) breaks the cycle |
 | 11 | Per-widget EventFilter release (each `_on_refresh_idle` sets `active=False`) | First widget to finish clears the filter while other widgets still need it. Global singleton filter requires refcount + deferred release |
-| 12 | `__refreshing` as re-entry guard for `RefreshAllItems` | Blocks legitimate refresh calls for 703ms during idle wait, causing empty lists on startup. Removed re-entry guard - `__refreshing` now only drives paint suppression and selection suppression |
+| 12 | `__refreshing` as re-entry guard for `refresh_all_items` | Blocks legitimate refresh calls for 703ms during idle wait, causing empty lists on startup. Removed re-entry guard - `__refreshing` now only drives selection suppression |
 | 13 | EventFilter eating ALL input (clicks, keyboard, scroll, motion) | Clicks and keyboard events lost during rebuild + 1s settling period makes the app feel unresponsive. Only motion events drive the AUI cascade; clicks and keyboard do not. Narrowed filter to motion events only |
 | 14 | Paint suppression (empty PaintDC during `__refreshing`) + idle wait (2-3 EVT_IDLE cycles) | Tree goes blank for 50-200ms per rebuild because ALL paints are suppressed until idle completes. Multiple rebuilds (filter + sort + presentation) stack the blank time to seconds. The motion-only input filter is sufficient to prevent the AUI cascade without paint suppression |
 
@@ -1131,15 +1033,14 @@ the motion-only input filter is sufficient to prevent the cascade.
    without visual effects.
 
 5. **AUI Repaint debounce** — Suppressed some repaints but the cascade
-   still ran through paint events.  Replaced by total paint suppression
-   on the tree widget's OnPaint which breaks the cascade at its source.
+   still ran through paint events.  Total paint suppression on the
+   tree widget's OnPaint replaced it, until v2.0.2.10.
 
 6. **Cascade is self-sustaining without mouse input** — Even with all
    mouse events eaten by the EventFilter, the cascade continues: AUI
    paint → GDK damage → child repaint → AUI repaint → repeat.  Each
    tree paint of 291 items takes ~280ms.  Mouse events make it worse
-   but are not required.  Total paint suppression during `__refreshing`
-   is the only effective fix.
+   but are not required.
 
 7. **EventFilter cannot catch events during synchronous processing** —
    During a long paint handler (~280ms), the wx event loop doesn't run,
@@ -1155,7 +1056,7 @@ the motion-only input filter is sufficient to prevent the cascade.
 
 2. ~~**Full rebuild on every editor field change**~~: done. An edit
    that moves no row refreshes only its row (`refresh_changed_items()`;
-   measured 2026-10-06); `RefreshAllItems()` refreshes the rows in
+   measured 2026-10-06); `refresh_all_items()` refreshes the rows in
    place when the structure is unchanged (March 2026, 6f5fae795); a
    sort order change reorders the rows in place (2026-10-06,
    [Reordering Rows in Place](#reordering-rows-in-place)).
@@ -1164,9 +1065,9 @@ the motion-only input filter is sufficient to prevent the cascade.
 
 | File | Role |
 |------|------|
-| `taskcoachlib/widgets/treectrl.py` | `RefreshAllItems()`, snapshot comparison, synchronous rebuild |
+| `taskcoachlib/widgets/treectrl.py` | `refresh_all_items()`, snapshot comparison, synchronous rebuild |
 | `taskcoachlib/widgets/frame.py` | `_RebuildInputFilter` (motion-only EventFilter with refcount + deferred release) |
-| `taskcoachlib/gui/viewer/base.py` | `refresh()` - calls `RefreshAllItems` |
+| `taskcoachlib/gui/viewer/base.py` | `refresh()` - calls `refresh_all_items` |
 | `taskcoachlib/meta/debug.py` | `log_step()` - timestamped debug logging |
 
 ---
@@ -1231,8 +1132,8 @@ that column.
 columns are wider than the view, it is scrolled first. A view's own
 order cannot be restored from the menus (no ruling asked).
 
-**Tests:** `MovingColumnsInTreeTest` (`ViewerTest.py`),
-`MovingColumnsInListTest` (`EffortViewerTest.py`), mouse events sent
+**Tests:** `MovingColumnsInTreeTest` (`test_viewer.py`),
+`MovingColumnsInListTest` (`test_effort_viewer.py`), mouse events sent
 to the header (`tests/unittests/headermouse.py`).
 
 ---
@@ -1345,7 +1246,7 @@ Research and the cases checked: To Do 10 in
 
 | File | Purpose |
 |------|---------|
-| `taskcoachlib/gui/viewer/base.py` | Base viewer with `curselection()`, `onSelect()`, `onPresentationChanged()` |
+| `taskcoachlib/gui/viewer/base.py` | Base viewer with `curselection()`, `on_select()`, `on_presentation_changed()` |
 | `taskcoachlib/gui/viewer/task.py` | `CalendarViewer.reconfig()` |
 | `taskcoachlib/gui/status.py` | Status bar with 500ms debounce |
 | `taskcoachlib/widgets/treectrl.py` | Tree widget: selection, scroll, hover, synchronous rebuild |

@@ -30,7 +30,7 @@ class HeaderMouse:
         self.widget = widget
         # A rebuild eats motion until the event loop, which tests do not
         # run, ends its settling (docs/LIST_MANAGEMENT.md)
-        widgets.frame._input_filter.active = False  # pylint: disable=W0212
+        widgets.frame._input_filter.active = False
 
     def send(self, kind, x):
         header = self.widget.column_header()

@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -20,7 +18,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-import os, wx
+import os
+import wx
 from taskcoachlib import render, widgets
 from taskcoachlib.config import settings
 from taskcoachlib.domain import attachment
@@ -32,16 +31,16 @@ from . import base, mixin
 
 
 class AttachmentViewer(
-    mixin.AttachmentDropTargetMixin,  # pylint: disable=W0223
+    mixin.AttachmentDropTargetMixin,
     base.SortableViewerWithColumns,
     mixin.SortableViewerForAttachmentsMixin,
     mixin.SearchableViewerMixin,
     mixin.NoteColumnMixin,
     base.ListViewer,
 ):
-    SorterClass = attachment.AttachmentSorter
-    defaultTitle = _("Attachments")
-    coreObjectType = "attachments"
+    sorter_class = attachment.AttachmentSorter
+    default_title = _("Attachments")
+    core_object_type = "attachments"
 
     # Map type_ values to human-readable names
     TYPE_NAMES = {
@@ -53,11 +52,11 @@ class AttachmentViewer(
     }
 
     def __init__(self, *args, **kwargs):
-        self.attachments = kwargs.pop("attachmentsToShow")
-        kwargs.setdefault("settingsSection", "attachmentviewer")
+        self.attachments = kwargs.pop("attachments_to_show")
+        kwargs.setdefault("settings_section", "attachmentviewer")
         super().__init__(*args, **kwargs)
 
-    def _isFolderUri(self, an_attachment):
+    def _is_folder_uri(self, an_attachment):
         """Check if a URI attachment points to a local folder."""
         if an_attachment.type_ != "uri":
             return False
@@ -72,16 +71,16 @@ class AttachmentViewer(
                 return False
         return False
 
-    def getTypeName(self, an_attachment):
+    def get_type_name(self, an_attachment):
         """Return human-readable type name for an attachment."""
-        if self._isFolderUri(an_attachment):
+        if self._is_folder_uri(an_attachment):
             return self.TYPE_NAMES.get("folder", _("Folder"))
         return self.TYPE_NAMES.get(an_attachment.type_, an_attachment.type_)
 
-    def getItemTooltipData(self, item):
+    def get_item_tooltip_data(self, item):
         """Return tooltip data showing type and location."""
         result = [
-            (None, [self.getTypeName(item)]),
+            (None, [self.get_type_name(item)]),
             (None, [item.location()]),
         ]
         if item.description():
@@ -94,7 +93,7 @@ class AttachmentViewer(
 
     @staticmethod
     def render_sent_datetime(item, human_readable=True):
-        return render.dateTime(
+        return render.date_time(
             item.sent_datetime(), human_readable=human_readable
         )
 
@@ -102,32 +101,32 @@ class AttachmentViewer(
         # Don't try to add attachments to attachments.
         super()._add_attachments(attachments, None, **item_dialog_kwargs)
 
-    def domainObjectsToView(self):
+    def domain_objects_to_view(self):
         return self.attachments
 
     def is_showing_attachments(self):
         return True
 
-    def getSupportedPasteTypes(self):
+    def get_supported_paste_types(self):
         return (attachment.Attachment,)
 
     def create_widget(self):
-        image_list = self.createImageList()
+        image_list = self.create_image_list()
         item_popup_menu = taskcoachlib.gui.menu.AttachmentPopupMenu(
             self.parent, self.presentation(), self
         )
         column_popup_menu = taskcoachlib.gui.menu.ColumnPopupMenu(self)
-        self._popupMenus.extend([item_popup_menu, column_popup_menu])
-        self._columns = self.ordered_columns(self._createColumns())
+        self._popup_menus.extend([item_popup_menu, column_popup_menu])
+        self._columns = self.ordered_columns(self._create_columns())
         widget = widgets.VirtualListCtrl(
             self,
             self.columns(),
-            self.onSelect,
+            self.on_select,
             uicommand.Edit(viewer=self),
             item_popup_menu,
             column_popup_menu,
-            resizeableColumn=1,
-            **self.widgetCreationKeywordArguments(),
+            resizeable_column=1,
+            **self.widget_creation_keyword_arguments(),
         )
         # The type column, wherever the user moved it
         names = [column.name() for column in self.columns()]
@@ -136,132 +135,132 @@ class AttachmentViewer(
         widget.SetImageList(image_list, wx.IMAGE_LIST_SMALL)
         return widget
 
-    def _createColumns(self):
+    def _create_columns(self):
         return [
             widgets.Column(
                 "type",
                 _("Type"),
-                width=self.getColumnWidth("type"),
-                imageIndicesCallback=self.typeImageIndices,
-                renderCallback=self.getTypeName,
-                resizeCallback=self.onResizeColumn,
+                width=self.get_column_width("type"),
+                image_indices_callback=self.type_image_indices,
+                render_callback=self.get_type_name,
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "subject",
                 _("Subject"),
-                attachment.FileAttachment.subjectChangedEventType(),
-                attachment.URIAttachment.subjectChangedEventType(),
-                attachment.MailAttachment.subjectChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                attachment.FileAttachment.subject_changed_event_type(),
+                attachment.URIAttachment.subject_changed_event_type(),
+                attachment.MailAttachment.subject_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="subject",
                     menu_text=_("Sub&ject"),
                     help_text=_("Sort by subject"),
                 ),
-                width=self.getColumnWidth("subject"),
-                renderCallback=lambda item: item.subject(),
-                resizeCallback=self.onResizeColumn,
+                width=self.get_column_width("subject"),
+                render_callback=lambda item: item.subject(),
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "location",
                 _("Location"),
-                attachment.Attachment.locationChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                attachment.Attachment.location_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="location",
                     menu_text=_("&Location"),
                     help_text=_("Sort by location"),
                 ),
-                width=self.getColumnWidth("location"),
-                renderCallback=lambda item: item.location(),
-                resizeCallback=self.onResizeColumn,
+                width=self.get_column_width("location"),
+                render_callback=lambda item: item.location(),
+                resize_callback=self.on_resize_column,
             ),
             # A mail's fields (docs/EMAIL_ATTACHMENTS.md)
             widgets.Column(
                 "fromName",
                 _("From"),
                 attachment.MailAttachment.mail_changed_event_type(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="fromName",
                     menu_text=_("&From"),
                     help_text=_("Sort by sender"),
                 ),
-                width=self.getColumnWidth("fromName"),
-                renderCallback=lambda item: item.from_name(),
-                resizeCallback=self.onResizeColumn,
+                width=self.get_column_width("fromName"),
+                render_callback=lambda item: item.from_name(),
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "fromAddress",
                 _("From address"),
                 attachment.MailAttachment.mail_changed_event_type(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="fromAddress",
                     menu_text=_("From &address"),
                     help_text=_("Sort by sender address"),
                 ),
-                width=self.getColumnWidth("fromAddress"),
-                renderCallback=lambda item: item.from_address(),
-                resizeCallback=self.onResizeColumn,
+                width=self.get_column_width("fromAddress"),
+                render_callback=lambda item: item.from_address(),
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "sentDateTime",
                 _("Sent"),
                 attachment.MailAttachment.mail_changed_event_type(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="sentDateTime",
                     menu_text=_("&Sent"),
                     help_text=_("Sort by sent date"),
                 ),
-                width=self.getColumnWidth("sentDateTime"),
-                renderCallback=self.render_sent_datetime,
-                resizeCallback=self.onResizeColumn,
+                width=self.get_column_width("sentDateTime"),
+                render_callback=self.render_sent_datetime,
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "description",
                 _("Description"),
-                attachment.FileAttachment.descriptionChangedEventType(),
-                attachment.URIAttachment.descriptionChangedEventType(),
-                attachment.MailAttachment.descriptionChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                attachment.FileAttachment.description_changed_event_type(),
+                attachment.URIAttachment.description_changed_event_type(),
+                attachment.MailAttachment.description_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="description",
                     menu_text=_("&Description"),
                     help_text=_("Sort by description"),
                 ),
-                width=self.getColumnWidth("description"),
-                renderCallback=lambda item: item.description(),
-                resizeCallback=self.onResizeColumn,
+                width=self.get_column_width("description"),
+                render_callback=lambda item: item.description(),
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "notes",
                 _("Notes"),
-                attachment.FileAttachment.notesChangedEventType(),  # pylint: disable=E1101
-                attachment.URIAttachment.notesChangedEventType(),  # pylint: disable=E1101
-                attachment.MailAttachment.notesChangedEventType(),  # pylint: disable=E1101
-                width=self.getColumnWidth("notes"),
+                attachment.FileAttachment.notes_changed_event_type(),
+                attachment.URIAttachment.notes_changed_event_type(),
+                attachment.MailAttachment.notes_changed_event_type(),
+                width=self.get_column_width("notes"),
                 alignment=wx.LIST_FORMAT_LEFT,
-                imageIndicesCallback=self.noteImageIndices,  # pylint: disable=E1101
-                headerImageIndex=image_list_cache.get_index(
+                image_indices_callback=self.note_image_indices,
+                header_image_index=image_list_cache.get_index(
                     "nuvola_apps_knotes"
                 ),
-                renderCallback=lambda item: "",
-                resizeCallback=self.onResizeColumn,
+                render_callback=lambda item: "",
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "creationDateTime",
                 _("Creation date"),
-                width=self.getColumnWidth("creationDateTime"),
-                renderCallback=self.renderCreationDateTime,
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("creationDateTime"),
+                render_callback=self.render_creation_date_time,
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="creationDateTime",
                     menu_text=_("&Creation date"),
                     help_text=_("Sort by creation date"),
                 ),
-                resizeCallback=self.onResizeColumn,
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "modificationDateTime",
@@ -274,32 +273,32 @@ class AttachmentViewer(
                         attachment.MailAttachment,
                     )
                 ],
-                width=self.getColumnWidth("modificationDateTime"),
-                renderCallback=self.renderModificationDateTime,
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("modificationDateTime"),
+                render_callback=self.render_modification_date_time,
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="modificationDateTime",
                     menu_text=_("&Modification date"),
                     help_text=_("Sort by last modification date"),
                 ),
-                resizeCallback=self.onResizeColumn,
+                resize_callback=self.on_resize_column,
             ),
             widgets.Column(
                 "id",
                 _("ID"),
-                width=self.getColumnWidth("id"),
-                renderCallback=lambda item: item.id(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("id"),
+                render_callback=lambda item: item.id(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self,
                     value="id",
                     menu_text=_("&ID"),
                     help_text=_("Sort by ID"),
                 ),
-                resizeCallback=self.onResizeColumn,
+                resize_callback=self.on_resize_column,
             ),
         ]
 
-    def createColumnUICommands(self):
+    def create_column_ui_commands(self):
         return [
             uicommand.ToggleAutoColumnResizing(viewer=self),
             uicommand.Separator(),
@@ -359,25 +358,23 @@ class AttachmentViewer(
             ),
         ]
 
-    def createCreationToolBarUICommands(self):
+    def create_creation_toolbar_ui_commands(self):
         return (
             uicommand.AttachmentNew(
                 attachments=self.presentation(),
                 viewer=self,
             ),
-        ) + super().createCreationToolBarUICommands()
+        ) + super().create_creation_toolbar_ui_commands()
 
-    def createActionToolBarUICommands(self):
+    def create_action_toolbar_ui_commands(self):
         return (
             uicommand.AttachmentOpen(
                 attachments=attachment.AttachmentList(),
                 viewer=self,
             ),
-        ) + super().createActionToolBarUICommands()
+        ) + super().create_action_toolbar_ui_commands()
 
-    def typeImageIndices(
-        self, an_attachment, exists=os.path.exists
-    ):  # pylint: disable=W0613
+    def type_image_indices(self, an_attachment, exists=os.path.exists):
         if an_attachment.type_ == "file":
             attachment_base = settings.file.attachmentbase
             if exists(an_attachment.normalized_location(attachment_base)):
@@ -388,7 +385,7 @@ class AttachmentViewer(
                 index = image_list_cache.get_index(
                     "taskcoach_actions_fileopen_red"
                 )
-        elif self._isFolderUri(an_attachment):
+        elif self._is_folder_uri(an_attachment):
             # Folder URI - use folder icon
             index = image_list_cache.get_index(
                 "nuvola_mimetypes_inode-directory"
@@ -405,17 +402,17 @@ class AttachmentViewer(
                 index = -1
         return {wx.TreeItemIcon_Normal: index}
 
-    def itemEditorClass(self):
+    def item_editor_class(self):
         return dialog.editor.AttachmentEditor
 
-    def newItemCommandClass(self):
-        raise NotImplementedError  # pragma: no cover
+    def new_item_command_class(self):
+        raise NotImplementedError
 
-    def newSubItemCommandClass(self):
+    def new_sub_item_command_class(self):
         return None
 
-    def deleteItemCommandClass(self):
-        raise NotImplementedError  # pragma: no cover
+    def delete_item_command_class(self):
+        raise NotImplementedError
 
-    def cutItemCommandClass(self):
-        raise NotImplementedError  # pragma: no cover
+    def cut_item_command_class(self):
+        raise NotImplementedError

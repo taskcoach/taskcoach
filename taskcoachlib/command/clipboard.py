@@ -29,7 +29,7 @@ def _with_subitems(item):
 def copies_of(items):
     """Copies of the items, subtasks included. A copied task keeps its
     original's prerequisites: those copied with it as their copies,
-    the others as they are (GitHub #169)."""
+    the others as they are."""
     copies = [item.copy() for item in items]
     pairs = {}
     for original, copy in zip(items, copies):
@@ -63,7 +63,7 @@ def link_pasted(items):
                         if held is not None and held is not p
                     }
                 )
-            each.addTaskAsDependencyOf(
+            each.add_task_as_dependency_of(
                 {held for p, held in pairs if held is not None}
             )
 
@@ -73,7 +73,6 @@ class Clipboard(metaclass=patterns.Singleton):
         self.clear()
 
     def put(self, items, source, cut=False):
-        # pylint: disable=W0201
         self._contents = items
         self._source = source
         self._cut = cut

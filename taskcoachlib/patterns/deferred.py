@@ -332,7 +332,7 @@ class Deferred:
         its owner being deleted meanwhile: then it is skipped."""
         try:
             callback(*args, **kwargs)
-        except Exception as exc:  # pylint: disable=W0703
+        except Exception as exc:
             if is_gone(owner) and _is_deleted_error(exc):
                 _skipped("owner gone", site)
             else:

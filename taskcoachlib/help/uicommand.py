@@ -20,51 +20,52 @@ from taskcoachlib.i18n import _
 from taskcoachlib import meta
 
 # Help texts for menu items and toolbar buttons (so called uicommands).
-# At the moment this lists mostly the uicommands that have a keyboard shortcut
-# because we need to be able to reuse the help text in the help dialog.
+# At the moment this lists mostly the uicommands that have a keyboard
+# shortcut because we need to be able to reuse the help text in the help
+# dialog.
 
-addAttachment = _(
+add_attachment = _(
     "Browse for files to add as attachment to the selected item(s)"
 )
-addNote = _("Add a note to the selected item(s)")
-categoryNew = _("Insert a new category")
-editCut = _("Cut the selected item(s) to the clipboard")
-editCopy = _("Copy the selected item(s) to the clipboard")
+add_note = _("Add a note to the selected item(s)")
+category_new = _("Insert a new category")
+edit_cut = _("Cut the selected item(s) to the clipboard")
+edit_copy = _("Copy the selected item(s) to the clipboard")
 edit_deselect_all = _("Deselect all items")
-editPaste = _("Paste item(s) from the clipboard")
-editPasteAsSubitem = _(
+edit_paste = _("Paste item(s) from the clipboard")
+edit_paste_as_subitem = _(
     "Paste item(s) from the clipboard as subitem of the selected item"
 )
-editPreferences = _("Edit preferences")
-editRedo = _("Redo the last command that was undone")
-editSelectAll = _("Select all items in the current view")
-editUndo = _("Undo the last command")
-effortNew = _("Add an effort period to the selected task(s)")
-effortStart = _("Start tracking effort for the selected task(s)")
-effortStopOrResume = _("Stop tracking effort or resume tracking effort")
+edit_preferences = _("Edit preferences")
+edit_redo = _("Redo the last command that was undone")
+edit_select_all = _("Select all items in the current view")
+edit_undo = _("Undo the last command")
+effort_new = _("Add an effort period to the selected task(s)")
+effort_start = _("Start tracking effort for the selected task(s)")
+effort_stop_or_resume = _("Stop tracking effort or resume tracking effort")
 effort_stop_all = _("Stop tracking effort for all tracked tasks")
 effort_stop_selected = _("Stop tracking effort for the selected tasks")
-fileClose = _("Close the current file")
-fileQuit = _("Exit %s") % meta.name
-fileOpen = _("Open a %s file") % meta.name
-fileSave = _("Save the current file")
-fileSaveAs = _("Save the current file under a new name")
-help = _("Help about the program")  # pylint: disable=W0622
-mailItem = _("Mail the selected item(s), using your default mailer")
-noteNew = _("Insert a new note")
-openAllAttachments = _("Open all attachments of the selected item(s)")
-openAllNotes = _("Open all notes of the selected item(s)")
+file_close = _("Close the current file")
+file_quit = _("Exit %s") % meta.name
+file_open = _("Open a %s file") % meta.name
+file_save = _("Save the current file")
+file_save_as = _("Save the current file under a new name")
+help = _("Help about the program")
+mail_item = _("Mail the selected item(s), using your default mailer")
+note_new = _("Insert a new note")
+open_all_attachments = _("Open all attachments of the selected item(s)")
+open_all_notes = _("Open all notes of the selected item(s)")
 print_ = _("Print the current file")
-printPageSetup = _("Setup the characteristics of the printer page")
+print_page_setup = _("Setup the characteristics of the printer page")
 reset_filter = _("Show all items (reset all filters)")
-resetCategoryFilter = _("Show all items regardless of category")
+reset_category_filter = _("Show all items regardless of category")
 search = _("Move keyboard focus from viewer to search control")
-taskDecreasePriority = _("Decrease the priority of the selected task(s)")
-taskIncreasePriority = _("Increase the priority of the selected task(s)")
-taskMaxPriority = _("Make the selected task(s) the highest priority task(s)")
-taskMinPriority = _("Make the selected task(s) the lowest priority task(s)")
-taskNew = _("Insert a new task")
-viewCollapseAll = _("Collapse all items with subitems")
-viewExpandAll = _("Expand all items with subitems")
-viewNextViewer = _("Activate the next open viewer")
-viewPreviousViewer = _("Activate the previous open viewer")
+task_decrease_priority = _("Decrease the priority of the selected task(s)")
+task_increase_priority = _("Increase the priority of the selected task(s)")
+task_max_priority = _("Make the selected task(s) the highest priority task(s)")
+task_min_priority = _("Make the selected task(s) the lowest priority task(s)")
+task_new = _("Insert a new task")
+view_collapse_all = _("Collapse all items with subitems")
+view_expand_all = _("Expand all items with subitems")
+view_next_viewer = _("Activate the next open viewer")
+view_previous_viewer = _("Activate the previous open viewer")

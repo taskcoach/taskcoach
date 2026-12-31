@@ -777,7 +777,7 @@ Other issues:
 
 ## Tests
 
-Automated (`tests/unittests/widgetTests/WindowDimensionsTrackerTest.py`):
+Automated (`tests/unittests/widgettests/test_window_dimensions_tracker.py`):
 `fit_to_monitors()` for the two-monitor layout (whole on a monitor
 kept; partly off screen, across two monitors, mostly off screen, on a
 removed monitor, too large: centred, on the primary when most of it
@@ -798,17 +798,17 @@ saved maximized, Wayland (sizes and maximized kept, positions left
 alone), and the editor rules on two fake monitors (the first size
 within 80% of the work area, of the main window's monitor; a saved
 rect across two monitors, or larger than the monitor, centred and cut
-to 80%). `MainWindowTest.py` (`FloatingViewTest`): a floating view
+to 80%). `test_main_window.py` (`FloatingViewTest`): a floating view
 saved off screen opens on screen, and shows once the window has
-drawn. `TaskEditorTest.py`
+drawn. `test_task_editor.py`
 (`EditorFirstSizeTest`): each page fits the first size, and the editor
-can then be made smaller. `KeepPlacementTest.py`: a dialog whose
+can then be made smaller. `test_keep_placement.py`: a dialog whose
 first show lost its position, or a title bar of a fitted size, gets
 them back, and only at the first show; the Tip of the day and the
 new-version notice keep their placement and are destroyed on close;
 a dialog larger than 80% of the work area is cut to it, a smaller one
 kept, and Help, About, License and the icon picker open within it
-(`MostOfTheScreenTest`). `PreferencesTest.py`: Preferences opens
+(`MostOfTheScreenTest`). `test_preferences.py`: Preferences opens
 within 80% of a 1366x768 laptop's screen and can be made smaller.
 
 What the window manager does (placement, visible steps, monitors,

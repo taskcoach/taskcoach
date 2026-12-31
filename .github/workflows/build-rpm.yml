@@ -34,17 +34,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Fedora 42 and 43 builds are identical (same deps, same spec file).
-          # Building only on Fedora 43; the noarch RPM works on both.
-          # DISABLED: Uncomment to build on Fedora 42 separately if needed.
-          # - distro: fedora:42
-          #   name: Fedora 42
-          #   os: fedora
-          #   osver: "42"
-          - distro: fedora:43
-            name: Fedora 43
+          # The releases Fedora supports, each with its own Python: an
+          # RPM belongs to the one it is built on (docs/PACKAGING.md)
+          - distro: fedora:44
+            name: Fedora 44
             os: fedora
-            osver: "43"
+            osver: "44"
+          - distro: fedora:45
+            name: Fedora 45
+            os: fedora
+            osver: "45"
 
     container:
       image: ${{ matrix.distro }}
@@ -164,16 +163,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Test only on Fedora 43 (matches build matrix)
-          # DISABLED: Uncomment to test on Fedora 42 separately if needed.
-          # - distro: fedora:42
-          #   name: Fedora 42
-          #   os: fedora
-          #   osver: "42"
-          - distro: fedora:43
-            name: Fedora 43
+          # The releases of the build matrix
+          - distro: fedora:44
+            name: Fedora 44
             os: fedora
-            osver: "43"
+            osver: "44"
+          - distro: fedora:45
+            name: Fedora 45
+            os: fedora
+            osver: "45"
 
     steps:
       - name: Download artifact

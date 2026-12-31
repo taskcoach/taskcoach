@@ -22,7 +22,7 @@ from taskcoachlib.domain.base.attribute import Attribute
 from taskcoachlib.patterns.field import LinkField
 
 
-class BaseEffort(object):
+class BaseEffort:
     def __init__(self, task, start, stop, *args, **kwargs):
         # A stored field (docs/UNDO_REDO.md, Architecture)
         self._task = LinkField(task, self, self._task_restored)
@@ -30,7 +30,7 @@ class BaseEffort(object):
         self._stop = Attribute(stop, self, self._on_stop_changed)
         super().__init__(*args, **kwargs)
 
-    @patterns.eventSource
+    @patterns.event_source
     def _task_restored(self, event=None):
         pass  # An effort of the file tells its observers
 
@@ -45,14 +45,14 @@ class BaseEffort(object):
 
     def parent(self):
         # Efforts don't have real parents since they are not composite.
-        # However, we pretend the parent of an effort is its task for the
-        # benefit of the search filter.
+        # However, we pretend the parent of an effort is its task for
+        # the benefit of the search filter.
         return self.task()
 
-    def getStart(self):
+    def get_start(self):
         return self._start.get()
 
-    def getStop(self):
+    def get_stop(self):
         return self._stop.get()
 
     def subject(self, *args, **kwargs):
@@ -78,29 +78,29 @@ class BaseEffort(object):
         return task.shown_font() if task else None
 
     def revenue(self, recursive=False):
-        raise NotImplementedError  # pragma: no cover
+        raise NotImplementedError
 
-    def isTotal(self):
+    def is_total(self):
         return False  # Are we a detail effort or a total effort? For sorting.
 
     @classmethod
-    def trackingChangedEventType(cls):
+    def tracking_changed_event_type(cls):
         return "effort.track"
 
     def send_duration_changed(self):
         patterns.Event(
-            self.durationChangedEventType(), self, self.timeSpent()
+            self.duration_changed_event_type(), self, self.time_spent()
         ).send()
 
     @classmethod
-    def durationChangedEventType(cls):
+    def duration_changed_event_type(cls):
         return "effort.duration"
 
     def send_revenue_changed(self):
         patterns.Event(
-            self.revenueChangedEventType(), self, self.revenue()
+            self.revenue_changed_event_type(), self, self.revenue()
         ).send()
 
     @classmethod
-    def revenueChangedEventType(cls):
+    def revenue_changed_event_type(cls):
         return "effort.revenue"

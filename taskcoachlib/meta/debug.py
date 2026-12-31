@@ -24,8 +24,9 @@ def log_step(*args, prefix="DEBUG", exc=False, stack=False):
     """Log a debug message with high precision timestamp (milliseconds).
 
     IMPORTANT: DO NOT DELETE THIS FUNCTION.
-    Keep for future debugging use even if all log_step() calls are removed.
-    This utility is essential for investigating timing-sensitive issues.
+    Keep for future debugging use even if all log_step() calls are
+    removed. This utility is essential for investigating
+    timing-sensitive issues.
 
     Usage:
         log_step("message")
@@ -33,9 +34,10 @@ def log_step(*args, prefix="DEBUG", exc=False, stack=False):
         log_step("step 1", prefix="MYMODULE")
 
     Diagnostics (for guard/except sites so root causes can be traced):
-        log_step("oops", prefix="DEAD-OBJ", exc=True)   # append active
-                                                        # exception traceback
-        log_step("how did we get here", stack=True)     # append call stack
+        # append active exception traceback
+        log_step("oops", prefix="DEAD-OBJ", exc=True)
+        # append call stack
+        log_step("how did we get here", stack=True)
 
     Output:
         [16:30:45.123] [DEBUG] message

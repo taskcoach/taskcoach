@@ -37,7 +37,7 @@ from ctypes import (
 from taskcoachlib import operating_system, patterns
 from taskcoachlib.meta.debug import log_step
 
-# ==============================================================================
+# ======================================================================
 
 
 def _summarize_exception(exc):
@@ -51,10 +51,10 @@ def _summarize_exception(exc):
     return type(exc).__name__
 
 
-# ==============================================================================
+# ======================================================================
 # Linux/BSD
 
-if operating_system.isGTK():
+if operating_system.is_gtk():
 
     # A D-Bus idle reading is asked each second on the window's thread:
     # an answer takes milliseconds, and the default wait is 25 s
@@ -70,7 +70,7 @@ if operating_system.isGTK():
             ("event_mask", c_ulong),
         ]
 
-    class LinuxIdleQuery(object):
+    class LinuxIdleQuery:
         """Query idle time on Linux.
 
         Tries these methods in order (docs/IDLE.md):
@@ -197,7 +197,8 @@ if operating_system.isGTK():
             return True, "version 1, idle inhibitors count"
 
         def _try_x11_screensaver(self):
-            """Try X11 MIT-SCREEN-SAVER extension. Returns (ok, detail)."""
+            """Try X11 MIT-SCREEN-SAVER extension. Returns (ok,
+            detail)."""
             try:
                 _x11 = CDLL("libX11.so.6")
 
@@ -210,7 +211,8 @@ if operating_system.isGTK():
                 self.XRootWindow = CFUNCTYPE(c_ulong, c_ulong, c_int)(
                     ("XRootWindow", _x11)
                 )
-                # XQueryExtension to check if MIT-SCREEN-SAVER is available
+                # XQueryExtension to check if MIT-SCREEN-SAVER is
+                # available
                 self.XQueryExtension = CFUNCTYPE(
                     c_int,
                     c_ulong,
@@ -331,13 +333,13 @@ if operating_system.isGTK():
 
     IdleQuery = LinuxIdleQuery
 
-elif operating_system.isWindows():
+elif operating_system.is_windows():
     from ctypes import windll
 
     class LASTINPUTINFO(Structure):
         _fields_ = [("cbSize", c_uint), ("dwTime", c_uint)]
 
-    class WindowsIdleQuery(object):
+    class WindowsIdleQuery:
         def __init__(self):
             self.GetTickCount = windll.kernel32.GetTickCount
             # A DWORD; ctypes' default (signed int) goes negative after
@@ -345,14 +347,14 @@ elif operating_system.isWindows():
             self.GetTickCount.restype = c_uint
             self.GetLastInputInfo = windll.user32.GetLastInputInfo
 
-            self.lastInputInfo = LASTINPUTINFO()
-            self.lastInputInfo.cbSize = sizeof(self.lastInputInfo)
+            self.last_input_info = LASTINPUTINFO()
+            self.last_input_info.cbSize = sizeof(self.last_input_info)
 
         def get_idle_seconds(self):
-            self.GetLastInputInfo(byref(self.lastInputInfo))
+            self.GetLastInputInfo(byref(self.last_input_info))
             # Both are 32-bit tick counts, which wrap after 49.7 days
             elapsed = (
-                self.GetTickCount() - self.lastInputInfo.dwTime
+                self.GetTickCount() - self.last_input_info.dwTime
             ) & 0xFFFFFFFF
             return elapsed / 1000
 
@@ -364,7 +366,7 @@ elif operating_system.isWindows():
 
     IdleQuery = WindowsIdleQuery
 
-elif operating_system.isMac():
+elif operating_system.is_mac():
     # macOS idle time detection using IOKit via ctypes
     # Queries the HIDIdleTime property from IOHIDSystem
 
@@ -508,7 +510,7 @@ elif operating_system.isMac():
     IdleQuery = MacIdleQuery
 
 
-# ==============================================================================
+# ======================================================================
 #
 
 
@@ -549,7 +551,7 @@ class IdleNotifier(wx.EvtHandler, IdleQuery):
 
     def is_polling(self):
         return self._on_tick in patterns.Publisher().observers(
-            eventType="timer.second"
+            event_type="timer.second"
         )
 
     def _update_polling(self):
@@ -561,16 +563,16 @@ class IdleNotifier(wx.EvtHandler, IdleQuery):
         if polling == self.is_polling():
             return
         if polling:
-            patterns.Publisher().registerObserver(
-                self._on_tick, eventType="timer.second"
+            patterns.Publisher().register_observer(
+                self._on_tick, event_type="timer.second"
             )
             log_step(
                 "Polling started; threshold=%ds" % self.get_min_idle_time(),
                 prefix="IDLE",
             )
         else:
-            patterns.Publisher().removeObserver(
-                self._on_tick, eventType="timer.second"
+            patterns.Publisher().remove_observer(
+                self._on_tick, event_type="timer.second"
             )
             log_step("Polling stopped", prefix="IDLE")
 
@@ -584,7 +586,7 @@ class IdleNotifier(wx.EvtHandler, IdleQuery):
             self.state = self.STATE_AWAKE
             self.wake(self._gone_to_sleep)
 
-    def _on_tick(self, event=None):  # pylint: disable=W0613
+    def _on_tick(self, event=None):
         min_idle_time = self.get_min_idle_time()
         if min_idle_time <= 0:  # Notice disabled
             return

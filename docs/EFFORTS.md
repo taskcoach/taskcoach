@@ -157,16 +157,16 @@ and Stop selected are two commands ([Tracking](#tracking)).
   selected), `EffortStopAll`, `EffortNew`
   (`gui/uicommand/uicommand.py`); `StartEffortCommand`,
   `StopEffortCommand`, and `EffortCommand.stop_tracking()` for the
-  commands that end tracking (`command/taskCommands.py`); what Resume
+  commands that end tracking (`command/task_commands.py`); what Resume
   tracks: `EffortList.tasks_to_resume()`; the tray's lines:
   `AppIndicatorTaskBarIcon._stop_or_resume_lines()`.
-- Tests: `EffortViewerTest.py` (`EffortViewsUnderCategoryFilterTest`,
+- Tests: `test_effort_viewer.py` (`EffortViewsUnderCategoryFilterTest`,
   `ParentRowsTestMixin`, `test_stop_effort_tracking`),
-  `UICommandTest.py` (`EffortStopAllTest`, `EffortStopSelectedTest`,
-  `TrackingSeveralTasksTest`), `TaskFileTest.py`
-  (`SeveralTrackedTasksTest`), `EffortListTest.py` (resume),
-  `EffortTest.py` (`TrackedEffortCopyTest`), `TaskBarIconTest.py`
-  (the tray's Stop all and Resume), `ReminderDialogTest.py`.
+  `test_ui_command.py` (`EffortStopAllTest`, `EffortStopSelectedTest`,
+  `TrackingSeveralTasksTest`), `test_task_file.py`
+  (`SeveralTrackedTasksTest`), `test_effort_list.py` (resume),
+  `test_effort.py` (`TrackedEffortCopyTest`), `test_task_bar_icon.py`
+  (the tray's Stop all and Resume), `test_reminder_dialog.py`.
 
 ## History
 

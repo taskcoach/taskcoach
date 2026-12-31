@@ -23,9 +23,10 @@ import sys
 import faulthandler
 
 # IMPORTANT: DO NOT REMOVE faulthandler even if current bugs are fixed!
-# This provides detailed Python stack traces on crashes (SIGSEGV, SIGBUS, etc.)
-# which are essential for diagnosing future issues. Without it, crashes only show
-# "Fatal Python error: Segmentation fault" with no actionable information.
+# This provides detailed Python stack traces on crashes (SIGSEGV,
+# SIGBUS, etc.) which are essential for diagnosing future issues.
+# Without it, crashes only show "Fatal Python error: Segmentation fault"
+# with no actionable information.
 # NOTE: On Windows, only enable if stderr is redirected to a file,
 # as faulthandler writing to console during shutdown can cause issues.
 if sys.platform != "win32" or not sys.stderr.isatty():
@@ -36,7 +37,8 @@ else:
 # Fix DLL loading on Windows with Python embeddable package
 # The embeddable package doesn't process .pth files by default.
 # pywin32's .pth file adds DLL directories to PATH, which is required.
-# We must call site.addsitedir() to process .pth files before importing wx.
+# We must call site.addsitedir() to process .pth files before importing
+# wx.
 if sys.platform == "win32":
     import site
 
@@ -62,9 +64,10 @@ if sys.platform == "win32":
 def _set_wayland_app_id():
     """Set GLib prgname for Wayland app_id matching.
 
-    On Wayland, GNOME Shell uses the app_id (derived from GLib's prgname)
-    to match running applications to their .desktop files for proper
-    icon display. This must be called BEFORE wxPython imports GTK.
+    On Wayland, GNOME Shell uses the app_id (derived from GLib's
+    prgname) to match running applications to their .desktop files for
+    proper icon display. This must be called BEFORE wxPython imports
+    GTK.
 
     On X11, wxPython's SetClassName() handles WM_CLASS which serves
     the same purpose.
@@ -103,7 +106,6 @@ import taskcoachlib.workarounds.monkeypatches
 def start():
     """Process command line options and start the application."""
 
-    # pylint: disable=W0404
     from taskcoachlib import config, application
 
     options, args = config.ApplicationOptionParser().parse_args()

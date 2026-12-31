@@ -9,14 +9,15 @@ This guide explains how to install and run TaskCoach on Debian 12 (Bookworm).
 The easiest way to install TaskCoach on Debian Bookworm is using the pre-built `.deb` package:
 
 ```bash
-# Download the latest .deb from GitHub releases
-wget https://github.com/taskcoach/taskcoach/releases/latest/download/taskcoach_2.0.0.80_debian-12-bookworm.deb
+# Download the latest .deb from GitHub releases; <version> is the
+# release version, as on the release page
+wget https://github.com/taskcoach/taskcoach/releases/latest/download/taskcoach_<version>_debian-12-bookworm.deb
 
 # Install it (this will also install dependencies)
-sudo apt install ./taskcoach_2.0.0.80_debian-12-bookworm.deb
+sudo apt install ./taskcoach_<version>_debian-12-bookworm.deb
 
 # Run TaskCoach
-taskcoach
+taskcoach.py
 ```
 
 That's it! The .deb package handles all dependencies and the wxPython patch automatically.
@@ -25,8 +26,7 @@ That's it! The .deb package handles all dependencies and the wxPython patch auto
 
 - All Python dependencies from Debian repositories
 - Bundled copy of wxPython's tree widget, for category row colouring among others (see [BUNDLED_TREE_WIDGET.md](BUNDLED_TREE_WIDGET.md))
-- Desktop integration (application menu entry, file associations)
-- Man page
+- Application menu entry
 
 ### Uninstalling
 
@@ -115,11 +115,14 @@ Debian Bookworm implements PEP 668, which prevents `pip install --user` from mod
 ```
 
 **Available setup scripts:**
-- `setup.sh` - Auto-detects OS and runs appropriate script
+- `setup.sh` - Auto-detects the OS: sets up Debian and Ubuntu (Python 3.10
+  or later) itself, runs the Arch or Fedora script there
 - `setup_debian12_bookworm.sh` - Debian 12 (Bookworm)
 - `setup_debian13_trixie.sh` - Debian 13 (Trixie)
 - `setup_ubuntu2204_jammy.sh` - Ubuntu 22.04 (Jammy)
 - `setup_ubuntu2404_noble.sh` - Ubuntu 24.04 (Noble)
+- `setup_arch.sh` - Arch Linux, Manjaro
+- `setup_fedora.sh` - Fedora
 
 ### Option 2: Manual Setup
 
@@ -137,6 +140,7 @@ sudo apt-get install -y \
     python3-dateutil \
     python3-chardet \
     python3-enchant \
+    python3-squaremap \
     python3-venv
 ```
 
@@ -270,7 +274,7 @@ Run from a terminal: the log goes to its output
 - ✅ python3-squaremap
 
 ### From PyPI (pip in venv, for development):
-- none
+- squaremap with `setup.sh`; none with `setup_debian12_bookworm.sh`
 
 ---
 

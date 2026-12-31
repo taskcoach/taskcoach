@@ -23,22 +23,22 @@ import wx
 # This module is meant to be imported like this:
 #   from taskcoachlib import operating_system
 # so that the function calls read:
-#   operating_system.isWindows(), operating_system.isMac(), etc.
+#   operating_system.is_windows(), operating_system.is_mac(), etc.
 
 
-def isMac():
-    return isPlatform("MAC")
+def is_mac():
+    return is_platform("MAC")
 
 
-def isWindows():
-    return isPlatform("MSW")
+def is_windows():
+    return is_platform("MSW")
 
 
-def isGTK():
-    return isPlatform("GTK")
+def is_gtk():
+    return is_platform("GTK")
 
 
-def isWayland():
+def is_wayland():
     """Detect if running on Wayland display server.
 
     Note: AUI floating windows are broken on Wayland due to protocol
@@ -50,5 +50,5 @@ def isWayland():
     )
 
 
-def isPlatform(three_letter_platform_abbreviation, wx_platform=wx.Platform):
+def is_platform(three_letter_platform_abbreviation, wx_platform=wx.Platform):
     return "__WX%s__" % three_letter_platform_abbreviation == wx_platform

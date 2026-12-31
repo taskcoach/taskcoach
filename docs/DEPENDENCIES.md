@@ -56,9 +56,8 @@ which Task Coach never imports.
 toolkit (Qt, GTK 4, Tk): about 93,000 lines, every documented
 behaviour to verify again. Not a candidate.
 
-**Found**: PACKAGING.md gives 4.2.0 as the minimum ("HyperTreeList
-stability"), but the tree views run on the bundled copy on every
-version, and Ubuntu 22.04, a supported build, ships 4.0.7.
+**Minimum**: 4.0.7, which Ubuntu 22.04, a supported build, ships; the
+tree views run on the bundled copy on every version.
 
 **Ruling**: keep, **ruled by designer 2026-10-03**.
 
@@ -316,7 +315,7 @@ replaced by our own code".
   lost: not idle` when the compositor stopped, the app running on. The
   calls load on the libwayland of every deb target (Ubuntu 22.04 to
   26.04, Debian 12 and 13).
-- `IdleQueryTest` checks the hand-written protocol tables against the
+- `test_idle_query.py` checks the hand-written protocol tables against the
   installed protocol files: a mistake there crashes rather than
   raising.
 
@@ -330,14 +329,14 @@ month-first choice. CSV import since 1.2.11 (2011).
 
 **Code**: 1 module, `persistence/csv/reader.py`: `parse_date_time`
 and its reading rules (about 110 lines), reached from 5 fields; 27
-date tests in `CSVReaderTest`. Nothing else Task Coach uses needs
+date tests in `test_csv_reader.py`. Nothing else Task Coach uses needs
 it.
 
 **Platforms**: required everywhere; imported unguarded at start-up
 (through `persistence`), so the app does not start without it.
 Ubuntu 22.04 has 2.8.1, Debian 12 and Ubuntu 24.04 2.8.2, Debian 13,
-Ubuntu 26.04 and 26.10 and Arch 2.9.0, Fedora 43 and the pip builds
-2.9.0.post0; the call and its options are the same in all. Pip
+Ubuntu 26.04 and 26.10 and Arch 2.9.0, Fedora 44 and 45 and the pip
+builds 2.9.0.post0; the call and its options are the same in all. Pip
 builds also get `six`, which dateutil needs. Last releases: 2.8.2
 (2021), 2.9.0 (2024).
 
@@ -389,8 +388,8 @@ version:
 |---------|--------|
 | 4.0.0 | Ubuntu 22.04 |
 | 5.1.0 | Debian 12; macOS, pinned `<5.2.0` (py2app cannot find 5.2's compiled modules, PACKAGING.md) |
-| 5.2.0 | Debian 13, Ubuntu 24.04, 26.04 and 26.10, Fedora 43 |
-| 6.0.0 | Arch, Fedora 44, openSUSE Tumbleweed |
+| 5.2.0 | Debian 13, Ubuntu 24.04, 26.04 and 26.10 |
+| 6.0.0 | Arch, Fedora 44 and 45, openSUSE Tumbleweed |
 | 7.x | Windows, AppImage, Flatpak (pip `>=5.2.0`; 7.4.3 in the June Flatpak build) |
 
 7.x is under the 0BSD licence (4.0 to 6.0: LGPL 2.1 or later) and
@@ -466,8 +465,8 @@ writer, the old-format conversion, the templates dialog.
 
 **Platforms**: required everywhere (`>= 3.0.0`); imported unguarded
 at start-up. Ubuntu 22.04 has 2.4.7, with which the app does not start
-(P175); Debian 12 3.0.9, Ubuntu 24.04 3.1.1, Debian 13 and Fedora 43
-3.1.2, Arch and the pip builds 3.3.x. 3.3 warns on the old names
+(P175); Debian 12 3.0.9, Ubuntu 24.04 3.1.1, Debian 13 and Fedora 44
+and 45 3.1.2, Arch and the pip builds 3.3.x. 3.3 warns on the old names
 2.4.7 has (`PyparsingDeprecationWarning`), so one grammar cannot use
 the same names on both.
 

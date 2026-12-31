@@ -110,8 +110,8 @@ anyway.
   after the next 30 s copy: the file has the new position and size, no
   `[GEOMETRY]` line logged; SIGTERM with an unsaved change: saved,
   quit in 1.5 s, no question.
-- Tests: `SettingsWrittenWhileRunningTest` (`ConfigTest.py`),
-  `SessionEndTest` (`AppTest.py`).
+- Tests: `SettingsWrittenWhileRunningTest` (`test_config.py`),
+  `SessionEndTest` (`test_app.py`).
 
 ## Not Done
 

@@ -85,5 +85,5 @@ Export as Todo.txt was removed: [TODO_TXT.md](TODO_TXT.md).
   - P207, in part: a selection-only export scans the whole view for
     each item ([Performance](REFINEMENT_REFACTOR.md#performance)).
 
-Tests: `tests/unittests/persistenceTests/` (`AllItemsTest.py`,
-`HTMLWriterTest.py`, `CSVWriterTest.py`, `VCalendarWriterTest.py`).
+Tests: `tests/unittests/persistencetests/` (`test_all_items.py`,
+`test_html_writer.py`, `test_csv_writer.py`, `test_vcalendar_writer.py`).

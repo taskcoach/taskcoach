@@ -16,7 +16,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-from taskcoachlib import patterns, persistence, help  # pylint: disable=W0622
+from taskcoachlib import patterns, persistence, help
 from taskcoachlib.meta.debug import log_step
 from taskcoachlib.domain import category
 from taskcoachlib.i18n import _
@@ -47,26 +47,26 @@ class Menu(wx.Menu, uicommand.UICommandContainerMixin):
     def __len__(self):
         return self.GetMenuItemCount()
 
-    def DestroyItem(self, menuItem):
-        submenu = menuItem.GetSubMenu()
+    def DestroyItem(self, menu_item):
+        submenu = menu_item.GetSubMenu()
         if submenu:
-            submenu.clearMenu()
+            submenu.clear_menu()
             # Its own subscriptions end with it, like a window's
             patterns.Publisher().remove_observers_of(submenu)
-        self._window.Unbind(wx.EVT_MENU, id=menuItem.GetId())
-        self._window.Unbind(wx.EVT_UPDATE_UI, id=menuItem.GetId())
-        super().DestroyItem(menuItem)
+        self._window.Unbind(wx.EVT_MENU, id=menu_item.GetId())
+        self._window.Unbind(wx.EVT_UPDATE_UI, id=menu_item.GetId())
+        super().DestroyItem(menu_item)
 
     def Destroy(self):
         patterns.Publisher().remove_observers_of(self)
         return super().Destroy()
 
-    def clearMenu(self):
+    def clear_menu(self):
         """Remove all menu items."""
         for menu_item in self.MenuItems:
             self.DestroyItem(menu_item)
         for observer in self._observers:
-            observer.removeInstance()
+            observer.remove_instance()
         self._observers = list()
 
     def accelerators(self):
@@ -102,48 +102,45 @@ class Menu(wx.Menu, uicommand.UICommandContainerMixin):
             self._observers.append(ui_command)
         return cmd
 
-    # Keep old name as alias
-    appendUICommand = append_ui_command
-
-    def appendMenu(self, text, subMenu, icon_id=None):
+    def append_menu(self, text, sub_menu, icon_id=None):
         sub_menu_item = wx.MenuItem(
-            self, id=IdProvider.get(), text=text, subMenu=subMenu
+            self, id=IdProvider.get(), text=text, subMenu=sub_menu
         )
         if icon_id:
             sub_menu_item.SetBitmap(
                 icon_catalog.get_bitmap(icon_id, LIST_ICON_SIZE)
             )
-        self._accels.extend(subMenu.accelerators())
+        self._accels.extend(sub_menu.accelerators())
         self.Append(sub_menu_item)
 
-    def invokeMenuItem(self, menuItem):
-        """Programmatically invoke the menuItem. This is mainly for testing
-        purposes."""
+    def invoke_menu_item(self, menu_item):
+        """Programmatically invoke the menu_item. This is mainly for
+        testing purposes."""
         self._window.ProcessEvent(
-            wx.CommandEvent(wx.wxEVT_COMMAND_MENU_SELECTED, menuItem.GetId())
+            wx.CommandEvent(wx.wxEVT_COMMAND_MENU_SELECTED, menu_item.GetId())
         )
 
-    def openMenu(self):
+    def open_menu(self):
         """Programmatically open the menu. This is mainly for testing
         purposes."""
-        # On Mac OSX, an explicit UpdateWindowUI is needed to ensure that
-        # menu items are updated before the menu is opened. This is not needed
-        # on other platforms, but it doesn't hurt either.
+        # On Mac OSX, an explicit UpdateWindowUI is needed to ensure
+        # that menu items are updated before the menu is opened. This is
+        # not needed on other platforms, but it doesn't hurt either.
         self._window.UpdateWindowUI()
         self._window.ProcessEvent(wx.MenuEvent(wx.wxEVT_MENU_OPEN, menu=self))
 
 
 class DynamicMenu(Menu):
-    """A menu that registers for events and then updates itself whenever the
-    event is fired."""
+    """A menu that registers for events and then updates itself whenever
+    the event is fired."""
 
     def __init__(self, window, parent_menu=None):
         """Initialize the menu. With a parent menu, the menu enables or
         disables its entry there."""
         super().__init__(window)
-        self._parentMenu = parent_menu
+        self._parent_menu = parent_menu
         self.register_for_menu_update()
-        self.updateMenu()
+        self.update_menu()
 
     def register_for_menu_update(self):
         """Subclasses are responsible for binding an event to
@@ -152,80 +149,80 @@ class DynamicMenu(Menu):
         raise NotImplementedError
 
     def on_update_menu(self, event=None):
-        """This event handler should be called at the right times so that
-        the menu has a chance to update itself."""
+        """This event handler should be called at the right times so
+        that the menu has a chance to update itself."""
         # If this is called by wx, 'skip' the event so that other event
         # handlers get a chance too:
         if event and hasattr(event, "Skip"):
             event.Skip()
-            if event.GetMenu() != self._parentMenu:
+            if event.GetMenu() != self._parent_menu:
                 return
 
         try:  # Prepare for menu or window to be destroyed
-            self.updateMenu()
+            self.update_menu()
         except (RuntimeError, wx.wxAssertionError):
             log_step("on_update_menu: menu/window dead", prefix="DEAD-OBJ")
 
-    def updateMenu(self):
-        """Updating the menu consists of two steps: updating the menu item
-        of this menu in its parent menu, e.g. to enable or disable it, and
-        updating the menu items of this menu."""
-        self.updateMenuItemInParentMenu()
-        self.updateMenuItems()
+    def update_menu(self):
+        """Updating the menu consists of two steps: updating the menu
+        item of this menu in its parent menu, e.g. to enable or disable
+        it, and updating the menu items of this menu."""
+        self.update_menu_item_in_parent_menu()
+        self.update_menu_items()
 
-    def updateMenuItemInParentMenu(self):
-        """Enable or disable the menu item in the parent menu, depending on
-        what enabled() returns."""
-        if self._parentMenu:
+    def update_menu_item_in_parent_menu(self):
+        """Enable or disable the menu item in the parent menu, depending
+        on what enabled() returns."""
+        if self._parent_menu:
             my_id = self.my_id()
             if my_id != wx.NOT_FOUND:
-                self._parentMenu.Enable(my_id, self.enabled())
+                self._parent_menu.Enable(my_id, self.enabled())
 
     def my_id(self):
         """The id of this menu's entry in its parent menu: the entry
         whose submenu it is."""
-        for item in self._parentMenu.GetMenuItems():
+        for item in self._parent_menu.GetMenuItems():
             if item.GetSubMenu() is self:
                 return item.GetId()
         return wx.NOT_FOUND
 
-    def updateMenuItems(self):
+    def update_menu_items(self):
         """Update the menu items of this menu."""
         pass
 
     def enabled(self):
-        """Return a boolean indicating whether this menu should be enabled in
-        its parent menu. This method is called by
-        updateMenuItemInParentMenu(). It returns True by default. Override
-        in a subclass as needed."""
+        """Return a boolean indicating whether this menu should be
+        enabled in its parent menu. This method is called by
+        update_menu_item_in_parent_menu(). It returns True by default.
+        Override in a subclass as needed."""
         return True
 
 
 class DynamicMenuThatGetsUICommandsFromViewer(DynamicMenu):
-    def __init__(self, viewer, parent_menu=None):  # pylint: disable=W0621
-        self._uiCommands = None
+    def __init__(self, viewer, parent_menu=None):
+        self._ui_commands = None
         super().__init__(viewer, parent_menu)
 
     def register_for_menu_update(self):
-        # Refill the menu whenever the menu is opened, because the menu might
-        # depend on the status of the viewer:
+        # Refill the menu whenever the menu is opened, because the menu
+        # might depend on the status of the viewer:
         self._window.Bind(wx.EVT_MENU_OPEN, self.on_update_menu)
 
-    def updateMenuItems(self):
-        new_commands = self.getUICommands()
+    def update_menu_items(self):
+        new_commands = self.get_ui_commands()
         try:
-            if new_commands == self._uiCommands:
+            if new_commands == self._ui_commands:
                 return
-        except wx._core.PyDeadObjectError:  # pylint: disable=W0212
+        except wx._core.PyDeadObjectError:
             pass  # Old viewer was closed
-        self.clearMenu()
-        self.fillMenu(new_commands)
-        self._uiCommands = new_commands
+        self.clear_menu()
+        self.fill_menu(new_commands)
+        self._ui_commands = new_commands
 
-    def fillMenu(self, ui_commands):
-        self.appendUICommands(*ui_commands)  # pylint: disable=W0142
+    def fill_menu(self, ui_commands):
+        self.append_ui_commands(*ui_commands)
 
-    def getUICommands(self):
+    def get_ui_commands(self):
         raise NotImplementedError
 
 
@@ -268,14 +265,14 @@ class FileMenu(Menu, patterns.Observer):
 
     Menus with dynamic items (recent files, undo/redo labels) must be
     populated at init time and updated via Publisher events when the
-    underlying data changes — never during EVT_MENU_OPEN.
+    underlying data changes - never during EVT_MENU_OPEN.
 
     GTK3 calculates menu popup size from the item count at open time.
     If items are added/removed inside EVT_MENU_OPEN, the size is wrong
     on first popup (scroll arrows appear with plenty of space). Second
     open sizes correctly because GTK caches the updated count.
 
-    See PUBLISHER_OBSERVER.md §GTK3 Dynamic Menu Item Sizing for the
+    See PUBLISHER_OBSERVER.md, GTK3 Dynamic Menu Item Sizing, for the
     full pattern and affected menus.
     """
 
@@ -283,102 +280,101 @@ class FileMenu(Menu, patterns.Observer):
         super().__init__(mainwindow)
         patterns.Observer.__init__(self)
         self.__iocontroller = iocontroller
-        self.__recentFileUICommands = []
+        self.__recent_file_ui_commands = []
         self.__separator = None
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.FileOpen(iocontroller=iocontroller),
             uicommand.FileMerge(iocontroller=iocontroller),
             uicommand.FileClose(iocontroller=iocontroller),
-            None,
+            uicommand.Separator(),
             uicommand.FileSave(iocontroller=iocontroller),
             uicommand.FileSaveAs(iocontroller=iocontroller),
             uicommand.FileSaveSelection(
                 iocontroller=iocontroller, viewer=viewer_container
             ),
         )
-        self.appendUICommands(
-            None,
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.FileSaveSelectedTaskAsTemplate(
                 iocontroller=iocontroller, viewer=viewer_container
             ),
             uicommand.FileImportTemplate(iocontroller=iocontroller),
             uicommand.FileEditTemplates(),
-            None,
+            uicommand.Separator(),
             uicommand.PrintPageSetup(),
             uicommand.PrintPreview(viewer=viewer_container),
             uicommand.Print(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
         )
-        self.appendMenu(
+        self.append_menu(
             _("&Import"),
             ImportMenu(mainwindow, iocontroller),
             "oxygen_actions_document-import",
         )
-        self.appendMenu(
+        self.append_menu(
             _("&Export"),
             ExportMenu(mainwindow, iocontroller),
             "oxygen_actions_document-export",
         )
-        self.appendUICommands(
-            None,
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.FileManageBackups(iocontroller=iocontroller),
         )
-        self.__recentFilesStartPosition = len(self)
-        self.appendUICommands(None, uicommand.FileQuit())
+        self.__recent_files_start_position = len(self)
+        self.append_ui_commands(uicommand.Separator(), uicommand.FileQuit())
 
         # Populate recent files at init (fixes GTK3 dynamic menu sizing)
-        self.__insertRecentFileMenuItems()
+        self.__insert_recent_file_menu_items()
 
         # Update recent files when settings change
-        self.registerObserver(
-            self.__onRecentFilesChanged,
-            eventType="file.recentfiles",
+        self.register_observer(
+            self.__on_recent_files_changed,
+            event_type="file.recentfiles",
         )
 
-    def __onRecentFilesChanged(self, event):  # pylint: disable=W0613
+    def __on_recent_files_changed(self, event):
         """Update recent files menu when settings change."""
-        self.__removeRecentFileMenuItems()
-        self.__insertRecentFileMenuItems()
+        self.__remove_recent_file_menu_items()
+        self.__insert_recent_file_menu_items()
 
-    def __insertRecentFileMenuItems(self):
+    def __insert_recent_file_menu_items(self):
         recent_files = settings.file.recentfiles
         if not recent_files:
             return
         max_recent = settings.file.maxrecentfiles
         recent_files = recent_files[:max_recent]
         self.__separator = self.InsertSeparator(
-            self.__recentFilesStartPosition
+            self.__recent_files_start_position
         )
         for index, recent_file in enumerate(recent_files):
             file_number = index + 1
-            menu_position = self.__recentFilesStartPosition + 1 + index
+            menu_position = self.__recent_files_start_position + 1 + index
             ui_command = uicommand.RecentFileOpen(
                 filename=recent_file,
                 index=file_number,
                 iocontroller=self.__iocontroller,
             )
             ui_command.add_to_menu(self, self._window, menu_position)
-            self.__recentFileUICommands.append(ui_command)
+            self.__recent_file_ui_commands.append(ui_command)
 
-    def __removeRecentFileMenuItems(self):
-        for ui_command in self.__recentFileUICommands:
+    def __remove_recent_file_menu_items(self):
+        for ui_command in self.__recent_file_ui_commands:
             ui_command.remove_from_menu(self, self._window)
-        self.__recentFileUICommands = []
+        self.__recent_file_ui_commands = []
         if self.__separator:
             self.Remove(self.__separator)
             self.__separator = None
 
-    def clearMenu(self):
-        super().clearMenu()
-        self.removeInstance()
+    def clear_menu(self):
+        super().clear_menu()
+        self.remove_instance()
 
 
 class ExportMenu(Menu):
     def __init__(self, mainwindow, iocontroller):
         super().__init__(mainwindow)
         kwargs = dict(iocontroller=iocontroller)
-        # pylint: disable=W0142
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.FileExportAsHTML(**kwargs),
             uicommand.FileExportAsCSV(**kwargs),
             uicommand.FileExportAsICalendar(**kwargs),
@@ -388,7 +384,7 @@ class ExportMenu(Menu):
 class ImportMenu(Menu):
     def __init__(self, mainwindow, iocontroller):
         super().__init__(mainwindow)
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.FileImportCSV(iocontroller=iocontroller),
         )
 
@@ -404,28 +400,28 @@ class TaskTemplateMenu(DynamicMenu):
         task_list,
         parent_menu=None,
     ):
-        self.taskList = task_list
+        self.task_list = task_list
         super().__init__(mainwindow, parent_menu)
 
     def register_for_menu_update(self):
-        if self._parentMenu is not None:
+        if self._parent_menu is not None:
             # The parent's open, not our own: GTK3 sizes a menu before
             # its own EVT_MENU_OPEN handlers run
             self._window.Bind(wx.EVT_MENU_OPEN, self.on_update_menu)
 
-    def updateMenuItems(self):
-        self.clearMenu()
-        self.fillMenu(self.getUICommands())
+    def update_menu_items(self):
+        self.clear_menu()
+        self.fill_menu(self.get_ui_commands())
 
-    def fillMenu(self, ui_commands):
-        self.appendUICommands(*ui_commands)  # pylint: disable=W0142
+    def fill_menu(self, ui_commands):
+        self.append_ui_commands(*ui_commands)
 
-    def getUICommands(self):
+    def get_ui_commands(self):
         path = settings.templates_dir()
         commands = [
             uicommand.TaskNewFromTemplate(
                 os.path.join(path, name),
-                taskList=self.taskList,
+                task_list=self.task_list,
             )
             for name in persistence.TemplateList(path).names()
         ]
@@ -435,21 +431,21 @@ class TaskTemplateMenu(DynamicMenu):
 class EditMenu(Menu):
     def __init__(self, mainwindow, iocontroller, viewer_container):
         super().__init__(mainwindow)
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.EditUndo(),
             uicommand.EditRedo(),
-            None,
+            uicommand.Separator(),
             uicommand.EditCut(viewer=viewer_container, id=wx.ID_CUT),
             uicommand.EditCopy(viewer=viewer_container, id=wx.ID_COPY),
             uicommand.EditPaste(viewer=viewer_container),
             uicommand.EditPasteAsSubItem(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
             uicommand.Edit(viewer=viewer_container, id=wx.ID_EDIT),
             uicommand.Delete(viewer=viewer_container, id=wx.ID_DELETE),
-            None,
+            uicommand.Separator(),
             uicommand.SelectAll(viewer=viewer_container),
             uicommand.ClearSelection(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
             uicommand.EditPreferences(),
         )
 
@@ -457,7 +453,7 @@ class EditMenu(Menu):
 class ViewMenu(Menu):
     def __init__(self, mainwindow, viewer_container, task_file):
         super().__init__(mainwindow)
-        self.appendMenu(
+        self.append_menu(
             _("&New viewer"),
             ViewViewerMenu(mainwindow, viewer_container, task_file),
             "nuvola_actions_tab-new-background",
@@ -465,43 +461,43 @@ class ViewMenu(Menu):
         activate_next_viewer = uicommand.ActivateViewer(
             viewer=viewer_container,
             menu_text=_("&Activate next viewer\tCtrl+PgDn"),
-            help_text=help.viewNextViewer,
+            help_text=help.view_next_viewer,
             forward=True,
             icon_id="nuvola_actions_tab-duplicate",
         )
         activate_previous_viewer = uicommand.ActivateViewer(
             viewer=viewer_container,
             menu_text=_("Activate &previous viewer\tCtrl+PgUp"),
-            help_text=help.viewPreviousViewer,
+            help_text=help.view_previous_viewer,
             forward=False,
             icon_id="taskcoach_actions_tab-duplicate-left",
         )
-        self.appendUICommands(
+        self.append_ui_commands(
             activate_next_viewer,
             activate_previous_viewer,
             uicommand.RenameViewer(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
         )
-        self.appendMenu(_("&Mode"), ModeMenu(mainwindow, self))
-        self.appendMenu(_("&Filter"), FilterMenu(mainwindow, self))
-        self.appendMenu(_("&Sort"), SortMenu(mainwindow, self))
-        self.appendMenu(_("&Columns"), ColumnMenu(mainwindow, self))
-        self.appendMenu(_("&Rounding"), RoundingMenu(mainwindow, self))
-        self.appendUICommands(
-            None,
+        self.append_menu(_("&Mode"), ModeMenu(mainwindow, self))
+        self.append_menu(_("&Filter"), FilterMenu(mainwindow, self))
+        self.append_menu(_("&Sort"), SortMenu(mainwindow, self))
+        self.append_menu(_("&Columns"), ColumnMenu(mainwindow, self))
+        self.append_menu(_("&Rounding"), RoundingMenu(mainwindow, self))
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.ViewExpandAll(viewer=viewer_container),
             uicommand.ViewCollapseAll(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
         )
-        self.appendMenu(_("T&oolbar"), ToolBarMenu(mainwindow))
-        self.appendUICommands(
+        self.append_menu(_("T&oolbar"), ToolBarMenu(mainwindow))
+        self.append_ui_commands(
             uicommand.UICheckCommand(
                 menu_text=_("Status&bar"),
                 help_text=_("Show/hide status bar"),
                 setting="statusbar",
             ),
             uicommand.ToggleAutoScroll(),
-            None,
+            uicommand.Separator(),
             uicommand.ResetWindowLayout(),
         )
 
@@ -510,23 +506,23 @@ class ViewViewerMenu(Menu):
     def __init__(self, mainwindow, viewer_container, task_file):
         super().__init__(mainwindow)
         view_viewer = uicommand.ViewViewer
-        kwargs = dict(viewer=viewer_container, taskFile=task_file)
-        # pylint: disable=W0142
+        kwargs = dict(viewer=viewer_container, task_file=task_file)
         view_viewer_commands = [
             view_viewer(
                 menu_text=_("&Task"),
                 help_text=_(
                     "Open a new tab with a viewer that displays tasks"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.TaskViewer,
+                viewer_class=taskcoachlib.gui.viewer.TaskViewer,
                 **kwargs
             ),
             view_viewer(
                 menu_text=_("Task &statistics"),
                 help_text=_(
-                    "Open a new tab with a viewer that displays task statistics"
+                    "Open a new tab with a viewer that displays task "
+                    "statistics"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.TaskStatsViewer,
+                viewer_class=taskcoachlib.gui.viewer.TaskStatsViewer,
                 **kwargs
             ),
         ]
@@ -536,9 +532,10 @@ class ViewViewerMenu(Menu):
                 view_viewer(
                     menu_text=_("Task &square map"),
                     help_text=_(
-                        "Open a new tab with a viewer that displays tasks in a square map"
+                        "Open a new tab with a viewer that displays tasks in "
+                        "a square map"
                     ),
-                    viewerClass=taskcoachlib.gui.viewer.SquareTaskViewer,
+                    viewer_class=taskcoachlib.gui.viewer.SquareTaskViewer,
                     **kwargs
                 )
             )
@@ -546,25 +543,30 @@ class ViewViewerMenu(Menu):
             view_viewer(
                 menu_text=_("T&imeline"),
                 help_text=_(
-                    "Open a new tab with a viewer that displays a timeline of tasks and effort"
+                    "Open a new tab with a viewer that displays a timeline of "
+                    "tasks and effort"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.TimelineViewer,
+                viewer_class=taskcoachlib.gui.viewer.TimelineViewer,
                 **kwargs
             ),
             view_viewer(
                 menu_text=_("&Calendar"),
                 help_text=_(
-                    "Open a new tab with a viewer that displays tasks in a calendar"
+                    "Open a new tab with a viewer that displays tasks in a "
+                    "calendar"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.CalendarViewer,
+                viewer_class=taskcoachlib.gui.viewer.CalendarViewer,
                 **kwargs
             ),
             view_viewer(
                 menu_text=_("&Hierarchical calendar"),
                 help_text=_(
-                    "Open a new tab with a viewer that displays task hierarchy in a calendar"
+                    "Open a new tab with a viewer that displays task "
+                    "hierarchy in a calendar"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.HierarchicalCalendarViewer,
+                viewer_class=(
+                    taskcoachlib.gui.viewer.HierarchicalCalendarViewer
+                ),
                 **kwargs
             ),
             view_viewer(
@@ -572,7 +574,7 @@ class ViewViewerMenu(Menu):
                 help_text=_(
                     "Open a new tab with a viewer that displays categories"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.CategoryViewer,
+                viewer_class=taskcoachlib.gui.viewer.CategoryViewer,
                 **kwargs
             ),
             view_viewer(
@@ -580,15 +582,16 @@ class ViewViewerMenu(Menu):
                 help_text=_(
                     "Open a new tab with a viewer that displays efforts"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.EffortViewer,
+                viewer_class=taskcoachlib.gui.viewer.EffortViewer,
                 **kwargs
             ),
             uicommand.ViewEffortViewerForSelectedTask(
                 menu_text=_("Eff&ort for selected task(s)"),
                 help_text=_(
-                    "Open a new tab with a viewer that displays efforts for the selected task"
+                    "Open a new tab with a viewer that displays efforts for "
+                    "the selected task"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.EffortViewer,
+                viewer_class=taskcoachlib.gui.viewer.EffortViewer,
                 **kwargs
             ),
             view_viewer(
@@ -596,55 +599,55 @@ class ViewViewerMenu(Menu):
                 help_text=_(
                     "Open a new tab with a viewer that displays notes"
                 ),
-                viewerClass=taskcoachlib.gui.viewer.NoteViewer,
+                viewer_class=taskcoachlib.gui.viewer.NoteViewer,
                 **kwargs
             ),
         ]
-        self.appendUICommands(*view_viewer_commands)
+        self.append_ui_commands(*view_viewer_commands)
 
 
 class ModeMenu(DynamicMenuThatGetsUICommandsFromViewer):
     def enabled(self):
-        return self._window.viewer.hasModes() and bool(
-            self._window.viewer.getModeUICommands()
+        return self._window.viewer.has_modes() and bool(
+            self._window.viewer.get_mode_ui_commands()
         )
 
-    def getUICommands(self):
-        return self._window.viewer.getModeUICommands()
+    def get_ui_commands(self):
+        return self._window.viewer.get_mode_ui_commands()
 
 
 class FilterMenu(DynamicMenuThatGetsUICommandsFromViewer):
     def enabled(self):
         return self._window.viewer.is_filterable() and bool(
-            self._window.viewer.getFilterUICommands()
+            self._window.viewer.get_filter_ui_commands()
         )
 
-    def getUICommands(self):
-        return self._window.viewer.getFilterUICommands()
+    def get_ui_commands(self):
+        return self._window.viewer.get_filter_ui_commands()
 
 
 class ColumnMenu(DynamicMenuThatGetsUICommandsFromViewer):
     def enabled(self):
-        return self._window.viewer.hasHideableColumns()
+        return self._window.viewer.has_hideable_columns()
 
-    def getUICommands(self):
-        return self._window.viewer.getColumnUICommands()
+    def get_ui_commands(self):
+        return self._window.viewer.get_column_ui_commands()
 
 
 class SortMenu(DynamicMenuThatGetsUICommandsFromViewer):
     def enabled(self):
-        return self._window.viewer.isSortable()
+        return self._window.viewer.is_sortable()
 
-    def getUICommands(self):
-        return self._window.viewer.getSortUICommands()
+    def get_ui_commands(self):
+        return self._window.viewer.get_sort_ui_commands()
 
 
 class RoundingMenu(DynamicMenuThatGetsUICommandsFromViewer):
     def enabled(self):
-        return self._window.viewer.supportsRounding()
+        return self._window.viewer.supports_rounding()
 
-    def getUICommands(self):
-        return self._window.viewer.getRoundingUICommands()
+    def get_ui_commands(self):
+        return self._window.viewer.get_rounding_ui_commands()
 
 
 class ToolBarMenu(Menu):
@@ -680,25 +683,24 @@ class ToolBarMenu(Menu):
                     help_text=help_text,
                 )
             )
-        # pylint: disable=W0142
-        self.appendUICommands(*toolbar_commands)
+        self.append_ui_commands(*toolbar_commands)
 
 
 class NewMenu(Menu):
     def __init__(self, mainwindow, task_file, viewer_container):
         super().__init__(mainwindow)
         tasks = task_file.tasks()
-        self.appendUICommands(
-            uicommand.TaskNew(taskList=tasks),
+        self.append_ui_commands(
+            uicommand.TaskNew(task_list=tasks),
             uicommand.NewTaskWithSelectedTasksAsPrerequisites(
-                taskList=tasks, viewer=viewer_container
+                task_list=tasks, viewer=viewer_container
             ),
             uicommand.NewTaskWithSelectedTasksAsDependencies(
-                taskList=tasks, viewer=viewer_container
+                task_list=tasks, viewer=viewer_container
             ),
         )
         label = _("New task from &template")
-        self.appendMenu(
+        self.append_menu(
             label,
             TaskTemplateMenu(
                 mainwindow,
@@ -707,16 +709,16 @@ class NewMenu(Menu):
             ),
             "taskcoach_actions_newtmpl",
         )
-        self.appendUICommands(
-            None,
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.EffortNew(
                 viewer=viewer_container,
-                effortList=task_file.efforts(),
-                taskList=tasks,
+                effort_list=task_file.efforts(),
+                task_list=tasks,
             ),
             uicommand.CategoryNew(categories=task_file.categories()),
             uicommand.NoteNew(notes=task_file.notes()),
-            None,
+            uicommand.Separator(),
             uicommand.NewSubItem(viewer=viewer_container),
         )
 
@@ -728,17 +730,17 @@ class ActionMenu(Menu):
         efforts = task_file.efforts()
         categories = task_file.categories()
         # Generic actions, applicable to all/most domain objects:
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.AddAttachment(viewer=viewer_container),
             uicommand.OpenAllAttachments(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
             uicommand.AddNote(viewer=viewer_container),
             uicommand.OpenAllNotes(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
             uicommand.Mail(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
         )
-        self.appendMenu(
+        self.append_menu(
             _("&Toggle category"),
             ToggleCategoryMenu(
                 mainwindow, categories=categories, viewer=viewer_container
@@ -746,54 +748,54 @@ class ActionMenu(Menu):
             "nuvola_places_folder-downloads",
         )
         # Start of task specific actions:
-        self.appendUICommands(
-            None,
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.TaskMarkInactive(viewer=viewer_container),
             uicommand.TaskMarkActive(viewer=viewer_container),
             uicommand.TaskMarkCompleted(viewer=viewer_container),
-            None,
+            uicommand.Separator(),
         )
         uicommand.TaskPriorityParentMenu(viewer=viewer_container).add_to_menu(
             self,
             self._window,
             sub_menu=TaskPriorityMenu(mainwindow, tasks, viewer_container),
         )
-        self.appendUICommands(
-            None,
-            uicommand.EffortStart(viewer=viewer_container, taskList=tasks),
-            uicommand.EffortStopAll(effortList=efforts, taskList=tasks),
-            uicommand.EditTrackedTasks(taskList=tasks),
+        self.append_ui_commands(
+            uicommand.Separator(),
+            uicommand.EffortStart(viewer=viewer_container, task_list=tasks),
+            uicommand.EffortStopAll(effort_list=efforts, task_list=tasks),
+            uicommand.EditTrackedTasks(task_list=tasks),
         )
 
 
 class TaskPriorityMenu(Menu):
     def __init__(self, mainwindow, task_list, viewer):
         super().__init__(mainwindow)
-        self.appendUICommands(
-            uicommand.TaskIncPriority(taskList=task_list, viewer=viewer),
-            uicommand.TaskDecPriority(taskList=task_list, viewer=viewer),
-            uicommand.TaskMaxPriority(taskList=task_list, viewer=viewer),
-            uicommand.TaskMinPriority(taskList=task_list, viewer=viewer),
+        self.append_ui_commands(
+            uicommand.TaskIncPriority(task_list=task_list, viewer=viewer),
+            uicommand.TaskDecPriority(task_list=task_list, viewer=viewer),
+            uicommand.TaskMaxPriority(task_list=task_list, viewer=viewer),
+            uicommand.TaskMinPriority(task_list=task_list, viewer=viewer),
         )
 
 
 class HelpMenu(Menu):
     def __init__(self, mainwindow, iocontroller):
         super().__init__(mainwindow)
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.Help(),
             uicommand.FAQ(),
             uicommand.Tips(),
             uicommand.Anonymize(iocontroller=iocontroller),
-            None,
+            uicommand.Separator(),
             uicommand.RequestSupport(),
             uicommand.ReportBug(),
             uicommand.RequestFeature(),
-            None,
+            uicommand.Separator(),
             uicommand.HelpTranslate(),
-            None,
+            uicommand.Separator(),
         )
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.HelpAbout(),
             uicommand.CheckForUpdate(),
             uicommand.HelpLicense(),
@@ -805,81 +807,82 @@ class TaskBarMenu(Menu):
         super().__init__(task_bar_icon)
         tasks = task_file.tasks()
         efforts = task_file.efforts()
-        self.appendUICommands(uicommand.TaskNew(taskList=tasks))
-        self.appendMenu(
+        self.append_ui_commands(uicommand.TaskNew(task_list=tasks))
+        self.append_menu(
             _("New task from &template"),
             TaskTemplateMenu(task_bar_icon, task_list=tasks),
             "taskcoach_actions_newtmpl",
         )
-        self.appendUICommands(None)  # Separator
-        self.appendUICommands(
-            uicommand.EffortNew(effortList=efforts, taskList=tasks),
+        self.append_ui_commands(uicommand.Separator())
+        self.append_ui_commands(
+            uicommand.EffortNew(effort_list=efforts, task_list=tasks),
             uicommand.CategoryNew(categories=task_file.categories()),
             uicommand.NoteNew(notes=task_file.notes()),
         )
-        self.appendUICommands(None)  # Separator
+        self.append_ui_commands(uicommand.Separator())
         label = _("&Start tracking effort")
-        self.appendMenu(
+        self.append_menu(
             label,
             StartEffortForTaskMenu(task_bar_icon, tasks, self),
             "nuvola_apps_clock",
         )
-        self.appendUICommands(
-            uicommand.EffortStopAll(effortList=efforts, taskList=tasks)
+        self.append_ui_commands(
+            uicommand.EffortStopAll(effort_list=efforts, task_list=tasks)
         )
-        self.appendUICommands(
-            None, uicommand.MainWindowRestore(), uicommand.FileQuit()
+        self.append_ui_commands(
+            uicommand.Separator(),
+            uicommand.MainWindowRestore(),
+            uicommand.FileQuit(),
         )
 
 
 class ToggleCategoryMenu(DynamicMenu):
-    def __init__(
-        self, mainwindow, categories, viewer
-    ):  # pylint: disable=W0621
+    def __init__(self, mainwindow, categories, viewer):
         self.categories = categories
         self.viewer = viewer
         super().__init__(mainwindow)
 
     def register_for_menu_update(self):
         for event_type in (
-            self.categories.addItemEventType(),
-            self.categories.removeItemEventType(),
+            self.categories.add_item_event_type(),
+            self.categories.remove_item_event_type(),
         ):
-            patterns.Publisher().registerObserver(
+            patterns.Publisher().register_observer(
                 self.on_update_menu,
-                eventType=event_type,
-                eventSource=self.categories,
+                event_type=event_type,
+                event_source=self.categories,
             )
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self.on_update_menu,
-            eventType=category.Category.subjectChangedEventType(),
+            event_type=category.Category.subject_changed_event_type(),
         )
 
-    def updateMenuItems(self):
-        self.clearMenu()
-        root_items = self.categories.rootItems()
+    def update_menu_items(self):
+        self.clear_menu()
+        root_items = self.categories.root_items()
         if root_items:
-            self.addMenuItemsForCategories(root_items, self)
+            self.add_menu_items_for_categories(root_items, self)
         else:
             menu_item = self.Append(
                 wx.ID_ANY, _("(No categories defined yet)")
             )
             menu_item.Enable(False)
 
-    def addMenuItemsForCategories(self, categories, menu):
-        # pylint: disable=W0621
+    def add_menu_items_for_categories(self, categories, menu):
         categories = categories[:]
-        categories.sort(key=lambda category: category.subject().lower())
-        for category in categories:
+        categories.sort(key=lambda each: each.subject().lower())
+        for each_category in categories:
             ui_command = uicommand.ToggleCategory(
-                category=category, viewer=self.viewer
+                category=each_category, viewer=self.viewer
             )
             ui_command.add_to_menu(menu, self._window)
-            if category.children():
+            if each_category.children():
                 sub_menu = Menu(self._window)
-                self.addMenuItemsForCategories(category.children(), sub_menu)
-                menu.appendMenu(
-                    category.subject(),
+                self.add_menu_items_for_categories(
+                    each_category.children(), sub_menu
+                )
+                menu.append_menu(
+                    each_category.subject(),
                     sub_menu,
                     "taskcoach_actions_arrow_down_right",
                 )
@@ -904,7 +907,7 @@ def trackable_task_tree(tasks):
                 result.append((each, trackable, children))
         return result
 
-    return nodes(tasks.rootItems())
+    return nodes(tasks.root_items())
 
 
 class StartEffortForTaskMenu(DynamicMenu):
@@ -921,8 +924,8 @@ class StartEffortForTaskMenu(DynamicMenu):
         # every task change exhausted wx menu ids in recur() cascades
         pass
 
-    def updateMenuItems(self):
-        self.clearMenu()
+    def update_menu_items(self):
+        self.clear_menu()
         tree = trackable_task_tree(self.tasks)
         if not tree:
             item = self.Append(wx.ID_ANY, _("All tasks are completed!"))
@@ -934,14 +937,14 @@ class StartEffortForTaskMenu(DynamicMenu):
         for each, trackable, children in nodes:
             if trackable:
                 ui_command = uicommand.EffortStartForTask(
-                    task=each, taskList=self.tasks
+                    task=each, task_list=self.tasks
                 )
                 ui_command.add_to_menu(menu, self._window)
             if children:
                 sub_menu = Menu(self._window)
                 self.__add_items(children, sub_menu)
                 subject = each.subject() or _("(No subject)")
-                menu.appendMenu(
+                menu.append_menu(
                     subject.replace("&", "&&"),
                     sub_menu,
                     "taskcoach_actions_arrow_down_right",
@@ -954,57 +957,57 @@ class StartEffortForTaskMenu(DynamicMenu):
 class TaskPopupMenu(Menu):
     def __init__(self, mainwindow, tasks, efforts, categories, task_viewer):
         super().__init__(mainwindow)
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.EditCut(viewer=task_viewer),
             uicommand.EditCopy(viewer=task_viewer),
             uicommand.EditPaste(viewer=task_viewer),
             uicommand.EditPasteAsSubItem(viewer=task_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Edit(viewer=task_viewer),
             uicommand.EditInPlace(viewer=task_viewer),
             uicommand.Delete(viewer=task_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.AddAttachment(viewer=task_viewer),
             uicommand.OpenAllAttachments(viewer=task_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.AddNote(viewer=task_viewer),
             uicommand.OpenAllNotes(viewer=task_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Mail(viewer=task_viewer),
-            None,
+            uicommand.Separator(),
         )
-        self.appendMenu(
+        self.append_menu(
             _("&Toggle category"),
             ToggleCategoryMenu(
                 mainwindow, categories=categories, viewer=task_viewer
             ),
             "nuvola_places_folder-downloads",
         )
-        self.appendUICommands(
-            None,
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.TaskMarkInactive(viewer=task_viewer),
             uicommand.TaskMarkActive(viewer=task_viewer),
             uicommand.TaskMarkCompleted(viewer=task_viewer),
-            None,
+            uicommand.Separator(),
         )
         uicommand.TaskPriorityParentMenu(viewer=task_viewer).add_to_menu(
             self,
             self._window,
             sub_menu=TaskPriorityMenu(mainwindow, tasks, task_viewer),
         )
-        self.appendUICommands(
-            None,
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.EffortNew(
                 viewer=task_viewer,
-                effortList=efforts,
-                taskList=tasks,
+                effort_list=efforts,
+                task_list=tasks,
             ),
-            uicommand.EffortStart(viewer=task_viewer, taskList=tasks),
+            uicommand.EffortStart(viewer=task_viewer, task_list=tasks),
             uicommand.EffortStop(
-                viewer=task_viewer, effortList=efforts, taskList=tasks
+                viewer=task_viewer, effort_list=efforts, task_list=tasks
             ),
-            None,
-            uicommand.TaskNew(taskList=tasks),
+            uicommand.Separator(),
+            uicommand.TaskNew(task_list=tasks),
             uicommand.NewSubItem(viewer=task_viewer),
         )
 
@@ -1012,24 +1015,24 @@ class TaskPopupMenu(Menu):
 class EffortPopupMenu(Menu):
     def __init__(self, mainwindow, tasks, efforts, effort_viewer):
         super().__init__(mainwindow)
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.EditCut(viewer=effort_viewer),
             uicommand.EditCopy(viewer=effort_viewer),
             uicommand.EditPaste(viewer=effort_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Edit(viewer=effort_viewer),
             uicommand.Delete(viewer=effort_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.EffortNew(
                 viewer=effort_viewer,
-                effortList=efforts,
-                taskList=tasks,
+                effort_list=efforts,
+                task_list=tasks,
             ),
             uicommand.EffortStartForEffort(
-                viewer=effort_viewer, taskList=tasks
+                viewer=effort_viewer, task_list=tasks
             ),
             uicommand.EffortStop(
-                viewer=effort_viewer, effortList=efforts, taskList=tasks
+                viewer=effort_viewer, effort_list=efforts, task_list=tasks
             ),
         )
 
@@ -1042,29 +1045,29 @@ class CategoryPopupMenu(Menu):
         categories = category_viewer.presentation()
         tasks = task_file.tasks()
         notes = task_file.notes()
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.EditCut(viewer=category_viewer),
             uicommand.EditCopy(viewer=category_viewer),
             uicommand.EditPaste(viewer=category_viewer),
             uicommand.EditPasteAsSubItem(viewer=category_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Edit(viewer=category_viewer),
             uicommand.EditInPlace(viewer=category_viewer),
             uicommand.Delete(viewer=category_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.AddAttachment(viewer=category_viewer),
             uicommand.OpenAllAttachments(viewer=category_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.AddNote(viewer=category_viewer),
             uicommand.OpenAllNotes(viewer=category_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Mail(viewer=category_viewer),
         )
         if not local_only:
-            self.appendUICommands(
-                None,
+            self.append_ui_commands(
+                uicommand.Separator(),
                 uicommand.NewTaskWithSelectedCategories(
-                    taskList=tasks,
+                    task_list=tasks,
                     categories=categories,
                     viewer=category_viewer,
                 ),
@@ -1074,8 +1077,8 @@ class CategoryPopupMenu(Menu):
                     viewer=category_viewer,
                 ),
             )
-        self.appendUICommands(
-            None,
+        self.append_ui_commands(
+            uicommand.Separator(),
             uicommand.CategoryNew(categories=categories),
             uicommand.NewSubItem(viewer=category_viewer),
         )
@@ -1084,60 +1087,60 @@ class CategoryPopupMenu(Menu):
 class NotePopupMenu(Menu):
     def __init__(self, mainwindow, categories, note_viewer, notes=None):
         super().__init__(mainwindow)
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.EditCut(viewer=note_viewer),
             uicommand.EditCopy(viewer=note_viewer),
             uicommand.EditPaste(viewer=note_viewer),
             uicommand.EditPasteAsSubItem(viewer=note_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Edit(viewer=note_viewer),
             uicommand.EditInPlace(viewer=note_viewer),
             uicommand.Delete(viewer=note_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.AddAttachment(viewer=note_viewer),
             uicommand.OpenAllAttachments(viewer=note_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Mail(viewer=note_viewer),
-            None,
+            uicommand.Separator(),
         )
-        self.appendMenu(
+        self.append_menu(
             _("&Toggle category"),
             ToggleCategoryMenu(
                 mainwindow, categories=categories, viewer=note_viewer
             ),
             "nuvola_places_folder-downloads",
         )
-        self.appendUICommands(None)
+        self.append_ui_commands(uicommand.Separator())
         if notes is not None:
-            self.appendUICommands(
+            self.append_ui_commands(
                 uicommand.NoteNew(notes=notes, viewer=note_viewer),
             )
-        self.appendUICommands(uicommand.NewSubItem(viewer=note_viewer))
+        self.append_ui_commands(uicommand.NewSubItem(viewer=note_viewer))
 
 
-class ColumnPopupMenuMixin(object):
+class ColumnPopupMenuMixin:
     """Mixin class for column header popup menu's. These menu's get the
     column index property set by the control popping up the menu to
     indicate which column the user clicked. See
     widgets._CtrlWithColumnPopupMenuMixin."""
 
-    def __setColumn(self, column_index):
-        self.__columnIndex = column_index  # pylint: disable=W0201
+    def __set_column(self, column_index):
+        self.__column_index = column_index
 
-    def __getColumn(self):
-        return self.__columnIndex
+    def __get_column(self):
+        return self.__column_index
 
-    columnIndex = property(__getColumn, __setColumn)
+    column_index = property(__get_column, __set_column)
 
-    def getUICommands(self):
+    def get_ui_commands(self):
         if (
             not self._window
         ):  # Prevent PyDeadObject exception when running tests
             return []
         return [
             uicommand.HideCurrentColumn(viewer=self._window, menu=self),
-            None,
-        ] + self._window.getColumnUICommands()
+            uicommand.Separator(),
+        ] + self._window.get_column_ui_commands()
 
 
 class ColumnPopupMenu(ColumnPopupMenuMixin, Menu):
@@ -1145,7 +1148,7 @@ class ColumnPopupMenu(ColumnPopupMenuMixin, Menu):
 
     def __init__(self, window):
         super().__init__(window)
-        self.appendUICommands(*self.getUICommands())
+        self.append_ui_commands(*self.get_ui_commands())
 
 
 class EffortViewerColumnPopupMenu(
@@ -1161,22 +1164,22 @@ class EffortViewerColumnPopupMenu(
 class AttachmentPopupMenu(Menu):
     def __init__(self, mainwindow, attachments, attachment_viewer):
         super().__init__(mainwindow)
-        self.appendUICommands(
+        self.append_ui_commands(
             uicommand.EditCut(viewer=attachment_viewer),
             uicommand.EditCopy(viewer=attachment_viewer),
             uicommand.EditPaste(viewer=attachment_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.Edit(viewer=attachment_viewer),
             uicommand.Delete(viewer=attachment_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.AddNote(viewer=attachment_viewer),
             uicommand.OpenAllNotes(viewer=attachment_viewer),
-            None,
+            uicommand.Separator(),
             uicommand.AttachmentOpen(
                 viewer=attachment_viewer,
                 attachments=attachments,
             ),
-            None,
+            uicommand.Separator(),
             uicommand.AttachmentNew(
                 viewer=attachment_viewer,
                 attachments=attachments,

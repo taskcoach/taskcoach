@@ -43,9 +43,9 @@ the loop visits parents first.
 
 **Why this matters:**
 
-During event handlers, `computedStatus()` may be stale (scheduler hasn't run yet). Action methods like `completed()` and `allChildrenCompleted()` must use **direct field checks** (e.g., `completionDateTime() != maxDateTime`), not `computedStatus()`.
+During event handlers, `computed_status()` may be stale (scheduler hasn't run yet). Action methods like `completed()` and `all_children_completed()` must use **direct field checks** (e.g., `completion_date_time() != max_date_time`), not `computed_status()`.
 
-- `computedStatus()`: For UI display, filtering, reporting (recomputed on each date change, and by the master loop at the seconds time changes it)
+- `computed_status()`: For UI display, filtering, reporting (recomputed on each date change, and by the master loop at the seconds time changes it)
 - Direct field checks: For action logic, cascades, event handlers (always current)
 
 See also: `docs/TASK_STATUS.md` section "SSOT Principle: Action vs Display"
@@ -138,7 +138,7 @@ create their own `wx.Timer`. Anything finer or not tied to the clock
 ([DEFERRED_CALLS.md](DEFERRED_CALLS.md)):
 
 ```python
-self.registerObserver(self._on_timer_second, eventType="timer.second")
+self.register_observer(self._on_timer_second, event_type="timer.second")
 
 def _on_timer_second(self, event):
     timestamp = event.value()
@@ -151,8 +151,8 @@ no Python traceback. The effort editor's Time Spent display did exactly
 that when the start time of a tracked effort was edited and the dialog
 closed with the title bar X (see [CRASH_GUARD.md](CRASH_GUARD.md)). A
 Publisher subscription is held by weak reference and dispatched in
-Python. Subscriptions made with `patterns.Observer.registerObserver`
-are removed by `removeInstance()`; editor pages call it on
+Python. Subscriptions made with `patterns.Observer.register_observer`
+are removed by `remove_instance()`; editor pages call it on
 `EVT_WINDOW_DESTROY`, so a subscription cannot outlive its page even
 when it is made after the close handler ran. `MasterScheduler`,
 `ViewFilter` and `IdleNotifier` register on the Publisher directly; a

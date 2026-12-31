@@ -25,18 +25,19 @@ class DirectoryChooser(wx.Panel):
 
         self.chooser = wx.DirPickerCtrl(self, wx.ID_ANY, "")
         self.checkbx = wx.CheckBox(self, wx.ID_ANY)
-        self.helpCtrl = wx.StaticText(self, label=help_text)
-        self.helpCtrl.SetForegroundColour(
-            wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
+        self.help_ctrl = wx.StaticText(self, label=help_text)
+        self.help_ctrl.SetForegroundColour(
+            wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT)
+        )
 
         sz = wx.BoxSizer(wx.HORIZONTAL)
         sz.Add(self.checkbx, 0, wx.RIGHT, gap)
         sz.Add(self.chooser, 1, wx.EXPAND)
-        sz.Add(self.helpCtrl, 0, wx.LEFT, gap)
+        sz.Add(self.help_ctrl, 0, wx.LEFT, gap)
 
         self.SetSizer(sz)
 
-        self.checkbx.Bind(wx.EVT_CHECKBOX, self.OnCheck)
+        self.checkbx.Bind(wx.EVT_CHECKBOX, self.on_check)
 
     def SetPath(self, pth):
         if pth:
@@ -53,6 +54,6 @@ class DirectoryChooser(wx.Panel):
             return self.chooser.GetPath()
         return ""
 
-    def OnCheck(self, evt):
+    def on_check(self, evt):
         self.chooser.Enable(not evt.IsChecked())
         self.chooser.SetPath("/")  # Workaround for a wx bug

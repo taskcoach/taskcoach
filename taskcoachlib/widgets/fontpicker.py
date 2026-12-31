@@ -65,7 +65,8 @@ class FontPickerCtrl(buttons.GenButton):
         return wx.Size(self.PADDING * 2 + tw, height)
 
     def DrawLabel(self, dc, width, height, dx=0, dy=0):
-        """Override to draw text left-aligned with ellipsis if needed."""
+        """Override to draw text left-aligned with ellipsis if
+        needed."""
         if self.hasFocus:
             focus_rect = wx.Rect(2, 2, width - 4, height - 4)
             wx.RendererNative.Get().DrawFocusRect(self, dc, focus_rect)
@@ -94,7 +95,7 @@ class FontPickerCtrl(buttons.GenButton):
         self.__colour = colour
         self.__update_button()
 
-    def SetSelectedBgColour(self, colour):
+    def set_selected_bg_colour(self, colour):
         self.__bg_colour = colour
         self.__update_button()
 
@@ -139,7 +140,8 @@ class FontPickerCtrl(buttons.GenButton):
         self.Update()
 
     def GetBackgroundBrush(self, dc):
-        """Override to ensure correct background color is used for painting."""
+        """Override to ensure correct background color is used for
+        painting."""
         bg_color = (
             self.__bg_colour
             if self.__bg_colour

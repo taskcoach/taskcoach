@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -148,8 +146,8 @@ def _without_broken_lines(content):
 def safe_eval_date_expr(expr, context):
     """Safely evaluate date expressions using AST parsing.
 
-    Only allows safe operations: attribute access, function calls on allowed
-    objects, arithmetic operations, and string operations.
+    Only allows safe operations: attribute access, function calls on
+    allowed objects, arithmetic operations, and string operations.
     """
 
     # Allowed binary operators
@@ -220,8 +218,8 @@ def safe_eval_date_expr(expr, context):
         raise ValueError(f"Invalid expression '{expr}': {e}")
 
 
-def parseAndAdjustDateTime(string, *time_defaults):
-    date_time = date.parseDateTime(string, *time_defaults)
+def parse_and_adjust_date_time(string, *time_defaults):
+    date_time = date.parse_date_time(string, *time_defaults)
     if (
         date_time != date.DateTime()
         and date_time is not None
@@ -238,12 +236,13 @@ def parseAndAdjustDateTime(string, *time_defaults):
     return date_time
 
 
-class XMLReaderTooNewException(Exception):
+class XMLReaderTooNewError(Exception):
     pass
 
 
-class XMLReader(object):
-    """Class for reading task files in the default XML task file format."""
+class XMLReader:
+    """Class for reading task files in the default XML task file
+    format."""
 
     default_start_time = (0, 0, 0)
     default_end_time = (23, 59, 59)
@@ -309,14 +308,13 @@ class XMLReader(object):
         versions = [_pseudo_attributes(text) for text in texts]
         if not versions or versions[0].get("tskversion") is None:
             raise ValueError("no Task Coach file version (tskversion)")
-        # pylint: disable=W0201
         self.__version_needed = int(versions[0]["tskversion"])
         self.__tskversion = int(
             versions[0].get("tskformat", self.__version_needed)
         )
         if self.__version_needed > meta.data.tskformat:
             # Version number of task file is too high
-            raise XMLReaderTooNewException
+            raise XMLReaderTooNewError
         tasks = self.__parse_task_nodes(root)
         self.__resolve_prerequisites_and_dependencies(tasks)
         notes = self.__parse_note_nodes(root)
@@ -370,8 +368,8 @@ class XMLReader(object):
         ]
 
     def __parse_task_nodes(self, node):
-        """Recursively parse all tasks from the node and return a list of
-        task instances."""
+        """Recursively parse all tasks from the node and return a list
+        of task instances."""
         return [
             self._parse_task_node(child)
             for child in self.__children_to_load(node, "task")
@@ -389,8 +387,8 @@ class XMLReader(object):
                 collect_ids(each_task.children())
 
         def resolve_ids(tasks):
-            """Replace all prerequisites ids with actual task instances and
-            set the dependencies."""
+            """Replace all prerequisites ids with actual task instances
+            and set the dependencies."""
             for each_task in tasks:
                 prerequisites = set()
                 for prerequisite_id in self.__prerequisites.get(
@@ -399,8 +397,9 @@ class XMLReader(object):
                     try:
                         prerequisites.add(tasks_by_id[prerequisite_id])
                     except KeyError:
-                        # Release 1.2.11 and older have a bug where tasks can
-                        # have prerequisites listed that don't exist anymore
+                        # Release 1.2.11 and older have a bug where
+                        # tasks can have prerequisites listed that don't
+                        # exist anymore
                         pass
                 each_task.set_prerequisites(prerequisites)
                 for prerequisite in prerequisites:
@@ -448,7 +447,7 @@ class XMLReader(object):
                 if each in categories_by_id
             ]
             if linked and item_id in items:
-                items[item_id].addCategory(*linked, event=event)
+                items[item_id].add_category(*linked, event=event)
         event.send()
 
     def __parse_category_nodes(self, node):
@@ -488,13 +487,13 @@ class XMLReader(object):
                 dict(
                     notes=notes,
                     filtered=filtered,
-                    exclusiveSubcategories=exclusive,
-                    stylePriority=style_priority,
+                    exclusive_subcategories=exclusive,
+                    style_priority=style_priority,
                 )
             )
             if self.__tskversion > 20:
                 kwargs["attachments"] = self.__parse_attachments(category_node)
-            the_category = category.Category(**kwargs)  # pylint: disable=W0142
+            the_category = category.Category(**kwargs)
             if self.__tskversion < 38:
                 members = category_node.attrib.get(
                     "tasks" if self.__tskversion < 19 else "categorizables",
@@ -508,13 +507,14 @@ class XMLReader(object):
             self.__current_path.pop()
 
     def __parse_category_nodes_from_task_nodes(self, root):
-        """In tskversion <=13 category nodes were subnodes of task nodes."""
+        """In tskversion <=13 category nodes were subnodes of task
+        nodes."""
         task_nodes = root.findall(".//task")
         category_mapping = self.__parse_category_nodes_within_task_nodes(
             task_nodes
         )
         subject_category_mapping = {}
-        for task_id, categories in list(category_mapping.items()):
+        for task_id, categories in category_mapping.items():
             for subject in categories:
                 if subject in subject_category_mapping:
                     cat = subject_category_mapping[subject]
@@ -525,7 +525,8 @@ class XMLReader(object):
         return list(subject_category_mapping.values())
 
     def __parse_category_nodes_within_task_nodes(self, task_nodes):
-        """In tskversion <=13 category nodes were subnodes of task nodes."""
+        """In tskversion <=13 category nodes were subnodes of task
+        nodes."""
         category_mapping = {}
         for node in task_nodes:
             task_id = node.attrib["id"]
@@ -552,49 +553,52 @@ class XMLReader(object):
             value = self.__value
 
             def start_time(text):
-                return date.parseDateTime(text, *self.default_start_time)
+                return date.parse_date_time(text, *self.default_start_time)
 
             def end_time(text):
-                return date.parseDateTime(text, *self.default_end_time)
+                return date.parse_date_time(text, *self.default_end_time)
 
             def due_time(text):
-                return parseAndAdjustDateTime(text, *self.default_end_time)
+                return parse_and_adjust_date_time(text, *self.default_end_time)
 
             kwargs.update(
                 dict(
-                    plannedStartDateTime=value(
+                    planned_start_date_time=value(
                         task_node,
                         "plannedstartdate",
                         start_time,
                         planned_start_datetime_attribute_name,
                     ),
-                    dueDateTime=value(task_node, "duedate", due_time),
-                    actualStartDateTime=value(
+                    due_date_time=value(task_node, "duedate", due_time),
+                    actual_start_date_time=value(
                         task_node, "actualstartdate", start_time
                     ),
-                    completionDateTime=value(
+                    completion_date_time=value(
                         task_node, "completiondate", end_time
                     ),
-                    percentageComplete=value(
+                    percentage_complete=value(
                         task_node, "percentageComplete", int
                     ),
-                    budget=value(task_node, "budget", date.parseTimeDelta),
-                    plannedDuration=value(
-                        task_node, "plannedDuration", date.parseTimeDelta
+                    budget=value(task_node, "budget", date.parse_time_delta),
+                    planned_duration=value(
+                        task_node, "plannedDuration", date.parse_time_delta
                     ),
-                    plannedDurationMode=value(
+                    planned_duration_mode=value(
                         task_node, "plannedDurationMode"
                     ),
                     priority=value(task_node, "priority", int),
-                    hourlyFee=value(task_node, "hourlyFee", float),
-                    fixedFee=value(task_node, "fixedFee", float),
-                    reminder=value(task_node, "reminder", date.parseDateTime),
-                    reminderBeforeSnooze=value(
-                        task_node, "reminderBeforeSnooze", date.parseDateTime
+                    hourly_fee=value(task_node, "hourlyFee", float),
+                    fixed_fee=value(task_node, "fixedFee", float),
+                    reminder=value(
+                        task_node, "reminder", date.parse_date_time
                     ),
-                    # Ignore prerequisites for now, they'll be resolved later
+                    reminder_before_snooze=value(
+                        task_node, "reminderBeforeSnooze", date.parse_date_time
+                    ),
+                    # Ignore prerequisites for now, they'll be resolved
+                    # later
                     prerequisites=[],
-                    shouldMarkCompletedWhenAllChildrenCompleted=value(
+                    should_mark_completed_when_all_children_completed=value(
                         task_node,
                         "shouldMarkCompletedWhenAllChildrenCompleted",
                         self.__parse_boolean,
@@ -610,9 +614,7 @@ class XMLReader(object):
             self.__parse_categories(task_node, kwargs["id"])
             if self.__tskversion > 20:
                 kwargs["attachments"] = self.__parse_attachments(task_node)
-            return self.__keep_as_read(
-                task.Task(**kwargs)
-            )  # pylint: disable=W0142
+            return self.__keep_as_read(task.Task(**kwargs))
         finally:
             self.__current_path.pop()
 
@@ -645,9 +647,9 @@ class XMLReader(object):
             amount=value(node, "amount", int),
             count=value(node, "count", int),
             maximum=value(node, "max", int),
-            stop_datetime=value(node, "stop_datetime", date.parseDateTime),
-            sameWeekday=value(node, "sameWeekday", self.__parse_boolean),
-            recurBasedOnCompletion=value(
+            stop_datetime=value(node, "stop_datetime", date.parse_date_time),
+            same_weekday=value(node, "sameWeekday", self.__parse_boolean),
+            recur_based_on_completion=value(
                 node, "recurBasedOnCompletion", self.__parse_boolean
             ),
             weekdays=value(
@@ -658,8 +660,8 @@ class XMLReader(object):
         )
 
     def __parse_recurrence_attributes_from_task_node(self, task_node):
-        """In tskversion <= 19 recurrence information was stored as attributes
-        of task nodes."""
+        """In tskversion <= 19 recurrence information was stored as
+        attributes of task nodes."""
         value = self.__value
         return dict(
             unit=value(task_node, "unit", str, "recurrence"),
@@ -683,15 +685,13 @@ class XMLReader(object):
             self.__parse_categories(note_node, obj_id)
             if self.__tskversion > 20:
                 kwargs["attachments"] = self.__parse_attachments(note_node)
-            return self.__keep_as_read(
-                note.Note(**kwargs)
-            )  # pylint: disable=W0142
+            return self.__keep_as_read(note.Note(**kwargs))
         finally:
             self.__current_path.pop()
 
     def __parse_base_attributes(self, node):
-        """Parse the attributes all composite domain objects share, such as
-        id, subject, description, and return them as a
+        """Parse the attributes all composite domain objects share, such
+        as id, subject, description, and return them as a
         keyword arguments dictionary that can be passed to the domain
         object constructor."""
         bg_color_attribute = "color" if self.__tskversion <= 27 else "bgColor"
@@ -700,14 +700,14 @@ class XMLReader(object):
             id=node.attrib.get("id", ""),
             subject=value(node, "subject"),
             description=self.__parse_description(node),
-            fgColor=value(node, "fgColor", self.__parse_tuple),
-            bgColor=value(
+            fg_color=value(node, "fgColor", self.__parse_tuple),
+            bg_color=value(
                 node, "bgColor", self.__parse_tuple, bg_color_attribute
             ),
             font=value(node, "font", self.__parse_font_description),
             icon=value(node, "icon", self.__parse_icon),
             ordering=value(node, "ordering", int),
-            previewShown=value(node, "previewShown", self.__parse_boolean),
+            preview_shown=value(node, "previewShown", self.__parse_boolean),
             **self.__parse_dates(node),
         )
         if value(node, "noIcon", self.__parse_boolean):
@@ -718,8 +718,8 @@ class XMLReader(object):
         selected_icon = node.attrib.get("selectedIcon", "")
         stated_modification = (
             "modificationDateTime" in node.attrib
-            and attributes["modificationDateTime"]
-            == attributes["creationDateTime"]
+            and attributes["modification_date_time"]
+            == attributes["creation_date_time"]
         )
         if selected_icon or stated_modification:
             self.__for_older_releases[attributes["id"]] = (
@@ -739,10 +739,10 @@ class XMLReader(object):
         self, node, parse_children, *parse_children_args
     ):
         """Same as __parse_base_attributes, but also parse children and
-        expandedContexts."""
+        expanded_contexts."""
         kwargs = self.__parse_base_attributes(node)
         kwargs["children"] = parse_children(node, *parse_children_args)
-        kwargs["expandedContexts"] = self.__value(
+        kwargs["expanded_contexts"] = self.__value(
             node, "expandedContexts", self.__parse_tuple
         )
         return kwargs
@@ -750,9 +750,7 @@ class XMLReader(object):
     def __parse_attachments_before_version21(self, parent):
         """Parse the attachments from the node and return the attachment
         instances."""
-        path, name = os.path.split(
-            os.path.abspath(self.__fd.name)
-        )  # pylint: disable=E1103
+        path, name = os.path.split(os.path.abspath(self.__fd.name))
         name = os.path.splitext(name)[0]
         attdir = os.path.normpath(os.path.join(path, name + "_attachments"))
 
@@ -768,8 +766,7 @@ class XMLReader(object):
                 )
                 description = self.__parse_description(node)
                 kwargs = dict(subject=description, description=description)
-            # pylint: disable=W0142
-            attachments.append(attachment.AttachmentFactory(*args, **kwargs))
+            attachments.append(attachment.attachment_factory(*args, **kwargs))
         return attachments
 
     def __parse_effort_nodes(self, node):
@@ -789,18 +786,17 @@ class XMLReader(object):
             )
         start = node.attrib.get("start", "")
         description = self.__parse_description(node)
-        # task=None because it is set when the effort is actually added to the
-        # task by the task itself. This way no events are sent for changing the
-        # effort owner, which is good.
-        # pylint: disable=W0142
+        # task=None because it is set when the effort is actually added
+        # to the task by the task itself. This way no events are sent
+        # for changing the effort owner, which is good.
         return self.__keep_as_read(
             effort.Effort(
                 task=None,
-                start=date.parseDateTime(start),
-                stop=self.__value(node, "stop", date.parseDateTime),
+                start=date.parse_date_time(start),
+                stop=self.__value(node, "stop", date.parse_date_time),
                 description=description,
-                entryMode=self.__value(node, "entryMode"),
-                previewShown=self.__value(
+                entry_mode=self.__value(node, "entryMode"),
+                preview_shown=self.__value(
                     node, "previewShown", self.__parse_boolean
                 ),
                 **self.__parse_dates(node),
@@ -826,9 +822,7 @@ class XMLReader(object):
         kwargs["notes"] = self.__parse_note_nodes(node)
 
         if self.__tskversion <= 22:
-            path, name = os.path.split(
-                os.path.abspath(self.__fd.name)
-            )  # pylint: disable=E1103
+            path, name = os.path.split(os.path.abspath(self.__fd.name))
             name, ext = os.path.splitext(name)
             attdir = os.path.normpath(
                 os.path.join(path, name + "_attachments")
@@ -838,9 +832,9 @@ class XMLReader(object):
             if "location" in node.attrib:
                 location = node.attrib["location"]
             else:
-                # Legacy inline attachments (base64 data embedded in XML)
-                # are no longer supported. Keep the attachment object but
-                # the file data is lost.
+                # Legacy inline attachments (base64 data embedded in
+                # XML) are no longer supported. Keep the attachment
+                # object but the file data is lost.
                 data_node = node.find("data")
                 ext = (
                     data_node.attrib.get("extension", "")
@@ -865,13 +859,13 @@ class XMLReader(object):
                 from_name=self.__value(node, "fromName"),
                 from_address=self.__value(node, "fromAddress"),
                 sent_datetime=self.__value(
-                    node, "sentDateTime", date.parseDateTime
+                    node, "sentDateTime", date.parse_date_time
                 ),
             )
 
         return self.__keep_as_read(
-            attachment.AttachmentFactory(
-                location,  # pylint: disable=W0142
+            attachment.attachment_factory(
+                location,
                 type_,
                 **kwargs,
             )
@@ -913,8 +907,8 @@ class XMLReader(object):
             node, "modificationDateTime", self.__parse_timestamp
         )
         return dict(
-            creationDateTime=creation,
-            modificationDateTime=modification or creation,
+            creation_date_time=creation,
+            modification_date_time=modification or creation,
         )
 
     @staticmethod
@@ -923,11 +917,11 @@ class XMLReader(object):
         try:
             return date.Timestamp.parse(text)
         except ValueError:
-            return date.parseDateTime(text)
+            return date.parse_date_time(text)
 
     def __parse_font_description(self, text, default_value=None):
-        """Parse a font from the text. In case of failure, return the default
-        value."""
+        """Parse a font from the text. In case of failure, return the
+        default value."""
         if text:
             font = wxhelper.font_from_native_info(text)
             if font and font.IsOk():
@@ -938,7 +932,8 @@ class XMLReader(object):
 
     @staticmethod
     def __parse_icon(text):
-        """Parse an icon name from the text, normalizing deprecated/duplicate."""
+        """Parse an icon name from the text, normalizing
+        deprecated/duplicate."""
         from taskcoachlib.gui.icons.icon_library import icon_catalog
 
         return icon_catalog.normalize_icon_id(text)
@@ -965,7 +960,7 @@ class XMLReader(object):
         """Keep what the item's node held: its modification date,
         restored once the file is read, and what is written back for
         older releases (legacy.py)."""
-        self.__modification_datetimes[item] = item.modificationDateTime()
+        self.__modification_datetimes[item] = item.modification_date_time()
         if item.id() in self.__for_older_releases:
             legacy.keep(item, *self.__for_older_releases[item.id()])
         return item
@@ -1003,7 +998,7 @@ class TemplateXMLReader(XMLReader):
                 task_node.attrib["subject"]
             )
         parsed_task = super()._parse_task_node(task_node)
-        for name, value in list(attrs.items()):
+        for name, value in attrs.items():
             setattr(parsed_task, name + "tmpl", value)
         return parsed_task
 

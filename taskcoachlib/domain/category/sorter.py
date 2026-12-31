@@ -21,4 +21,4 @@ from . import category
 
 
 class CategorySorter(base.TreeSorter):
-    DomainObjectClass = category.Category
+    domain_object_class = category.Category

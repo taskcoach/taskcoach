@@ -22,7 +22,7 @@ from taskcoachlib.config import settings
 import wx
 
 
-class SettingsCommand(base_uicommand.UICommand):  # pylint: disable=W0223
+class SettingsCommand(base_uicommand.UICommand):
     """A command on one setting: its section and option."""
 
     def __init__(self, setting=None, section="view", *args, **kwargs):
@@ -31,7 +31,7 @@ class SettingsCommand(base_uicommand.UICommand):  # pylint: disable=W0223
         super().__init__(*args, **kwargs)
 
 
-class BooleanSettingsCommand(SettingsCommand):  # pylint: disable=W0223
+class BooleanSettingsCommand(SettingsCommand):
     """Bae class for commands that change a boolean setting.
     Whenever the setting is changed, the user interface
     representation is changed as well. E.g. a menu gets
@@ -51,12 +51,12 @@ class BooleanSettingsCommand(SettingsCommand):  # pylint: disable=W0223
         return self.is_setting_checked()
 
     def is_setting_checked(self):
-        raise NotImplementedError  # pragma: no cover
+        raise NotImplementedError
 
 
 class UICheckCommand(BooleanSettingsCommand):
     def __init__(self, *args, **kwargs):
-        kwargs["icon_id"] = kwargs.get("icon_id", self.getBitmap())
+        kwargs["icon_id"] = kwargs.get("icon_id", self.get_bitmap())
         super().__init__(kind=wx.ITEM_CHECK, *args, **kwargs)
 
     def is_setting_checked(self):
@@ -65,11 +65,12 @@ class UICheckCommand(BooleanSettingsCommand):
     def do_command(self, event):
         settings.set(self.section, self.setting, event.IsChecked())
 
-    def getBitmap(self):
+    def get_bitmap(self):
         # Using our own bitmap for checkable menu items does not work on
-        # all platforms, most notably Gtk where providing our own bitmap causes
-        # "(python:8569): Gtk-CRITICAL **: gtk_check_menu_item_set_active:
-        # assertion `GTK_IS_CHECK_MENU_ITEM (check_menu_item)' failed"
+        # all platforms, most notably Gtk where providing our own bitmap
+        # causes "(python:8569): Gtk-CRITICAL **:
+        # gtk_check_menu_item_set_active: assertion
+        # `GTK_IS_CHECK_MENU_ITEM (check_menu_item)' failed"
         return None
 
 

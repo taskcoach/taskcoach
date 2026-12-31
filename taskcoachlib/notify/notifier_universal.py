@@ -21,7 +21,7 @@ from .notifier import AbstractNotifier
 from taskcoachlib import operating_system, patterns
 from taskcoachlib.tools import wxhelper
 
-# ==============================================================================
+# ======================================================================
 # Utils
 
 
@@ -89,23 +89,21 @@ class AnimatedMove:
             self.__ticks.cancel()
 
 
-# ==============================================================================
+# ======================================================================
 # Notifications
 
-if operating_system.isWindows():
+if operating_system.is_windows():
 
     class _NotifyBase(wx.MiniFrame):
         pass
 
-elif operating_system.isGTK():
+elif operating_system.is_gtk():
 
     class _NotifyBase(wx.PopupWindow):
-        def __init__(
-            self, parent, id_, title, style=0
-        ):  # pylint: disable=W0613,E1003
+        def __init__(self, parent, id_, title, style=0):
             super().__init__(parent, id_)  # No style
 
-        def Close(self):  # pylint: disable=W0221,E1003
+        def Close(self):
             # Strange...
             super().Close()
             self.Destroy()
@@ -113,7 +111,7 @@ elif operating_system.isGTK():
 else:
 
     class _NotifyBase(wx.Frame):
-        """FIXME: steals focus..."""
+        """macOS: takes the keyboard focus (docs/MACOS.md)."""
 
 
 class NotificationFrameBase(_NotifyBase):
@@ -211,23 +209,21 @@ class NotificationFrameBase(_NotifyBase):
 
         style = wx.FRAME_NO_TASKBAR | wx.TAB_TRAVERSAL
 
-        if operating_system.isMac():
-            # style |= wx.NO_BORDER|wx.POPUP_WINDOW
-
-            # XXXFIXME: without the POPUP_WINDOW style, the frame
-            # steals the focus. But with it, when the frame is created
-            # while the user is on another Space that the main
-            # window's, it cannot receive user events any more, so
-            # cannot be dismissed...
+        if operating_system.is_mac():
+            # Without wx.POPUP_WINDOW the frame takes the focus. With
+            # it, a frame created while the user is on another Space
+            # than the main window's receives no user events, so it
+            # cannot be dismissed.
 
             style |= wx.NO_BORDER
 
         return style
 
-    def do_close(self, event=None):  # pylint: disable=W0613
-        """Use this method instead of Close. Never use Close directly."""
+    def do_close(self, event=None):
+        """Use this method instead of Close. Never use Close
+        directly."""
 
-        NotificationCenter().hide_frame(self)  # pylint: disable=E1101
+        NotificationCenter().hide_frame(self)
 
 
 class NotificationFrame(NotificationFrameBase):
@@ -260,10 +256,10 @@ class _NotificationCenter(wx.EvtHandler):
     def __init__(self):
         super().__init__()
 
-        self.displayedFrames = []
-        self.waitingFrames = []
-        self.notificationWidth = 300
-        self.notificationMargin = 5
+        self.displayed_frames = []
+        self.waiting_frames = []
+        self.notification_width = 300
+        self.notification_margin = 5
         self._ticks = None  # Only while there are frames
 
     def _start_ticks(self):
@@ -284,37 +280,37 @@ class _NotificationCenter(wx.EvtHandler):
             dx, dy = frm.GetParent().GetPosition()
             dw, dh = frm.GetParent().GetSize()
         else:
-            dx, dy, dw, dh = self.GetDisplayRect()
+            dx, dy, dw, dh = self.get_display_rect()
 
         w, h = frm.GetSize()
-        w = w if w > self.notificationWidth else self.notificationWidth
+        w = w if w > self.notification_width else self.notification_width
 
-        bottom = dy + dh - self.notificationMargin
+        bottom = dy + dh - self.notification_margin
 
-        for other_frame, height, tmo in self.displayedFrames:
-            bottom -= height + self.notificationMargin
+        for other_frame, height, tmo in self.displayed_frames:
+            bottom -= height + self.notification_margin
             if bottom - h < 0:
-                self.waitingFrames.append((frm, timeout))
+                self.waiting_frames.append((frm, timeout))
                 return
 
         if frm.GetParent():
             x = min(
-                self.GetDisplayRect()[2] - self.notificationMargin - w,
-                dx + dw + self.notificationMargin,
+                self.get_display_rect()[2] - self.notification_margin - w,
+                dx + dw + self.notification_margin,
             )
         else:
-            x = dx + dw - w - self.notificationMargin
+            x = dx + dw - w - self.notification_margin
 
-        frm.SetSize(x, bottom - h - self.notificationMargin, w, h)
-        self.displayedFrames.append((frm, h, timeout))
+        frm.SetSize(x, bottom - h - self.notification_margin, w, h)
+        self.displayed_frames.append((frm, h, timeout))
 
         frm.Layout()
 
         AnimatedShow(frm)
 
-    def CheckWaiting(self):
-        waiting = self.waitingFrames
-        self.waitingFrames = []
+    def check_waiting(self):
+        waiting = self.waiting_frames
+        self.waiting_frames = []
         for frm, tmo in waiting:
             self.notify_frame(frm, timeout=tmo)
 
@@ -335,12 +331,12 @@ class _NotificationCenter(wx.EvtHandler):
         Hide a notification frame.
         """
 
-        for idx, (frame, height, tmo) in enumerate(self.displayedFrames):
+        for idx, (frame, height, tmo) in enumerate(self.displayed_frames):
             if frame == frm:
-                self.displayedFrames[idx] = (frame, height, 1)
+                self.displayed_frames[idx] = (frame, height, 1)
                 break
 
-        self.CheckWaiting()
+        self.check_waiting()
 
     def hide_all(self):
         """
@@ -348,13 +344,13 @@ class _NotificationCenter(wx.EvtHandler):
         your main frame, or else the wx loop won't exit.
         """
 
-        for idx, (frame, height, tmo) in enumerate(self.displayedFrames):
-            self.displayedFrames[idx] = (frame, height, 1)
-        for frame, timeout in self.waitingFrames:
+        for idx, (frame, height, tmo) in enumerate(self.displayed_frames):
+            self.displayed_frames[idx] = (frame, height, 1)
+        for frame, timeout in self.waiting_frames:
             frame.Close()
-        self.waitingFrames = []
+        self.waiting_frames = []
 
-    def GetDisplayRect(self):
+    def get_display_rect(self):
         """
         Returns the geometry of the main application frame's display
         """
@@ -369,7 +365,7 @@ class _NotificationCenter(wx.EvtHandler):
         # frame so each kept frame stacks above the previous one
         bottoms = {}
 
-        for frame, height, tmo in self.displayedFrames:
+        for frame, height, tmo in self.displayed_frames:
             if not frame:
                 # Destroyed elsewhere: drop it like a closed frame, so
                 # the frames above move down into its place
@@ -379,10 +375,10 @@ class _NotificationCenter(wx.EvtHandler):
                 dx, dy = frame.GetParent().GetPosition()
                 dw, dh = frame.GetParent().GetSize()
             else:
-                dx, dy, dw, dh = self.GetDisplayRect()
+                dx, dy, dw, dh = self.get_display_rect()
 
             area = (dx, dy, dw, dh)
-            bottom = bottoms.get(area, dy + dh - self.notificationMargin)
+            bottom = bottoms.get(area, dy + dh - self.notification_margin)
 
             if s == 0:
                 if tmo == 1:
@@ -393,7 +389,7 @@ class _NotificationCenter(wx.EvtHandler):
                 new_list.append(
                     (frame, height, tmo - 1 if tmo is not None else None)
                 )
-                bottoms[area] = bottom - height - self.notificationMargin
+                bottoms[area] = bottom - height - self.notification_margin
             else:
                 if tmo == 1:
                     frame.Close()
@@ -403,17 +399,17 @@ class _NotificationCenter(wx.EvtHandler):
                     )
                     x, y = frame.GetPosition()
                     AnimatedMove(
-                        frame, (x, bottom - height - self.notificationMargin)
+                        frame, (x, bottom - height - self.notification_margin)
                     )
-                    bottoms[area] = bottom - height - self.notificationMargin
+                    bottoms[area] = bottom - height - self.notification_margin
 
-        self.displayedFrames = new_list
-        self.CheckWaiting()
-        if not self.displayedFrames and not self.waitingFrames:
+        self.displayed_frames = new_list
+        self.check_waiting()
+        if not self.displayed_frames and not self.waiting_frames:
             self._ticks.cancel()  # Its job is done
 
 
-class NotificationCenter(object):
+class NotificationCenter:
     _instance = None
 
     def __new__(cls):
@@ -424,13 +420,11 @@ class NotificationCenter(object):
 
 class UniversalNotifier(AbstractNotifier):
 
-    def isAvailable(self):
+    def is_available(self):
         return True
 
     def notify(self, title, summary, bitmap, **kwargs):
-        NotificationCenter().notify(
-            title, summary, wx_bitmap=bitmap
-        )  # pylint: disable=E1101
+        NotificationCenter().notify(title, summary, wx_bitmap=bitmap)
 
 
 AbstractNotifier.register(UniversalNotifier())

@@ -36,30 +36,30 @@ def sorted_attributes(xml):
     return _START_TAG.sub(sort, xml)
 
 
-class TaskListAssertsMixin(object):
-    def assertTaskList(self, expected):
-        self.assertEqualLists(expected, self.taskList)
-        self.assertAllChildrenInTaskList()
+class TaskListAssertsMixin:
+    def assert_task_list(self, expected):
+        self.assert_equal_lists(expected, self.task_list)
+        self.assert_all_children_in_task_list()
 
-    def assertAllChildrenInTaskList(self):
-        for task in self.taskList:
+    def assert_all_children_in_task_list(self):
+        for task in self.task_list:
             for child in task.children():
-                self.assertTrue(child in self.taskList)
+                self.assertTrue(child in self.task_list)
 
-    def assertEmptyTaskList(self):
-        self.assertFalse(self.taskList)
-
-
-class EffortListAssertsMixin(object):
-    def assertEffortList(self, expected):
-        self.assertEqualLists(expected, self.effortList)
+    def assert_empty_task_list(self):
+        self.assertFalse(self.task_list)
 
 
-class NoteContainerAssertsMixin(object):
-    def assertNoteContainer(self, expected):
+class EffortListAssertsMixin:
+    def assert_effort_list(self, expected):
+        self.assert_equal_lists(expected, self.effort_list)
+
+
+class NoteContainerAssertsMixin:
+    def assert_note_container(self, expected):
         for note in expected:
-            self.assertTrue(note in self.noteContainer)
-        for note in self.noteContainer:
+            self.assertTrue(note in self.note_container)
+        for note in self.note_container:
             self.assertTrue(note in expected)
 
 
@@ -72,32 +72,34 @@ def assert_copied_stop(test_case, stop1, stop2):
         test_case.assertEqual(stop1, stop2)
 
 
-class EffortAssertsMixin(object):
-    def assertEqualEfforts(self, effort1, effort2):
+class EffortAssertsMixin:
+    def assert_equal_efforts(self, effort1, effort2):
         """An effort and its copy."""
         self.assertEqual(effort1.task(), effort2.task())
-        self.assertEqual(effort1.getStart(), effort2.getStart())
-        assert_copied_stop(self, effort1.getStop(), effort2.getStop())
+        self.assertEqual(effort1.get_start(), effort2.get_start())
+        assert_copied_stop(self, effort1.get_stop(), effort2.get_stop())
         self.assertEqual(effort1.description(), effort2.description())
 
 
-class TaskAssertsMixin(object):
-    def failUnlessParentAndChild(self, parent, child):
+class TaskAssertsMixin:
+    def fail_unless_parent_and_child(self, parent, child):
         self.assertTrue(child in parent.children())
         self.assertTrue(child.parent() == parent)
 
-    def assertTaskCopy(self, orig, copy):
+    def assert_task_copy(self, orig, copy):
         self.assertFalse(orig == copy)
         self.assertEqual(orig.subject(), copy.subject())
         self.assertEqual(orig.description(), copy.description())
         self.assertEqual(
-            orig.plannedStartDateTime(), copy.plannedStartDateTime()
+            orig.planned_start_date_time(), copy.planned_start_date_time()
         )
-        self.assertEqual(orig.dueDateTime(), copy.dueDateTime())
+        self.assertEqual(orig.due_date_time(), copy.due_date_time())
         self.assertEqual(
-            orig.actualStartDateTime(), copy.actualStartDateTime()
+            orig.actual_start_date_time(), copy.actual_start_date_time()
         )
-        self.assertEqual(orig.completionDateTime(), copy.completionDateTime())
+        self.assertEqual(
+            orig.completion_date_time(), copy.completion_date_time()
+        )
         self.assertEqual(orig.recurrence(), copy.recurrence())
         self.assertEqual(orig.budget(), copy.budget())
         if orig.parent():
@@ -105,8 +107,8 @@ class TaskAssertsMixin(object):
         self.assertFalse(orig.id() == copy.id())
         self.assertEqual(orig.categories(), copy.categories())
         self.assertEqual(orig.priority(), copy.priority())
-        self.assertEqual(orig.fixedFee(), copy.fixedFee())
-        self.assertEqual(orig.hourlyFee(), copy.hourlyFee())
+        self.assertEqual(orig.fixed_fee(), copy.fixed_fee())
+        self.assertEqual(orig.hourly_fee(), copy.hourly_fee())
         # Copies are new attachments (equality is by id): compare
         # locations
         self.assertEqual(
@@ -115,24 +117,24 @@ class TaskAssertsMixin(object):
         )
         self.assertEqual(orig.reminder(), copy.reminder())
         self.assertEqual(
-            orig.shouldMarkCompletedWhenAllChildrenCompleted(),
-            copy.shouldMarkCompletedWhenAllChildrenCompleted(),
+            orig.should_mark_completed_when_all_children_completed(),
+            copy.should_mark_completed_when_all_children_completed(),
         )
         self.assertEqual(len(orig.children()), len(copy.children()))
         for orig_child, copy_child in zip(orig.children(), copy.children()):
-            self.assertTaskCopy(orig_child, copy_child)
+            self.assert_task_copy(orig_child, copy_child)
         for orig_effort, copy_effort in zip(orig.efforts(), copy.efforts()):
-            self.assertEffortCopy(orig_effort, copy_effort)
+            self.assert_effort_copy(orig_effort, copy_effort)
 
-    def assertEffortCopy(self, orig, copy):
+    def assert_effort_copy(self, orig, copy):
         self.assertFalse(orig.id() == copy.id())
         self.assertFalse(orig.task() == copy.task())
-        self.assertEqual(orig.getStart(), copy.getStart())
-        assert_copied_stop(self, orig.getStop(), copy.getStop())
+        self.assertEqual(orig.get_start(), copy.get_start())
+        assert_copied_stop(self, orig.get_stop(), copy.get_stop())
         self.assertEqual(orig.description(), copy.description())
 
 
-class CommandAssertsMixin(object):
+class CommandAssertsMixin:
     def assert_history_and_future(self, expected_history, expected_future):
         from taskcoachlib import patterns
 
@@ -147,7 +149,7 @@ class CommandAssertsMixin(object):
             [str(step) for step in commands.get_future()],
         )
 
-    def assertDoUndoRedo(self, assert_done, assert_undone=None):
+    def assert_do_undo_redo(self, assert_done, assert_undone=None):
         if not assert_undone:
             assert_undone = assert_done
         assert_done()

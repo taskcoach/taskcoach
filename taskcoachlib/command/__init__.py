@@ -16,8 +16,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
-from .taskCommands import *
-from .effortCommands import (
+from .task_commands import *
+from .effort_commands import (
     NewEffortCommand,
     AddEffortCommand,
     DeleteEffortCommand,
@@ -27,10 +27,10 @@ from .effortCommands import (
     EditEffortDurationCommand,
     EditEffortEntryModeCommand,
 )
-from .categoryCommands import *
-from .categorizableCommands import *
-from .noteCommands import *
-from .attachmentCommands import *
+from .category_commands import *
+from .categorizable_commands import *
+from .note_commands import *
+from .attachment_commands import *
 from .base import (
     CopyCommand,
     DeleteCommand,
@@ -43,8 +43,5 @@ from .base import (
     EditFontCommand,
     EditForegroundColorCommand,
     EditBackgroundColorCommand,
-    PasteAsSubItemCommand,
-    EditSubjectCommand,
-    EditDescriptionCommand,
 )
 from .clipboard import Clipboard

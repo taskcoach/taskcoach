@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -36,30 +34,30 @@ class Task(
     categorizable.CategorizableCompositeObject,
 ):
 
-    maxDateTime = date.DateTime()
+    max_date_time = date.DateTime()
 
     def __init__(
         self,
         subject="",
         description="",
-        dueDateTime=None,
-        plannedStartDateTime=None,
-        actualStartDateTime=None,
-        completionDateTime=None,
+        due_date_time=None,
+        planned_start_date_time=None,
+        actual_start_date_time=None,
+        completion_date_time=None,
         budget=None,
-        plannedDuration=None,
-        plannedDurationMode="implicit",  # implicit, adjdue, adjstart
+        planned_duration=None,
+        planned_duration_mode="implicit",  # implicit, adjdue, adjstart
         priority=0,
         id=None,
-        hourlyFee=0,  # pylint: disable=W0622
-        fixedFee=0,
+        hourly_fee=0,
+        fixed_fee=0,
         reminder=None,
-        reminderBeforeSnooze=None,
+        reminder_before_snooze=None,
         categories=None,
         efforts=None,
-        shouldMarkCompletedWhenAllChildrenCompleted=None,
+        should_mark_completed_when_all_children_completed=None,
         recurrence=None,
-        percentageComplete=0,
+        percentage_complete=0,
         prerequisites=None,
         dependencies=None,
         *args,
@@ -75,48 +73,51 @@ class Task(
         self.__status_text = ""
         self.__status_icon_id = ""
         self.__status_source = ""  # Explanation of why task has this status
-        self.__dueSoonHours = settings.behavior.duesoonhours
-        max_date_time = self.maxDateTime
-        self.__dueDateTime = Attribute(
-            dueDateTime or max_date_time, self, self._on_due_date_time_changed
+        self.__due_soon_hours = settings.behavior.duesoonhours
+        max_date_time = self.max_date_time
+        self.__due_date_time = Attribute(
+            due_date_time or max_date_time,
+            self,
+            self._on_due_date_time_changed,
         )
-        self.__plannedStartDateTime = Attribute(
-            plannedStartDateTime or max_date_time,
+        self.__planned_start_date_time = Attribute(
+            planned_start_date_time or max_date_time,
             self,
             self._on_planned_start_date_time_changed,
         )
-        self.__actualStartDateTime = Attribute(
-            actualStartDateTime or max_date_time,
+        self.__actual_start_date_time = Attribute(
+            actual_start_date_time or max_date_time,
             self,
             self._on_actual_start_date_time_changed,
         )
-        if completionDateTime is None and percentageComplete == 100:
-            completionDateTime = date.Now()
-        self.__completionDateTime = Attribute(
-            completionDateTime or max_date_time,
+        if completion_date_time is None and percentage_complete == 100:
+            completion_date_time = date.Now()
+        self.__completion_date_time = Attribute(
+            completion_date_time or max_date_time,
             self,
             self._on_completion_date_time_changed,
         )
-        percentageComplete = (
+        percentage_complete = (
             100
-            if self.__completionDateTime.get() != max_date_time
-            else percentageComplete
+            if self.__completion_date_time.get() != max_date_time
+            else percentage_complete
         )
-        self.__percentageComplete = Attribute(
-            percentageComplete, self, self._on_percentage_complete_changed
+        self.__percentage_complete = Attribute(
+            percentage_complete, self, self._on_percentage_complete_changed
         )
         self.__budget = Attribute(
             budget or date.TimeDelta(), self, self._on_budget_changed
         )
-        self.__plannedDuration = Attribute(
-            plannedDuration or date.TimeDelta(),
+        self.__planned_duration = Attribute(
+            planned_duration or date.TimeDelta(),
             self,
             self._on_planned_duration_changed,
         )
-        # Normalize old mode values to new keys: implicit, adjdue, adjstart
+        # Normalize old mode values to new keys: implicit, adjdue,
+        # adjstart
         mode_map = {"todue": "adjdue", "fromstart": "adjstart"}
-        self.__plannedDurationMode = Attribute(
-            mode_map.get(plannedDurationMode, plannedDurationMode)
+        self.__planned_duration_mode = Attribute(
+            mode_map.get(planned_duration_mode, planned_duration_mode)
             or "implicit",
             self,
             self._on_planned_duration_mode_changed,
@@ -124,15 +125,17 @@ class Task(
         # A stored field (docs/UNDO_REDO.md, Architecture)
         self.__efforts = ListField(efforts, self, self._efforts_restored)
         self.__priority = Attribute(priority, self, self._on_priority_changed)
-        self.__hourlyFee = Attribute(
-            hourlyFee, self, self._on_hourly_fee_changed
+        self.__hourly_fee = Attribute(
+            hourly_fee, self, self._on_hourly_fee_changed
         )
-        self.__fixedFee = Attribute(fixedFee, self, self._on_fixed_fee_changed)
+        self.__fixed_fee = Attribute(
+            fixed_fee, self, self._on_fixed_fee_changed
+        )
         self.__reminder = Attribute(
             reminder or max_date_time, self, self._on_reminder_changed
         )
         self.__reminder_before_snooze = Attribute(
-            reminderBeforeSnooze or self.__reminder.get(),
+            reminder_before_snooze or self.__reminder.get(),
             self,
             self._on_reminder_before_snooze_changed,
         )
@@ -155,8 +158,8 @@ class Task(
             weak=True,
             dates=False,
         )
-        self.__shouldMarkCompletedWhenAllChildrenCompleted = Attribute(
-            shouldMarkCompletedWhenAllChildrenCompleted,
+        self.__should_mark_completed_when_all_children_completed = Attribute(
+            should_mark_completed_when_all_children_completed,
             self,
             self._on_should_mark_completed_changed,
         )
@@ -173,66 +176,66 @@ class Task(
         state = super().__getcopystate__()
         state.update(
             dict(
-                plannedStartDateTime=self.__plannedStartDateTime.get(),
-                dueDateTime=self.__dueDateTime.get(),
-                actualStartDateTime=self.__actualStartDateTime.get(),
-                completionDateTime=self.__completionDateTime.get(),
-                percentageComplete=self.__percentageComplete.get(),
+                planned_start_date_time=self.__planned_start_date_time.get(),
+                due_date_time=self.__due_date_time.get(),
+                actual_start_date_time=self.__actual_start_date_time.get(),
+                completion_date_time=self.__completion_date_time.get(),
+                percentage_complete=self.__percentage_complete.get(),
                 efforts=[effort.copy() for effort in self._efforts],
                 budget=self.__budget.get(),
-                plannedDuration=self.__plannedDuration.get(),
-                plannedDurationMode=self.__plannedDurationMode.get(),
+                planned_duration=self.__planned_duration.get(),
+                planned_duration_mode=self.__planned_duration_mode.get(),
                 priority=self.__priority.get(),
-                hourlyFee=self.hourlyFee(),
-                fixedFee=self.__fixedFee.get(),
+                hourly_fee=self.hourly_fee(),
+                fixed_fee=self.__fixed_fee.get(),
                 recurrence=self.__recurrence.get().copy(),
                 reminder=self.__reminder.get(),
-                shouldMarkCompletedWhenAllChildrenCompleted=(
-                    self.shouldMarkCompletedWhenAllChildrenCompleted()
+                should_mark_completed_when_all_children_completed=(
+                    self.should_mark_completed_when_all_children_completed()
                 ),
             )
         )
         return state
 
-    def allChildrenCompleted(self):
+    def all_children_completed(self):
         """Return whether all children (non-recursively) are completed.
 
-        Uses direct datetime check instead of computedStatus() because
-        this may be called during completion event before status is recomputed.
-        """
+        Uses direct datetime check instead of computed_status() because
+        this may be called during completion event before status is
+        recomputed."""
         children = self.children()
         if not children:
             return False
         return all(
-            child.completionDateTime() != child.maxDateTime
+            child.completion_date_time() != child.max_date_time
             for child in children
         )
 
-    @patterns.eventSource
-    def addChild(self, child, event=None):
+    @patterns.event_source
+    def add_child(self, child, event=None):
         if child in self.children():
             return
-        was_tracking = bool(self.isBeingTracked(recursive=True))
-        super().addChild(child, event=event)
+        was_tracking = bool(self.is_being_tracked(recursive=True))
+        super().add_child(child, event=event)
         self.__child_changed(child, event)
         self.__send_tracking_if_changed(was_tracking)
         if not is_restoring():
-            if self.shouldBeMarkedCompleted():
-                self.set_completion_date_time(child.completionDateTime())
+            if self.should_be_marked_completed():
+                self.set_completion_date_time(child.completion_date_time())
             elif self.completed() and not child.completed():
-                self.set_completion_date_time(self.maxDateTime)
+                self.set_completion_date_time(self.max_date_time)
         # Under another parent, other ancestors' prerequisites count
         child._update_status(recursive=True)
 
-    @patterns.eventSource
-    def removeChild(self, child, event=None):
+    @patterns.event_source
+    def remove_child(self, child, event=None):
         if child not in self.children():
             return
-        was_tracking = bool(self.isBeingTracked(recursive=True))
-        super().removeChild(child, event=event)
+        was_tracking = bool(self.is_being_tracked(recursive=True))
+        super().remove_child(child, event=event)
         self.__child_changed(child, event)
         self.__send_tracking_if_changed(was_tracking)
-        if not is_restoring() and self.shouldBeMarkedCompleted():
+        if not is_restoring() and self.should_be_marked_completed():
             # The removed child was the last uncompleted child
             self.set_completion_date_time(date.Now())
         child._update_status(recursive=True)
@@ -245,21 +248,21 @@ class Task(
             self.__child_changed(child, event)
             child._update_status(recursive=True)
         if any(
-            child.isBeingTracked(recursive=True) for child in added + removed
+            child.is_being_tracked(recursive=True) for child in added + removed
         ):
             self.send_tracking_changed(
-                tracking=bool(self.isBeingTracked(recursive=True))
+                tracking=bool(self.is_being_tracked(recursive=True))
             )
 
     def __send_tracking_if_changed(self, was_tracking):
-        is_tracking = bool(self.isBeingTracked(recursive=True))
+        is_tracking = bool(self.is_being_tracked(recursive=True))
         if was_tracking != is_tracking:
             self.send_tracking_changed(tracking=is_tracking)
 
     def __child_changed(self, child, event):
-        has_time_spent = child.timeSpent(recursive=True)
+        has_time_spent = child.time_spent(recursive=True)
         has_budget = child.budget(recursive=True)
-        has_budget_left = child.budgetLeft(recursive=True)
+        has_budget_left = child.budget_left(recursive=True)
         has_revenue = child.revenue(recursive=True)
         priority = child.priority(recursive=True)
         # What the child's arrival or departure changes here
@@ -274,84 +277,90 @@ class Task(
         ):
             self.send_budget_left_changed()
         if priority > self.priority():
-            event.addSource(self, type=self.priorityChangedEventType())
+            event.add_source(self, type=self.priority_changed_event_type())
 
     def subject_changed_event(self, event):
         super().subject_changed_event(event)
         # Linked tasks show this subject in their prerequisites and
         # dependencies
         for prerequisite in self.prerequisites():
-            event.addSource(
-                prerequisite, type=prerequisite.dependenciesChangedEventType()
+            event.add_source(
+                prerequisite,
+                type=prerequisite.dependencies_changed_event_type(),
             )
         for dependency in self.dependencies():
-            event.addSource(
-                dependency, type=dependency.prerequisitesChangedEventType()
+            event.add_source(
+                dependency, type=dependency.prerequisites_changed_event_type()
             )
 
     def _send_to_self_and_ancestors(self, event, event_type, *value):
         """Announce a change of this task's field: its ancestors show it
         in their subtree values, so they are sources too."""
         for each_task in [self] + self.ancestors():
-            event.addSource(each_task, *value, type=event_type)
+            event.add_source(each_task, *value, type=event_type)
 
     # Due date
 
-    def dueDateTime(self, recursive=False):
+    def due_date_time(self, recursive=False):
         if recursive:
             children_due_date_times = [
-                child.dueDateTime(recursive=True)
+                child.due_date_time(recursive=True)
                 for child in self.children()
                 if not child.completed()
             ]
-            return min(children_due_date_times + [self.__dueDateTime.get()])
+            return min(children_due_date_times + [self.__due_date_time.get()])
         else:
-            return self.__dueDateTime.get()
+            return self.__due_date_time.get()
 
     def set_due_date_time(self, due_date_time, event=None):
         # Not set is the latest date (docs/ATTRIBUTE_PATTERN.md)
-        self.__dueDateTime.set(due_date_time or self.maxDateTime, event=event)
+        self.__due_date_time.set(
+            due_date_time or self.max_date_time, event=event
+        )
 
     def _on_due_date_time_changed(self, event):
         self._update_status()
         self.__derive_planned_duration(event)
         self._send_to_self_and_ancestors(
-            event, self.dueDateTimeChangedEventType(), self.dueDateTime()
+            event,
+            self.due_date_time_changed_event_type(),
+            self.due_date_time(),
         )
 
     @classmethod
-    def dueDateTimeChangedEventType(cls):
+    def due_date_time_changed_event_type(cls):
         return "task.dueDateTime"
 
     @staticmethod
-    def dueDateTimeSortFunction(**kwargs):
+    def due_date_time_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.dueDateTime(recursive=recursive)
+        return lambda task: task.due_date_time(recursive=recursive)
 
     @classmethod
-    def dueDateTimeSortEventTypes(cls):
-        """The event types that influence the due date time sort order."""
-        return (cls.dueDateTimeChangedEventType(),)
+    def due_date_time_sort_event_types(cls):
+        """The event types that influence the due date time sort
+        order."""
+        return (cls.due_date_time_changed_event_type(),)
 
     # Planned start date
 
-    def plannedStartDateTime(self, recursive=False):
+    def planned_start_date_time(self, recursive=False):
         if recursive:
             children_planned_start_date_times = [
-                child.plannedStartDateTime(recursive=True)
+                child.planned_start_date_time(recursive=True)
                 for child in self.children()
                 if not child.completed()
             ]
             return min(
                 children_planned_start_date_times
-                + [self.__plannedStartDateTime.get()]
+                + [self.__planned_start_date_time.get()]
             )
         else:
-            return self.__plannedStartDateTime.get()
+            return self.__planned_start_date_time.get()
 
     def set_planned_start_date_time(self, planned_start_date_time, event=None):
-        self.__plannedStartDateTime.set(
-            planned_start_date_time or self.maxDateTime, event=event
+        self.__planned_start_date_time.set(
+            planned_start_date_time or self.max_date_time, event=event
         )
 
     def _on_planned_start_date_time_changed(self, event):
@@ -359,53 +368,53 @@ class Task(
         self.__derive_planned_duration(event)
         self._send_to_self_and_ancestors(
             event,
-            self.plannedStartDateTimeChangedEventType(),
-            self.plannedStartDateTime(),
+            self.planned_start_date_time_changed_event_type(),
+            self.planned_start_date_time(),
         )
 
     @classmethod
-    def plannedStartDateTimeChangedEventType(cls):
+    def planned_start_date_time_changed_event_type(cls):
         return "task.plannedStartDateTime"
 
     @staticmethod
-    def plannedStartDateTimeSortFunction(**kwargs):
+    def planned_start_date_time_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.plannedStartDateTime(recursive=recursive)
+        return lambda task: task.planned_start_date_time(recursive=recursive)
 
     @classmethod
-    def plannedStartDateTimeSortEventTypes(cls):
-        """The event types that influence the planned start date time sort
-        order."""
-        return (cls.plannedStartDateTimeChangedEventType(),)
+    def planned_start_date_time_sort_event_types(cls):
+        """The event types that influence the planned start date time
+        sort order."""
+        return (cls.planned_start_date_time_changed_event_type(),)
 
-    def timeLeft(self, recursive=False):
-        return self.dueDateTime(recursive) - date.Now()
+    def time_left(self, recursive=False):
+        return self.due_date_time(recursive) - date.Now()
 
     @staticmethod
-    def timeLeftSortFunction(**kwargs):
+    def time_left_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.timeLeft(recursive=recursive)
+        return lambda task: task.time_left(recursive=recursive)
 
     @classmethod
-    def timeLeftSortEventTypes(cls):
+    def time_left_sort_event_types(cls):
         """The event types that influence the time left sort order."""
-        return (cls.dueDateTimeChangedEventType(),)
+        return (cls.due_date_time_changed_event_type(),)
 
     # Actual start date
 
-    def actualStartDateTime(self, recursive=False):
+    def actual_start_date_time(self, recursive=False):
         if recursive:
             children_actual_start_date_times = [
-                child.actualStartDateTime(recursive=True)
+                child.actual_start_date_time(recursive=True)
                 for child in self.children()
                 if not child.completed()
             ]
             return min(
                 children_actual_start_date_times
-                + [self.__actualStartDateTime.get()]
+                + [self.__actual_start_date_time.get()]
             )
         else:
-            return self.__actualStartDateTime.get()
+            return self.__actual_start_date_time.get()
 
     def set_actual_start_date_time(
         self, actual_start_date_time, recursive=False, event=None
@@ -413,116 +422,120 @@ class Task(
         if recursive:
             for child in self.children(recursive=True):
                 child.set_actual_start_date_time(actual_start_date_time)
-        self.__actualStartDateTime.set(
-            actual_start_date_time or self.maxDateTime, event=event
+        self.__actual_start_date_time.set(
+            actual_start_date_time or self.max_date_time, event=event
         )
 
     def _on_actual_start_date_time_changed(self, event):
         self._update_status()
         self._send_to_self_and_ancestors(
             event,
-            self.actualStartDateTimeChangedEventType(),
-            self.actualStartDateTime(),
+            self.actual_start_date_time_changed_event_type(),
+            self.actual_start_date_time(),
         )
 
     @classmethod
-    def actualStartDateTimeChangedEventType(cls):
+    def actual_start_date_time_changed_event_type(cls):
         return "task.actualStartDateTime"
 
     @staticmethod
-    def actualStartDateTimeSortFunction(**kwargs):
+    def actual_start_date_time_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.actualStartDateTime(recursive=recursive)
+        return lambda task: task.actual_start_date_time(recursive=recursive)
 
     @classmethod
-    def actualStartDateTimeSortEventTypes(cls):
-        """The event types that influence the actual start date time sort order."""
-        return (cls.actualStartDateTimeChangedEventType(),)
+    def actual_start_date_time_sort_event_types(cls):
+        """The event types that influence the actual start date time
+        sort order."""
+        return (cls.actual_start_date_time_changed_event_type(),)
 
     # Completion date
 
-    def completionDateTime(self, recursive=False):
+    def completion_date_time(self, recursive=False):
         if recursive:
             children_completion_date_times = [
-                child.completionDateTime(recursive=True)
+                child.completion_date_time(recursive=True)
                 for child in self.children()
                 if child.completed()
             ]
             return max(
                 children_completion_date_times
-                + [self.__completionDateTime.get()]
+                + [self.__completion_date_time.get()]
             )
         else:
-            return self.__completionDateTime.get()
+            return self.__completion_date_time.get()
 
     def set_completion_date_time(self, completion_date_time=None, event=None):
-        self.__completionDateTime.set(
+        self.__completion_date_time.set(
             completion_date_time or date.Now(), event=event
         )
 
     def _on_completion_date_time_changed(self, event):
-        completion_date_time = self.completionDateTime()
-        is_completed = completion_date_time != self.maxDateTime
+        completion_date_time = self.completion_date_time()
+        is_completed = completion_date_time != self.max_date_time
 
         if is_completed and self.recurrence() and not is_restoring():
             self.recur(completion_date_time)
-            return  # recur resets completionDateTime, triggering this callback again
+            # recur resets completion_date_time, triggering this
+            # callback again
+            return
 
         if is_restoring():
             pass  # The edit rules' effects are put back too
         elif is_completed:
             self.set_reminder(None)
-            self.setPercentageComplete(100)
-            if self.isBeingTracked():
+            self.set_percentage_complete(100)
+            if self.is_being_tracked():
                 self.stop_tracking()
 
-            # Parent→Children cascade: complete my incomplete children
+            # Parent->Children cascade: complete my incomplete children
             for child in self.children():
-                if child.completionDateTime() == self.maxDateTime:
+                if child.completion_date_time() == self.max_date_time:
                     child.set_recurrence(event=event)  # Cleared first
                     child.set_completion_date_time(completion_date_time)
 
-            # Children→Parent cascade: check if parent should auto-complete
+            # Children->Parent cascade: check if parent should
+            # auto-complete
             parent = self.parent()
-            if parent and parent.shouldBeMarkedCompleted():
+            if parent and parent.should_be_marked_completed():
                 parent.set_completion_date_time(completion_date_time)
         else:
-            if self.percentageComplete() == 100:
-                self.setPercentageComplete(0)
+            if self.percentage_complete() == 100:
+                self.set_percentage_complete(0)
             # An open child reopens its completed parent, and so on up
             parent = self.parent()
             if parent and parent.completed():
-                parent.set_completion_date_time(self.maxDateTime)
+                parent.set_completion_date_time(self.max_date_time)
 
         # Notify parent of recursive priority change (child completion
         # changes which children are included in the recursive max)
         parent = self.parent()
         if parent:
-            event.addSource(parent, type=parent.priorityChangedEventType())
+            event.add_source(parent, type=parent.priority_changed_event_type())
 
         self._update_status()
         for dependency in self.dependencies():
             dependency._update_status(recursive=True)
         self._send_to_self_and_ancestors(
             event,
-            self.completionDateTimeChangedEventType(),
-            self.completionDateTime(),
+            self.completion_date_time_changed_event_type(),
+            self.completion_date_time(),
         )
 
     @classmethod
-    def completionDateTimeChangedEventType(cls):
+    def completion_date_time_changed_event_type(cls):
         return "task.completionDateTime"
 
-    def shouldBeMarkedCompleted(self):
-        """Return whether this task should be marked completed. It should be
-        marked completed when 1) it's not completed, 2) all of its children
-        are completed, 3) its setting says it should be completed when
-        all of its children are completed."""
+    def should_be_marked_completed(self):
+        """Return whether this task should be marked completed. It
+        should be marked completed when 1) it's not completed, 2) all of
+        its children are completed, 3) its setting says it should be
+        completed when all of its children are completed."""
         mark_by_setting = settings.get(
             "behavior", "markparentcompletedwhenallchildrencompleted"
         )
         should_mark_completed_according_to_task = (
-            self.shouldMarkCompletedWhenAllChildrenCompleted()
+            self.should_mark_completed_when_all_children_completed()
         )
         return (
             (
@@ -533,18 +546,19 @@ class Task(
                 )
             )
             and (not self.completed())
-            and self.allChildrenCompleted()
+            and self.all_children_completed()
         )
 
     @staticmethod
-    def completionDateTimeSortFunction(**kwargs):
+    def completion_date_time_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.completionDateTime(recursive=recursive)
+        return lambda task: task.completion_date_time(recursive=recursive)
 
     @classmethod
-    def completionDateTimeSortEventTypes(cls):
-        """The event types that influence the completion date time sort order."""
-        return (cls.completionDateTimeChangedEventType(),)
+    def completion_date_time_sort_event_types(cls):
+        """The event types that influence the completion date time sort
+        order."""
+        return (cls.completion_date_time_changed_event_type(),)
 
     def __observe_settings(self):
         for event_type, handler in (
@@ -554,16 +568,18 @@ class Task(
                 self.on_mark_parent_completed_setting_changed,
             ),
         ):
-            patterns.Publisher().registerObserver(
-                handler, eventType=event_type
+            patterns.Publisher().register_observer(
+                handler, event_type=event_type
             )
 
     def on_mark_parent_completed_setting_changed(self, event=None):
-        # pylint: disable=W0613
         """When the global setting changes, send a percentage completed
         changed if necessary."""
-        if self.shouldMarkCompletedWhenAllChildrenCompleted() is None and any(
-            [child.percentageComplete(True) for child in self.children()]
+        if (
+            self.should_mark_completed_when_all_children_completed() is None
+            and any(
+                [child.percentage_complete(True) for child in self.children()]
+            )
         ):
             self.percentage_complete_changed_event()
 
@@ -572,43 +588,43 @@ class Task(
     def completed(self):
         """A task is completed if it has a completion date/time.
 
-        Uses direct datetime check (SSOT) - not computedStatus() which
+        Uses direct datetime check (SSOT) - not computed_status() which
         is for display/reporting only and may be stale during events.
         """
-        return self.completionDateTime() != self.maxDateTime
+        return self.completion_date_time() != self.max_date_time
 
     def overdue(self):
-        """A task is over due if its due date/time is in the past and it is
-        not completed. Note that an over due task is also either active
-        or inactive."""
-        return self.computedStatus() == status.overdue
+        """A task is over due if its due date/time is in the past and it
+        is not completed. Note that an over due task is also either
+        active or inactive."""
+        return self.computed_status() == status.overdue
 
     def inactive(self):
-        """A task is inactive if it is not completed and either has no planned
-        start date/time or a planned start date/time in the future, and/or
-        its prerequisites are not completed."""
-        return self.computedStatus() == status.inactive
+        """A task is inactive if it is not completed and either has no
+        planned start date/time or a planned start date/time in the
+        future, and/or its prerequisites are not completed."""
+        return self.computed_status() == status.inactive
 
     def active(self):
-        """A task is active if it has a planned start date/time in the past and
-        it is not completed. Note that over due and due soon tasks are also
-        considered to be active. So the statuses active, inactive and
-        completed are disjunct, but the statuses active, due soon and over
-        due are not."""
-        return self.computedStatus() == status.active
+        """A task is active if it has a planned start date/time in the
+        past and it is not completed. Note that over due and due soon
+        tasks are also considered to be active. So the statuses active,
+        inactive and completed are disjunct, but the statuses active,
+        due soon and over due are not."""
+        return self.computed_status() == status.active
 
-    def dueSoon(self):
-        """A task is due soon if it is not completed and there is still time
-        left (i.e. it is not over due)."""
-        return self.computedStatus() == status.duesoon
+    def due_soon(self):
+        """A task is due soon if it is not completed and there is still
+        time left (i.e. it is not over due)."""
+        return self.computed_status() == status.duesoon
 
     def late(self):
-        """A task is late if it is not active and its planned start date time
-        is in the past."""
-        return self.computedStatus() == status.late
+        """A task is late if it is not active and its planned start date
+        time is in the past."""
+        return self.computed_status() == status.late
 
     @classmethod
-    def possibleStatuses(cls):
+    def possible_statuses(cls):
         return (
             status.inactive,
             status.late,
@@ -619,7 +635,7 @@ class Task(
         )
 
     @classmethod
-    def statusChangedEventType(cls):
+    def status_changed_event_type(cls):
         return "task.status"
 
     @classmethod
@@ -657,7 +673,8 @@ class Task(
         if max_date_time is None:
             max_date_time = date.DateTime.max
 
-        # Priority order: completed > inactive(prereqs) > overdue > duesoon > active > late > inactive
+        # Priority order: completed > inactive(prereqs) > overdue >
+        # duesoon > active > late > inactive
         if completion_dt != max_date_time:
             return status.completed, _("Completion date is set")
 
@@ -691,17 +708,17 @@ class Task(
         """The seconds at which time alone changes this task's status or
         fires its reminder, for the master timer list, by rule: each the
         first whole second at which a rule of compute_status() or
-        processReminder() holds (docs/MASTER_SCHEDULER_REFACTOR.md). A
+        process_reminder() holds (docs/MASTER_SCHEDULER_REFACTOR.md). A
         date not set gives none: it is never reached."""
-        latest = self.maxDateTime
+        latest = self.max_date_time
         seconds = {}
-        planned_start = self.plannedStartDateTime()
+        planned_start = self.planned_start_date_time()
         if planned_start != latest:
             seconds["late"] = planned_start + date.ONE_SECOND
-        actual_start = self.actualStartDateTime()
+        actual_start = self.actual_start_date_time()
         if actual_start != latest:
             seconds["active"] = actual_start
-        due = self.dueDateTime()
+        due = self.due_date_time()
         if due != latest:
             due_soon = due - date.TimeDelta(hours=due_soon_hours)
             seconds["duesoon"] = due_soon + date.ONE_SECOND
@@ -716,16 +733,17 @@ class Task(
         now: the clock by default, the master loop's tick second.
 
         Called from:
-        - Task.__init__() — initial population on load
+        - Task.__init__() - initial population on load
         - _update_status(): at once after a change of what it reads
         - the master loop, at the seconds time changes a status
 
-        Updates __computed_status, __status_text, __status_icon_id, and __status_source.
-        Fires statusChangedEventType if status actually changed.
+        Updates __computed_status, __status_text, __status_icon_id, and
+        __status_source. Fires status_changed_event_type if status
+        actually changed.
         """
         # Check prerequisites
         has_incomplete_prereqs = any(
-            prerequisite.completionDateTime() == self.maxDateTime
+            prerequisite.completion_date_time() == self.max_date_time
             for prerequisite in self.prerequisites(
                 recursive=True, upwards=True
             )
@@ -733,14 +751,14 @@ class Task(
 
         # Call the single source of truth
         new_status, new_source = self.compute_status(
-            completion_dt=self.completionDateTime(),
-            due_dt=self.dueDateTime(),
-            actual_start_dt=self.actualStartDateTime(),
-            planned_start_dt=self.plannedStartDateTime(),
-            due_soon_hours=self.__dueSoonHours,
+            completion_dt=self.completion_date_time(),
+            due_dt=self.due_date_time(),
+            actual_start_dt=self.actual_start_date_time(),
+            planned_start_dt=self.planned_start_date_time(),
+            due_soon_hours=self.__due_soon_hours,
             has_incomplete_prerequisites=has_incomplete_prereqs,
             now=now,
-            max_date_time=self.maxDateTime,
+            max_date_time=self.max_date_time,
         )
 
         # Update stored fields
@@ -761,17 +779,18 @@ class Task(
             and not patterns.computed_values_quiet()
         ):
             patterns.Event(
-                self.statusChangedEventType(), self, new_status
+                self.status_changed_event_type(), self, new_status
             ).send()
 
-    def statusText(self):
+    def status_text(self):
         return self.__status_text
 
     def status_icon_id(self):
         return self.__status_icon_id
 
-    def computedStatus(self, explain=False):
-        """Return the computed TaskStatus object (single source of truth).
+    def computed_status(self, explain=False):
+        """Return the computed TaskStatus object (single source of
+        truth).
 
         The accessor for the status: styles, filters, sorting and the
         status bar all read it. It returns the cached TaskStatus object
@@ -785,17 +804,18 @@ class Task(
                      explains why the task has this status.
 
         Returns:
-            TaskStatus object, or (TaskStatus, source_string) if explain=True.
+            TaskStatus object, or (TaskStatus, source_string) if
+            explain=True.
         """
         if explain:
             return self.__computed_status, self.__status_source
         return self.__computed_status
 
-    # =========================================================================
+    # ==================================================================
     # Scheduler methods - called by the master loop
-    # =========================================================================
+    # ==================================================================
 
-    def processReminder(self, timestamp):
+    def process_reminder(self, timestamp):
         """Process reminder state and trigger if due.
 
         Called by the scheduler's passes: at the reminder's second, and
@@ -810,9 +830,9 @@ class Task(
         # Trigger when due; a reminder not set (the latest date) never
         # is.
         if self.reminder() <= timestamp + self.REMINDER_AHEAD:
-            self.triggerReminder()
+            self.trigger_reminder()
 
-    def triggerReminder(self):
+    def trigger_reminder(self):
         """Trigger reminder popup for this task.
 
         Fires event - ReminderController subscribes and shows dialog
@@ -820,8 +840,8 @@ class Task(
         """
         patterns.Event("task.reminder.trigger", self).send()
 
-    def on_due_soon_hours_changed(self, event=None):  # pylint: disable=W0613
-        self.__dueSoonHours = settings.behavior.duesoonhours
+    def on_due_soon_hours_changed(self, event=None):
+        self.__due_soon_hours = settings.behavior.duesoonhours
         # The status at once; the master loop moves the timer seconds
         # (docs/SCHEDULERS.md)
         self._update_status()
@@ -835,40 +855,40 @@ class Task(
                 child_efforts.extend(child.efforts(recursive=True))
         return self._efforts + child_efforts
 
-    def isBeingTracked(self, recursive=False):
+    def is_being_tracked(self, recursive=False):
         return self.active_efforts(recursive)
 
     def active_efforts(self, recursive=False):
         return [
             effort
             for effort in self.efforts(recursive)
-            if effort.isBeingTracked()
+            if effort.is_being_tracked()
         ]
 
-    def addEffort(self, effort):
+    def add_effort(self, effort):
         if effort in self._efforts:
             return
-        was_tracking = self.isBeingTracked()
+        was_tracking = self.is_being_tracked()
         old_value = self._efforts[:]
         self._efforts.append(effort)
         if (
-            effort.getStart() < self.actualStartDateTime()
+            effort.get_start() < self.actual_start_date_time()
             and not is_restoring()
         ):
-            self.set_actual_start_date_time(effort.getStart())
+            self.set_actual_start_date_time(effort.get_start())
         self.__send_efforts_changed(old_value)
-        if effort.isBeingTracked() and not was_tracking:
+        if effort.is_being_tracked() and not was_tracking:
             self.send_tracking_changed(tracking=True)
         self.send_time_spent_changed()
 
     @classmethod
-    def effortsChangedEventType(cls):
+    def efforts_changed_event_type(cls):
         return "task.efforts"
 
     def __send_efforts_changed(self, old_efforts):
         # Tuples: event values must be hashable
         patterns.Event(
-            self.effortsChangedEventType(),
+            self.efforts_changed_event_type(),
             self,
             (tuple(self._efforts), tuple(old_efforts)),
         ).send()
@@ -878,29 +898,29 @@ class Task(
         value too; ancestor_value(ancestor) gives theirs."""
         event = patterns.Event(event_type, self, value)
         for ancestor in self.ancestors():
-            event.addSource(ancestor, ancestor_value(ancestor))
+            event.add_source(ancestor, ancestor_value(ancestor))
         event.send()
 
     def send_tracking_changed(self, tracking):
         self.__send_to_ancestors_too(
-            self.trackingChangedEventType(), tracking, lambda _: tracking
+            self.tracking_changed_event_type(), tracking, lambda _: tracking
         )
 
-    def removeEffort(self, effort):
+    def remove_effort(self, effort):
         if effort not in self._efforts:
             return
         old_value = self._efforts[:]
         self._efforts.remove(effort)
         self.__send_efforts_changed(old_value)
-        if effort.isBeingTracked() and not self.isBeingTracked():
+        if effort.is_being_tracked() and not self.is_being_tracked():
             self.send_tracking_changed(tracking=False)
         self.send_time_spent_changed()
 
     def stop_tracking(self):
         for effort in self.active_efforts():
-            effort.setStop()
+            effort.set_stop()
 
-    def setEfforts(self, efforts):
+    def set_efforts(self, efforts):
         if efforts == self._efforts:
             return
         old_value = self._efforts[:]
@@ -919,46 +939,46 @@ class Task(
             [each for each in self._efforts if id(each) not in added_ids]
             + removed
         )
-        if any(each.isBeingTracked() for each in added + removed):
-            self.send_tracking_changed(tracking=bool(self.isBeingTracked()))
+        if any(each.is_being_tracked() for each in added + removed):
+            self.send_tracking_changed(tracking=bool(self.is_being_tracked()))
         self.send_time_spent_changed()
 
     @classmethod
-    def trackingChangedEventType(cls):
+    def tracking_changed_event_type(cls):
         return "task.track"
 
     # Time spent
 
-    def timeSpent(self, recursive=False):
+    def time_spent(self, recursive=False):
         return sum(
-            (effort.timeSpent() for effort in self.efforts(recursive)),
+            (effort.time_spent() for effort in self.efforts(recursive)),
             date.TimeDelta(),
         )
 
     def send_time_spent_changed(self):
         self.__send_to_ancestors_too(
-            self.timeSpentChangedEventType(),
-            self.timeSpent(),
-            lambda ancestor: ancestor.timeSpent(),
+            self.time_spent_changed_event_type(),
+            self.time_spent(),
+            lambda ancestor: ancestor.time_spent(),
         )
         if self.budget(recursive=True):
             self.send_budget_left_changed()
-        if self.hourlyFee() > 0:
+        if self.hourly_fee() > 0:
             self.send_revenue_changed()
 
     @classmethod
-    def timeSpentChangedEventType(cls):
+    def time_spent_changed_event_type(cls):
         return "task.timeSpent"
 
     @staticmethod
-    def timeSpentSortFunction(**kwargs):
+    def time_spent_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.timeSpent(recursive=recursive)
+        return lambda task: task.time_spent(recursive=recursive)
 
     @classmethod
-    def timeSpentSortEventTypes(cls):
+    def time_spent_sort_event_types(cls):
         """The event types that influence the time spent sort order."""
-        return (cls.timeSpentChangedEventType(),)
+        return (cls.time_spent_changed_event_type(),)
 
     # Budget
 
@@ -978,106 +998,108 @@ class Task(
 
     def budget_changed_event(self, event):
         # Ancestors show it in their recursive budget
-        event.addSource(
-            self, self.budget(), type=self.budgetChangedEventType()
+        event.add_source(
+            self, self.budget(), type=self.budget_changed_event_type()
         )
         for ancestor in self.ancestors():
-            event.addSource(
+            event.add_source(
                 ancestor,
                 ancestor.budget(recursive=True),
-                type=ancestor.budgetChangedEventType(),
+                type=ancestor.budget_changed_event_type(),
             )
 
     @classmethod
-    def budgetChangedEventType(cls):
+    def budget_changed_event_type(cls):
         return "task.budget"
 
     @staticmethod
-    def budgetSortFunction(**kwargs):
+    def budget_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
         return lambda task: task.budget(recursive=recursive)
 
     @classmethod
-    def budgetSortEventTypes(cls):
+    def budget_sort_event_types(cls):
         """The event types that influence the budget sort order."""
-        return (cls.budgetChangedEventType(),)
+        return (cls.budget_changed_event_type(),)
 
     # Budget left
 
-    def budgetLeft(self, recursive=False):
+    def budget_left(self, recursive=False):
         budget = self.budget(recursive)
-        return budget - self.timeSpent(recursive)
+        return budget - self.time_spent(recursive)
 
     def send_budget_left_changed(self):
         self.__send_to_ancestors_too(
-            self.budgetLeftChangedEventType(),
-            self.budgetLeft(),
-            lambda ancestor: ancestor.budgetLeft(recursive=True),
+            self.budget_left_changed_event_type(),
+            self.budget_left(),
+            lambda ancestor: ancestor.budget_left(recursive=True),
         )
 
     @classmethod
-    def budgetLeftChangedEventType(cls):
+    def budget_left_changed_event_type(cls):
         return "task.budgetLeft"
 
     @staticmethod
-    def budgetLeftSortFunction(**kwargs):
+    def budget_left_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.budgetLeft(recursive=recursive)
+        return lambda task: task.budget_left(recursive=recursive)
 
     @classmethod
-    def budgetLeftSortEventTypes(cls):
+    def budget_left_sort_event_types(cls):
         """The event types that influence the budget left sort order."""
-        return (cls.budgetLeftChangedEventType(),)
+        return (cls.budget_left_changed_event_type(),)
 
     # Planned duration
 
-    def plannedDuration(self):
+    def planned_duration(self):
         """Return the planned duration for this task."""
-        return self.__plannedDuration.get()
+        return self.__planned_duration.get()
 
-    def setPlannedDuration(self, plannedDuration, event=None):
-        self.__plannedDuration.set(plannedDuration, event=event)
+    def set_planned_duration(self, planned_duration, event=None):
+        self.__planned_duration.set(planned_duration, event=event)
 
     def _on_planned_duration_changed(self, event):
-        event.addSource(
+        event.add_source(
             self,
-            self.plannedDuration(),
-            type=self.plannedDurationChangedEventType(),
+            self.planned_duration(),
+            type=self.planned_duration_changed_event_type(),
         )
 
     @classmethod
-    def plannedDurationChangedEventType(cls):
+    def planned_duration_changed_event_type(cls):
         return "task.plannedDuration"
 
     @staticmethod
-    def plannedDurationSortFunction(**kwargs):
-        return lambda task: task.plannedDuration()
+    def planned_duration_sort_function(**kwargs):
+        return lambda task: task.planned_duration()
 
     @classmethod
-    def plannedDurationSortEventTypes(cls):
-        """The event types that influence the planned duration sort order."""
-        return (cls.plannedDurationChangedEventType(),)
+    def planned_duration_sort_event_types(cls):
+        """The event types that influence the planned duration sort
+        order."""
+        return (cls.planned_duration_changed_event_type(),)
 
     # Planned duration mode
 
-    def plannedDurationMode(self):
-        """Return the planned duration mode: 'implicit', 'adjdue', or 'adjstart'."""
-        return self.__plannedDurationMode.get()
+    def planned_duration_mode(self):
+        """Return the planned duration mode: 'implicit', 'adjdue', or
+        'adjstart'."""
+        return self.__planned_duration_mode.get()
 
-    def setPlannedDurationMode(self, mode, event=None):
+    def set_planned_duration_mode(self, mode, event=None):
         mode_map = {"todue": "adjdue", "fromstart": "adjstart"}
         mode = mode_map.get(mode, mode) or "implicit"
-        self.__plannedDurationMode.set(mode, event=event)
+        self.__planned_duration_mode.set(mode, event=event)
 
     def _on_planned_duration_mode_changed(self, event):
-        event.addSource(
+        event.add_source(
             self,
-            self.plannedDurationMode(),
-            type=self.plannedDurationModeChangedEventType(),
+            self.planned_duration_mode(),
+            type=self.planned_duration_mode_changed_event_type(),
         )
 
     @classmethod
-    def plannedDurationModeChangedEventType(cls):
+    def planned_duration_mode_changed_event_type(cls):
         return "task.plannedDurationMode"
 
     def __derive_planned_duration(self, event):
@@ -1087,18 +1109,18 @@ class Task(
         it right and changes nothing when it opens. In whole minutes, as
         the editor's date fields hold them
         (docs/DURATION_CALCULATIONS.md, Stored Duration)."""
-        if is_restoring() or self.plannedDurationMode() != "implicit":
+        if is_restoring() or self.planned_duration_mode() != "implicit":
             return  # The adjust modes: the date commands follow them
         difference = self.planned_dates_difference()
         if difference is not None:
-            self.setPlannedDuration(difference, event=event)
+            self.set_planned_duration(difference, event=event)
 
     def planned_dates_difference(self):
         """Due minus planned start in whole minutes, as the editor's
         date fields hold them; None without both dates."""
-        start = self.__plannedStartDateTime.get()
-        due = self.__dueDateTime.get()
-        if self.maxDateTime in (start, due):
+        start = self.__planned_start_date_time.get()
+        due = self.__due_date_time.get()
+        if self.max_date_time in (start, due):
             return None
         delta = due.replace(second=0, microsecond=0) - start.replace(
             second=0, microsecond=0
@@ -1108,32 +1130,32 @@ class Task(
     # Styles by status: the effective styles' last source
     # (docs/TASK_STATUS.md, Appearance Inheritance Overview)
 
-    def statusFgColor(self):
-        return self.fgColorForStatus(self.computedStatus())
+    def status_fg_color(self):
+        return self.fg_color_for_status(self.computed_status())
 
     @classmethod
-    def _themedSection(cls, section):
+    def _themed_section(cls, section):
         return status.themed_section(section)
 
     @classmethod
-    def fgColorForStatus(cls, task_status):
-        section = cls._themedSection("fgcolor")
+    def fg_color_for_status(cls, task_status):
+        section = cls._themed_section("fgcolor")
         return wx.Colour(*settings.get(section, "%stasks" % task_status))
 
-    def statusBgColor(self):
-        return self.bgColorForStatus(self.computedStatus())
+    def status_bg_color(self):
+        return self.bg_color_for_status(self.computed_status())
 
     @classmethod
-    def bgColorForStatus(cls, task_status):
-        section = cls._themedSection("bgcolor")
+    def bg_color_for_status(cls, task_status):
+        section = cls._themed_section("bgcolor")
         return wx.Colour(*settings.get(section, "%stasks" % task_status))
 
-    def statusFont(self):
-        return self.fontForStatus(self.computedStatus())
+    def status_font(self):
+        return self.font_for_status(self.computed_status())
 
     @classmethod
-    def fontForStatus(cls, task_status):
-        section = cls._themedSection("font")
+    def font_for_status(cls, task_status):
+        section = cls._themed_section("font")
         native_info = settings.get(section, "%stasks" % task_status)
         return wxhelper.font_from_native_info(native_info)
 
@@ -1148,78 +1170,86 @@ class Task(
 
     # percentage Complete
 
-    def percentageComplete(self, recursive=False):
+    def percentage_complete(self, recursive=False):
         if recursive:
-            if self.shouldMarkCompletedWhenAllChildrenCompleted() is None:
+            if (
+                self.should_mark_completed_when_all_children_completed()
+                is None
+            ):
                 ignore_me = settings.get(
                     "behavior", "markparentcompletedwhenallchildrencompleted"
                 )
             else:
-                ignore_me = self.shouldMarkCompletedWhenAllChildrenCompleted()
+                ignore_me = (
+                    self.should_mark_completed_when_all_children_completed()
+                )
             percentages = []
-            if self.__percentageComplete.get() > 0 or not ignore_me:
-                percentages.append(self.__percentageComplete.get())
+            if self.__percentage_complete.get() > 0 or not ignore_me:
+                percentages.append(self.__percentage_complete.get())
             percentages.extend(
                 [
-                    child.percentageComplete(recursive)
+                    child.percentage_complete(recursive)
                     for child in self.children()
                 ]
             )
             return sum(percentages) // len(percentages) if percentages else 0
         else:
-            return self.__percentageComplete.get()
+            return self.__percentage_complete.get()
 
-    def setPercentageComplete(self, percentage, event=None):
-        self.__percentageComplete.set(percentage, event=event)
+    def set_percentage_complete(self, percentage, event=None):
+        self.__percentage_complete.set(percentage, event=event)
 
     def _on_percentage_complete_changed(self, event):
-        percentage = self.__percentageComplete.get()
+        percentage = self.__percentage_complete.get()
         if is_restoring():
             pass  # The edit rules' effects are put back too
         elif (
-            percentage == 100 and self.completionDateTime() == self.maxDateTime
+            percentage == 100
+            and self.completion_date_time() == self.max_date_time
         ):
             self.set_completion_date_time(date.Now())
         elif (
-            percentage != 100 and self.completionDateTime() != self.maxDateTime
+            percentage != 100
+            and self.completion_date_time() != self.max_date_time
         ):
-            self.set_completion_date_time(self.maxDateTime)
+            self.set_completion_date_time(self.max_date_time)
         if (
             0 < percentage < 100
-            and self.actualStartDateTime() == date.DateTime()
+            and self.actual_start_date_time() == date.DateTime()
             and not is_restoring()
         ):
             self.set_actual_start_date_time(date.Now())
         self.percentage_complete_changed_event(event=event)
 
-    @patterns.eventSource
+    @patterns.event_source
     def percentage_complete_changed_event(self, event=None):
         """The percentage, and so the recursive percentages of the
         ancestors, changed."""
-        event.addSource(
+        event.add_source(
             self,
-            self.percentageComplete(),
-            type=self.percentageCompleteChangedEventType(),
+            self.percentage_complete(),
+            type=self.percentage_complete_changed_event_type(),
         )
         for ancestor in self.ancestors():
-            event.addSource(
+            event.add_source(
                 ancestor,
-                ancestor.percentageComplete(recursive=True),
-                type=ancestor.percentageCompleteChangedEventType(),
+                ancestor.percentage_complete(recursive=True),
+                type=ancestor.percentage_complete_changed_event_type(),
             )
 
     @staticmethod
-    def percentageCompleteSortFunction(**kwargs):
+    def percentage_complete_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.percentageComplete(recursive=recursive)
+        return lambda task: task.percentage_complete(recursive=recursive)
 
     @classmethod
-    def percentageCompleteSortEventTypes(cls):
-        """The event types that influence the percentage complete sort order."""
-        return (cls.percentageCompleteChangedEventType(),)
+    def percentage_complete_sort_event_types(cls):
+        """The event types that influence the percentage complete sort
+        order."""
+        return (cls.percentage_complete_changed_event_type(),)
 
     @classmethod
-    def percentageCompleteChangedEventType(cls):
+    def percentage_complete_changed_event_type(cls):
         return "task.percentageComplete"
 
     # priority
@@ -1235,104 +1265,104 @@ class Task(
         else:
             return self.__priority.get()
 
-    def setPriority(self, priority, event=None):
+    def set_priority(self, priority, event=None):
         self.__priority.set(priority, event=event)
 
     def _on_priority_changed(self, event):
         self._send_to_self_and_ancestors(
-            event, self.priorityChangedEventType()
+            event, self.priority_changed_event_type()
         )
 
     @classmethod
-    def priorityChangedEventType(cls):
+    def priority_changed_event_type(cls):
         return "task.priority"
 
     @staticmethod
-    def statusSortFunction(**kwargs):  # pylint: disable=W0613
+    def status_sort_function(**kwargs):
         """The Status column's order: the sort priorities of
         Preferences > Statuses, highest first, as sorting by status
         first does (docs/TASK_STATUS_SORT.md)."""
-        return lambda task: -task.computedStatus().get_sort_priority()
+        return lambda task: -task.computed_status().get_sort_priority()
 
     @staticmethod
-    def prioritySortFunction(**kwargs):
+    def priority_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
         return lambda task: task.priority(recursive=recursive)
 
     @classmethod
-    def prioritySortEventTypes(cls):
+    def priority_sort_event_types(cls):
         """The event types that influence the priority sort order."""
-        return (cls.priorityChangedEventType(),)
+        return (cls.priority_changed_event_type(),)
 
     # Hourly fee
 
-    def hourlyFee(self, recursive=False):  # pylint: disable=W0613
-        return self.__hourlyFee.get()
+    def hourly_fee(self, recursive=False):
+        return self.__hourly_fee.get()
 
     def set_hourly_fee(self, hourly_fee, event=None):
-        self.__hourlyFee.set(hourly_fee, event=event)
+        self.__hourly_fee.set(hourly_fee, event=event)
 
     def _on_hourly_fee_changed(self, event):
-        event.addSource(
-            self, self.hourlyFee(), type=self.hourlyFeeChangedEventType()
+        event.add_source(
+            self, self.hourly_fee(), type=self.hourly_fee_changed_event_type()
         )
-        if self.timeSpent() > date.TimeDelta():
+        if self.time_spent() > date.TimeDelta():
             self.send_revenue_changed()
             for effort in self.efforts():
                 effort.send_revenue_changed()
 
     @classmethod
-    def hourlyFeeChangedEventType(cls):
+    def hourly_fee_changed_event_type(cls):
         return "task.hourlyFee"
 
-    @staticmethod  # pylint: disable=W0613
-    def hourlyFeeSortFunction(**kwargs):
-        return lambda task: task.hourlyFee()
+    @staticmethod
+    def hourly_fee_sort_function(**kwargs):
+        return lambda task: task.hourly_fee()
 
     @classmethod
-    def hourlyFeeSortEventTypes(cls):
+    def hourly_fee_sort_event_types(cls):
         """The event types that influence the hourly fee sort order."""
-        return (cls.hourlyFeeChangedEventType(),)
+        return (cls.hourly_fee_changed_event_type(),)
 
     # Fixed fee
 
-    def fixedFee(self, recursive=False):
+    def fixed_fee(self, recursive=False):
         child_fixed_fees = (
-            sum(child.fixedFee(recursive) for child in self.children())
+            sum(child.fixed_fee(recursive) for child in self.children())
             if recursive
             else 0
         )
-        return self.__fixedFee.get() + child_fixed_fees
+        return self.__fixed_fee.get() + child_fixed_fees
 
     def set_fixed_fee(self, fixed_fee, event=None):
-        self.__fixedFee.set(fixed_fee, event=event)
+        self.__fixed_fee.set(fixed_fee, event=event)
 
     def _on_fixed_fee_changed(self, event):
         # Ancestors show it in their recursive fixed fee
-        event.addSource(
-            self, self.fixedFee(), type=self.fixedFeeChangedEventType()
+        event.add_source(
+            self, self.fixed_fee(), type=self.fixed_fee_changed_event_type()
         )
         for ancestor in self.ancestors():
-            event.addSource(
+            event.add_source(
                 ancestor,
-                ancestor.fixedFee(recursive=True),
-                type=ancestor.fixedFeeChangedEventType(),
+                ancestor.fixed_fee(recursive=True),
+                type=ancestor.fixed_fee_changed_event_type(),
             )
         self.send_revenue_changed()
 
     @classmethod
-    def fixedFeeChangedEventType(cls):
+    def fixed_fee_changed_event_type(cls):
         return "task.fixedFee"
 
     @staticmethod
-    def fixedFeeSortFunction(**kwargs):
+    def fixed_fee_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
-        return lambda task: task.fixedFee(recursive=recursive)
+        return lambda task: task.fixed_fee(recursive=recursive)
 
     @classmethod
-    def fixedFeeSortEventTypes(cls):
+    def fixed_fee_sort_event_types(cls):
         """The event types that influence the fixed fee sort order."""
-        return (cls.fixedFeeChangedEventType(),)
+        return (cls.fixed_fee_changed_event_type(),)
 
     # Revenue
 
@@ -1343,37 +1373,35 @@ class Task(
             else 0
         )
         return (
-            self.timeSpent().hours() * self.hourlyFee()
-            + self.fixedFee()
+            self.time_spent().hours() * self.hourly_fee()
+            + self.fixed_fee()
             + child_revenues
         )
 
     def send_revenue_changed(self):
         self.__send_to_ancestors_too(
-            self.revenueChangedEventType(),
+            self.revenue_changed_event_type(),
             self.revenue(),
             lambda ancestor: ancestor.revenue(recursive=True),
         )
 
     @classmethod
-    def revenueChangedEventType(cls):
+    def revenue_changed_event_type(cls):
         return "task.revenue"
 
     @staticmethod
-    def revenueSortFunction(**kwargs):
+    def revenue_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
         return lambda task: task.revenue(recursive=recursive)
 
     @classmethod
-    def revenueSortEventTypes(cls):
+    def revenue_sort_event_types(cls):
         """The event types that influence the revenue sort order."""
-        return (cls.revenueChangedEventType(),)
+        return (cls.revenue_changed_event_type(),)
 
     # reminder
 
-    def reminder(
-        self, recursive=False, include_snooze=True
-    ):  # pylint: disable=W0613
+    def reminder(self, recursive=False, include_snooze=True):
         if recursive:
             reminders = [
                 child.reminder(recursive=True) for child in self.children()
@@ -1388,7 +1416,7 @@ class Task(
 
     def set_reminder(self, reminder_date_time=None, event=None):
         # Not set is the latest date (docs/ATTRIBUTE_PATTERN.md)
-        reminder_date_time = reminder_date_time or self.maxDateTime
+        reminder_date_time = reminder_date_time or self.max_date_time
         if reminder_date_time == self.__reminder.get():
             return
         self.__reminder_before_snooze.set(reminder_date_time, event=event)
@@ -1398,7 +1426,7 @@ class Task(
         if time_delta:
             self.__reminder.set(now() + time_delta)
         elif self.recurrence():
-            self.__reminder.set(self.maxDateTime)
+            self.__reminder.set(self.max_date_time)
         else:
             self.set_reminder()
 
@@ -1407,22 +1435,22 @@ class Task(
 
     def _on_reminder_changed(self, event):
         self._send_to_self_and_ancestors(
-            event, self.reminderChangedEventType(), self.reminder()
+            event, self.reminder_changed_event_type(), self.reminder()
         )
 
     @classmethod
-    def reminderChangedEventType(cls):
+    def reminder_changed_event_type(cls):
         return "task.reminder"
 
     @staticmethod
-    def reminderSortFunction(**kwargs):
+    def reminder_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
         return lambda task: task.reminder(recursive=recursive)
 
     @classmethod
-    def reminderSortEventTypes(cls):
+    def reminder_sort_event_types(cls):
         """The event types that influence the reminder sort order."""
-        return (cls.reminderChangedEventType(),)
+        return (cls.reminder_changed_event_type(),)
 
     # Recurrence
 
@@ -1446,19 +1474,19 @@ class Task(
     def _on_recurrence_changed(self, event):
         # Without the value: a Recurrence is mutable, so not hashable
         self._send_to_self_and_ancestors(
-            event, self.recurrenceChangedEventType()
+            event, self.recurrence_changed_event_type()
         )
 
     @classmethod
-    def recurrenceChangedEventType(cls):
+    def recurrence_changed_event_type(cls):
         return "task.recurrence"
 
-    @patterns.eventSource
-    def recur(self, completionDateTime=None, event=None):
+    @patterns.event_source
+    def recur(self, completion_date_time=None, event=None):
         from taskcoachlib.meta.debug import log_step
 
-        completionDateTime = completionDateTime or date.Now()
-        self.set_completion_date_time(self.maxDateTime)
+        completion_date_time = completion_date_time or date.Now()
+        self.set_completion_date_time(self.max_date_time)
         recur = self.recurrence(recursive=True, upwards=True)
 
         if not recur.unit:
@@ -1468,13 +1496,13 @@ class Task(
                 prefix="RECUR",
             )
 
-        current_due = self.dueDateTime()
-        current_planned_start = self.plannedStartDateTime()
+        current_due = self.due_date_time()
+        current_planned_start = self.planned_start_date_time()
 
         if current_due != date.DateTime():
             basis = (
-                completionDateTime
-                if recur.recurBasedOnCompletion
+                completion_date_time
+                if recur.recur_based_on_completion
                 else current_due
             )
             next_due = recur(basis, next=False)
@@ -1500,8 +1528,8 @@ class Task(
                 next_planned_start = next_due - task_duration
             else:
                 basis = (
-                    completionDateTime
-                    if recur.recurBasedOnCompletion
+                    completion_date_time
+                    if recur.recur_based_on_completion
                     else current_planned_start
                 )
                 next_planned_start = recur(basis, next=False)
@@ -1513,15 +1541,15 @@ class Task(
             self.set_planned_start_date_time(next_planned_start)
 
         self.set_actual_start_date_time(date.DateTime())
-        self.setPercentageComplete(0)
-        if self.reminder(include_snooze=False) != self.maxDateTime:
+        self.set_percentage_complete(0)
+        if self.reminder(include_snooze=False) != self.max_date_time:
             next_reminder = recur(
                 self.reminder(include_snooze=False), next=False
             )
             self.set_reminder(next_reminder)
         for child in self.children():
             if not child.recurrence():
-                child.recur(completionDateTime, event=event)
+                child.recur(completion_date_time, event=event)
         # A copy, so the Attribute sees the count change: it is saved
         if self.recurrence():
             recurrence = self.recurrence().copy()
@@ -1529,14 +1557,14 @@ class Task(
             self.set_recurrence(recurrence, event=event)
 
     @staticmethod
-    def recurrenceSortFunction(**kwargs):
+    def recurrence_sort_function(**kwargs):
         recursive = kwargs.get("tree_mode", False)
         return lambda task: task.recurrence(recursive=recursive)
 
     @classmethod
-    def recurrenceSortEventTypes(cls):
+    def recurrence_sort_event_types(cls):
         """The event types that influence the recurrence sort order."""
-        return (cls.recurrenceChangedEventType(),)
+        return (cls.recurrence_changed_event_type(),)
 
     # Prerequisites
 
@@ -1563,52 +1591,55 @@ class Task(
     def _on_prerequisites_changed(self, event, *prerequisites):
         self._update_status(recursive=True)
         # Without the value: a set is not hashable
-        event.addSource(self, type=self.prerequisitesChangedEventType())
+        event.add_source(self, type=self.prerequisites_changed_event_type())
 
-    def addTaskAsDependencyOf(self, prerequisites):
+    def add_task_as_dependency_of(self, prerequisites):
         for prerequisite in prerequisites:
             prerequisite.add_dependencies([self])
 
-    def removeTaskAsDependencyOf(self, prerequisites):
+    def remove_task_as_dependency_of(self, prerequisites):
         for prerequisite in prerequisites:
             prerequisite.remove_dependencies([self])
 
     @classmethod
-    def prerequisitesChangedEventType(cls):
+    def prerequisites_changed_event_type(cls):
         return "task.prerequisites"
 
     @staticmethod
-    def prerequisitesSortFunction(**kwargs):
-        """Return a sort key for sorting by prerequisites. Since a task can
-        have multiple prerequisites we first sort the prerequisites by their
-        subjects. If the sorter is in tree mode, we also take the
-        prerequisites of the children of the task into account, after the
-        prerequisites of the task itself. If the sorter is in list
-        mode we also take the prerequisites of the parent (recursively) into
-        account, again after the prerequisites of the categorizable itself."""
+    def prerequisites_sort_function(**kwargs):
+        """Return a sort key for sorting by prerequisites. Since a task
+        can have multiple prerequisites we first sort the prerequisites
+        by their subjects. If the sorter is in tree mode, we also take
+        the prerequisites of the children of the task into account,
+        after the prerequisites of the task itself. If the sorter is in
+        list
+        mode we also take the prerequisites of the parent (recursively)
+        into account, again after the prerequisites of the categorizable
+        itself."""
 
-        def sortKeyFunction(task):
-            def sortedSubjects(items):
+        def sort_key_function(task):
+            def sorted_subjects(items):
                 return sorted([item.subject(recursive=True) for item in items])
 
             prerequisites = task.prerequisites()
-            sorted_prerequisite_subjects = sortedSubjects(prerequisites)
+            sorted_prerequisite_subjects = sorted_subjects(prerequisites)
             is_list_mode = not kwargs.get("tree_mode", False)
             child_prerequisites = (
                 task.prerequisites(recursive=True, upwards=is_list_mode)
                 - prerequisites
             )
             sorted_prerequisite_subjects.extend(
-                sortedSubjects(child_prerequisites)
+                sorted_subjects(child_prerequisites)
             )
             return sorted_prerequisite_subjects
 
-        return sortKeyFunction
+        return sort_key_function
 
     @classmethod
-    def prerequisitesSortEventTypes(cls):
-        """The event types that influence the prerequisites sort order."""
-        return (cls.prerequisitesChangedEventType(),)
+    def prerequisites_sort_event_types(cls):
+        """The event types that influence the prerequisites sort
+        order."""
+        return (cls.prerequisites_changed_event_type(),)
 
     # Dependencies
 
@@ -1648,95 +1679,99 @@ class Task(
         self.__dependencies.set(dependencies, event=event)
 
     def _on_dependencies_changed(self, event, *dependencies):
-        event.addSource(self, type=self.dependenciesChangedEventType())
+        event.add_source(self, type=self.dependencies_changed_event_type())
 
-    def removeTaskAsPrerequisiteOf(self, dependencies):
+    def remove_task_as_prerequisite_of(self, dependencies):
         for dependency in dependencies:
             dependency.remove_prerequisites([self])
 
     @classmethod
-    def dependenciesChangedEventType(cls):
+    def dependencies_changed_event_type(cls):
         return "task.dependencies"
 
     @staticmethod
-    def dependenciesSortFunction(**kwargs):
-        """Return a sort key for sorting by dependencies. Since a task can
-        have multiple dependencies we first sort the dependencies by their
-        subjects. If the sorter is in tree mode, we also take the
+    def dependencies_sort_function(**kwargs):
+        """Return a sort key for sorting by dependencies. Since a task
+        can have multiple dependencies we first sort the dependencies by
+        their subjects. If the sorter is in tree mode, we also take the
         dependencies of the children of the task into account, after the
         dependencies of the task itself. If the sorter is in list
-        mode we also take the dependencies of the parent (recursively) into
-        account, again after the dependencies of the categorizable itself."""
+        mode we also take the dependencies of the parent (recursively)
+        into account, again after the dependencies of the categorizable
+        itself."""
 
-        def sortKeyFunction(task):
-            def sortedSubjects(items):
+        def sort_key_function(task):
+            def sorted_subjects(items):
                 return sorted([item.subject(recursive=True) for item in items])
 
             dependencies = task.dependencies()
-            sorted_dependency_subjects = sortedSubjects(dependencies)
+            sorted_dependency_subjects = sorted_subjects(dependencies)
             is_list_mode = not kwargs.get("tree_mode", False)
             child_dependencies = (
                 task.dependencies(recursive=True, upwards=is_list_mode)
                 - dependencies
             )
             sorted_dependency_subjects.extend(
-                sortedSubjects(child_dependencies)
+                sorted_subjects(child_dependencies)
             )
             return sorted_dependency_subjects
 
-        return sortKeyFunction
+        return sort_key_function
 
     @classmethod
-    def dependenciesSortEventTypes(cls):
-        """The event types that influence the dependencies sort order."""
-        return (cls.dependenciesChangedEventType(),)
+    def dependencies_sort_event_types(cls):
+        """The event types that influence the dependencies sort
+        order."""
+        return (cls.dependencies_changed_event_type(),)
 
     # behavior
 
     def set_should_mark_completed_when_all_children_completed(
         self, value, event=None
     ):
-        self.__shouldMarkCompletedWhenAllChildrenCompleted.set(
+        self.__should_mark_completed_when_all_children_completed.set(
             value, event=event
         )
 
     def _on_should_mark_completed_changed(self, event):
         event_type = (
-            self.shouldMarkCompletedWhenAllChildrenCompletedChangedEventType()
+            self.should_mark_completed_when_all_children_completed_changed_event_type()
         )
-        event.addSource(
+        event.add_source(
             self,
-            self.shouldMarkCompletedWhenAllChildrenCompleted(),
+            self.should_mark_completed_when_all_children_completed(),
             type=event_type,
         )
         # It decides whether the recursive percentage counts this task
         self.percentage_complete_changed_event(event=event)
 
     @classmethod
-    def shouldMarkCompletedWhenAllChildrenCompletedChangedEventType(cls):
+    def should_mark_completed_when_all_children_completed_changed_event_type(
+        cls,
+    ):
         return "task.shouldMarkCompletedWhenAllChildrenCompleted"
 
-    def shouldMarkCompletedWhenAllChildrenCompleted(self):
-        return self.__shouldMarkCompletedWhenAllChildrenCompleted.get()
+    def should_mark_completed_when_all_children_completed(self):
+        return self.__should_mark_completed_when_all_children_completed.get()
 
     @classmethod
-    def suggestedPlannedStartDateTime(cls, now=date.Now):
+    def suggested_planned_start_date_time(cls, now=date.Now):
         return cls.suggested_date_time("defaultplannedstartdatetime", now)
 
     @classmethod
-    def suggestedActualStartDateTime(cls, now=date.Now):
+    def suggested_actual_start_date_time(cls, now=date.Now):
         return cls.suggested_date_time("defaultactualstartdatetime", now)
 
     @classmethod
-    def suggestedDueDateTime(cls, now=date.Now):
+    def suggested_due_date_time(cls, now=date.Now):
         return cls.suggested_date_time("defaultduedatetime", now)
 
     @classmethod
-    def suggestedCompletionDateTime(cls, now=date.Now):
+    def suggested_completion_date_time(cls, now=date.Now):
         return cls.suggested_date_time("defaultcompletiondatetime", now)
 
     @classmethod
-    def suggestedReminderDateTime(cls, now=date.Now):
+    def suggested_reminder_date_time(cls, now=date.Now):
         return cls.suggested_date_time("defaultreminderdatetime", now)
 
     @classmethod
@@ -1788,24 +1823,24 @@ class Task(
             return date_time.endOfDay()
 
     @classmethod
-    def modificationEventTypes(cls):
-        event_types = super(Task, cls).modificationEventTypes()
+    def modification_event_types(cls):
+        event_types = super().modification_event_types()
         return event_types + [
-            cls.plannedStartDateTimeChangedEventType(),
-            cls.dueDateTimeChangedEventType(),
-            cls.actualStartDateTimeChangedEventType(),
-            cls.completionDateTimeChangedEventType(),
-            cls.effortsChangedEventType(),
-            cls.budgetChangedEventType(),
-            cls.percentageCompleteChangedEventType(),
-            cls.priorityChangedEventType(),
-            cls.hourlyFeeChangedEventType(),
-            cls.fixedFeeChangedEventType(),
-            cls.reminderChangedEventType(),
-            cls.recurrenceChangedEventType(),
-            cls.prerequisitesChangedEventType(),
-            cls.dependenciesChangedEventType(),
-            cls.shouldMarkCompletedWhenAllChildrenCompletedChangedEventType(),
-            cls.plannedDurationChangedEventType(),
-            cls.plannedDurationModeChangedEventType(),
+            cls.planned_start_date_time_changed_event_type(),
+            cls.due_date_time_changed_event_type(),
+            cls.actual_start_date_time_changed_event_type(),
+            cls.completion_date_time_changed_event_type(),
+            cls.efforts_changed_event_type(),
+            cls.budget_changed_event_type(),
+            cls.percentage_complete_changed_event_type(),
+            cls.priority_changed_event_type(),
+            cls.hourly_fee_changed_event_type(),
+            cls.fixed_fee_changed_event_type(),
+            cls.reminder_changed_event_type(),
+            cls.recurrence_changed_event_type(),
+            cls.prerequisites_changed_event_type(),
+            cls.dependencies_changed_event_type(),
+            cls.should_mark_completed_when_all_children_completed_changed_event_type(),
+            cls.planned_duration_changed_event_type(),
+            cls.planned_duration_mode_changed_event_type(),
         ]

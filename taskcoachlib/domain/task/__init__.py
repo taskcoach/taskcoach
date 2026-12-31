@@ -19,5 +19,5 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from .task import Task
 from .tasklist import TaskList
 from .status import *
-from . import filter  # pylint: disable=W0622
+from . import filter
 from . import sorter

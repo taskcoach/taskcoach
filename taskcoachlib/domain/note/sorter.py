@@ -21,4 +21,4 @@ from . import note
 
 
 class NoteSorter(base.TreeSorter):
-    DomainObjectClass = note.Note
+    domain_object_class = note.Note

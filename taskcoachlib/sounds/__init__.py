@@ -24,7 +24,6 @@ import wx.adv
 from taskcoachlib.i18n import _
 from taskcoachlib.meta.debug import log_step
 
-
 _SOUNDS_DIR = os.path.dirname(__file__)
 
 # Lookup table: (key, label, wav filename or None)
@@ -34,6 +33,7 @@ _SOUNDS_DIR = os.path.dirname(__file__)
 #
 # To regenerate or add sounds, run:
 #   python3 taskcoachlib/sounds/generate_sounds.py
+# fmt: off
 SOUNDS = (
     # key              label                        filename
     ("",               _("None"),                   None),
@@ -63,10 +63,11 @@ SOUNDS = (
     ("message-ping",   _("Message Ping"),           "message-ping.wav"),
     ("doorbell",       _("Doorbell"),               "doorbell.wav"),
 )
+# fmt: on
 
 
 def choices():
-    """Return list of (key, label) pairs for addChoiceSetting."""
+    """Return list of (key, label) pairs for add_choice_setting."""
     return [(key, label) for key, label, _filename in SOUNDS]
 
 
@@ -81,7 +82,7 @@ def play(key):
             path = os.path.join(_SOUNDS_DIR, filename)
             _play_wav(path)
             return
-    log_step('Unknown sound key: %s' % key, prefix='SOUND')
+    log_step("Unknown sound key: %s" % key, prefix="SOUND")
 
 
 def _play_wav(path):
@@ -97,15 +98,15 @@ def _play_wav(path):
     from taskcoachlib import operating_system
 
     try:
-        if operating_system.isGTK():
+        if operating_system.is_gtk():
             subprocess.Popen(
-                ['paplay', path],
+                ["paplay", path],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-        elif operating_system.isMac():
+        elif operating_system.is_mac():
             subprocess.Popen(
-                ['afplay', path],
+                ["afplay", path],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
@@ -115,14 +116,20 @@ def _play_wav(path):
             if sound.IsOk():
                 sound.Play(wx.adv.SOUND_ASYNC)
             else:
-                log_step('Sound not playable: %s - falling back to beep'
-                         % path, prefix='SOUND')
+                log_step(
+                    "Sound not playable: %s - falling back to beep" % path,
+                    prefix="SOUND",
+                )
                 wx.Bell()
     except FileNotFoundError as e:
-        log_step('Audio player not found: %s - falling back to beep'
-                 % e, prefix='SOUND')
+        log_step(
+            "Audio player not found: %s - falling back to beep" % e,
+            prefix="SOUND",
+        )
         wx.Bell()
     except Exception as e:
-        log_step('Sound playback failed: %s - falling back to beep'
-                 % e, prefix='SOUND')
+        log_step(
+            "Sound playback failed: %s - falling back to beep" % e,
+            prefix="SOUND",
+        )
         wx.Bell()

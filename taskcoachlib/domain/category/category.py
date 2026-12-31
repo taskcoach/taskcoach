@@ -27,8 +27,8 @@ class Category(
 ):
     """Category class for organizing tasks and notes.
 
-    Appearance (derived and effective values) is handled by the base class
-    and the master loop. No explicit calls needed.
+    Appearance (derived and effective values) is handled by the base
+    class and the master loop. No explicit calls needed.
     """
 
     def __init__(
@@ -39,8 +39,8 @@ class Category(
         filtered=False,
         parent=None,
         description="",
-        exclusiveSubcategories=False,
-        stylePriority=0,
+        exclusive_subcategories=False,
+        style_priority=0,
         *args,
         **kwargs
     ):
@@ -61,18 +61,18 @@ class Category(
         # that rejoin it when it enters
         self.__rejoining = list(members or [])
         self.__filtered = filtered
-        self.__exclusiveSubcategories = base.Attribute(
-            exclusiveSubcategories,
+        self.__exclusive_subcategories = base.Attribute(
+            exclusive_subcategories,
             self,
             self._on_exclusive_subcategories_changed,
         )
-        self.__stylePriority = base.Attribute(
-            stylePriority, self, self.stylePriorityChangedEvent
+        self.__style_priority = base.Attribute(
+            style_priority, self, self.style_priority_changed_event
         )
         # Note: Effective appearance is computed by the master loop
 
     @classmethod
-    def filterChangedEventType(cls):
+    def filter_changed_event_type(cls):
         """Event type to notify observers that the items belonging to
         this category are filtered or not."""
         return "category.filter"
@@ -88,25 +88,26 @@ class Category(
         return "category.member.removed"
 
     @classmethod
-    def exclusiveSubcategoriesChangedEventType(cls):
+    def exclusive_subcategories_changed_event_type(cls):
         """Event type to notify observers that subcategories have become
         exclusive (or vice versa)."""
         return "category.exclusiveSubcategories"
 
     @classmethod
-    def stylePriorityChangedEventType(cls):
-        """Event type to notify observers that style priority has changed."""
+    def style_priority_changed_event_type(cls):
+        """Event type to notify observers that style priority has
+        changed."""
         return "category.stylePriority"
 
     @classmethod
-    def modificationEventTypes(cls):
-        event_types = super(Category, cls).modificationEventTypes()
+    def modification_event_types(cls):
+        event_types = super().modification_event_types()
         return event_types + [
-            cls.filterChangedEventType(),
+            cls.filter_changed_event_type(),
             cls.member_added_event_type(),
             cls.member_removed_event_type(),
-            cls.exclusiveSubcategoriesChangedEventType(),
-            cls.stylePriorityChangedEventType(),
+            cls.exclusive_subcategories_changed_event_type(),
+            cls.style_priority_changed_event_type(),
         ]
 
     def __getcopystate__(self):
@@ -116,19 +117,19 @@ class Category(
                 # A copy's members join it when it is pasted
                 members=list(self.__members) + self.__rejoining,
                 filtered=self.__filtered,
-                stylePriority=self.stylePriority(),
+                style_priority=self.style_priority(),
             )
         )
         return state
 
     def subject_changed_event(self, event):
         super().subject_changed_event(event)
-        self.categorySubjectChangedEvent(event)
+        self.category_subject_changed_event(event)
 
-    def categorySubjectChangedEvent(self, event):
+    def category_subject_changed_event(self, event):
         subject = self.subject()
         for member in self.members(recursive=True):
-            member.categorySubjectChangedEvent(event, subject)
+            member.category_subject_changed_event(event, subject)
 
     def members(self, recursive=False):
         """The items that claim this category (their categories hold
@@ -156,34 +157,34 @@ class Category(
         to rejoin if it comes back (paste)."""
         self.__rejoining = list(self.__members)
         for each in self.__rejoining:
-            each.removeCategory(self, event=event)
+            each.remove_category(self, event=event)
 
     def enter_file(self, event=None):
         """Added (paste): the members it remembers, a copy's too,
         rejoin it. Undo puts the members' categories back itself."""
         rejoining, self.__rejoining = self.__rejoining, []
         for each in rejoining:
-            each.addCategory(self, event=event)
+            each.add_category(self, event=event)
 
     def member_added_event(self, event, *members):
-        event.addSource(self, *members, type=self.member_added_event_type())
+        event.add_source(self, *members, type=self.member_added_event_type())
 
     def member_removed_event(self, event, *members):
-        event.addSource(self, *members, type=self.member_removed_event_type())
+        event.add_source(self, *members, type=self.member_removed_event_type())
 
-    def isFiltered(self):
+    def is_filtered(self):
         return self.__filtered
 
-    @patterns.eventSource
-    def setFiltered(self, filtered=True, event=None):
+    @patterns.event_source
+    def set_filtered(self, filtered=True, event=None):
         if filtered == self.__filtered:
             return
         self.__filtered = filtered
-        self.filterChangedEvent(event)
+        self.filter_changed_event(event)
 
-    def filterChangedEvent(self, event):
-        event.addSource(
-            self, self.isFiltered(), type=self.filterChangedEventType()
+    def filter_changed_event(self, event):
+        event.add_source(
+            self, self.is_filtered(), type=self.filter_changed_event_type()
         )
 
     def _on_effective_icon_changed(self, event):
@@ -191,47 +192,48 @@ class Category(
         the event names them too."""
         super()._on_effective_icon_changed(event)
         for member in self.members():
-            event.addSource(
-                member, type=member.effectiveIconChangedEventType()
+            event.add_source(
+                member, type=member.effective_icon_changed_event_type()
             )
 
-    def hasExclusiveSubcategories(self):
-        return self.__exclusiveSubcategories.get()
+    def has_exclusive_subcategories(self):
+        return self.__exclusive_subcategories.get()
 
-    def isMutualExclusive(self):
+    def is_mutual_exclusive(self):
         parent = self.parent()
-        return parent and parent.hasExclusiveSubcategories()
+        return parent and parent.has_exclusive_subcategories()
 
-    def makeSubcategoriesExclusive(self, exclusive=True, event=None):
-        self.__exclusiveSubcategories.set(exclusive, event=event)
+    def make_subcategories_exclusive(self, exclusive=True, event=None):
+        self.__exclusive_subcategories.set(exclusive, event=event)
 
     def _on_exclusive_subcategories_changed(self, event):
-        self.exclusiveSubcategoriesEvent(event)
+        self.exclusive_subcategories_event(event)
         if not base.is_restoring():
             for child in self.children():
-                child.setFiltered(False, event=event)
+                child.set_filtered(False, event=event)
 
-    def exclusiveSubcategoriesEvent(self, event):
-        event.addSource(
+    def exclusive_subcategories_event(self, event):
+        event.add_source(
             self,
-            self.hasExclusiveSubcategories(),
-            type=self.exclusiveSubcategoriesChangedEventType(),
+            self.has_exclusive_subcategories(),
+            type=self.exclusive_subcategories_changed_event_type(),
         )
 
-    # Style Priority - determines which category's style wins when a task has multiple categories
+    # Style Priority - determines which category's style wins when a
+    # task has multiple categories
     # Higher priority wins. Default is 0.
 
-    def stylePriority(self):
+    def style_priority(self):
         """Return the style priority for this category."""
-        return self.__stylePriority.get()
+        return self.__style_priority.get()
 
-    def setStylePriority(self, priority, event=None):
+    def set_style_priority(self, priority, event=None):
         """Set the style priority for this category."""
-        self.__stylePriority.set(priority, event=event)
+        self.__style_priority.set(priority, event=event)
 
-    def stylePriorityChangedEvent(self, event):
-        event.addSource(
+    def style_priority_changed_event(self, event):
+        event.add_source(
             self,
-            self.stylePriority(),
-            type=self.stylePriorityChangedEventType(),
+            self.style_priority(),
+            type=self.style_priority_changed_event_type(),
         )

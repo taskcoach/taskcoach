@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -34,7 +32,7 @@ from . import inplace_editor
 
 
 class BaseCategoryViewer(
-    mixin.AttachmentDropTargetMixin,  # pylint: disable=W0223
+    mixin.AttachmentDropTargetMixin,
     mixin.FilterableViewerMixin,
     mixin.SortableViewerForCategoriesMixin,
     mixin.SearchableViewerMixin,
@@ -44,109 +42,108 @@ class BaseCategoryViewer(
     base.SortableViewerWithColumns,
     base.TreeViewer,
 ):
-    SorterClass = category.CategorySorter
-    defaultTitle = _("Categories")
-    defaultBitmap = "nuvola_places_folder-downloads"
-    coreObjectType = "categories"
+    sorter_class = category.CategorySorter
+    default_title = _("Categories")
+    default_bitmap = "nuvola_places_folder-downloads"
+    core_object_type = "categories"
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("settingsSection", "categoryviewer")
+        kwargs.setdefault("settings_section", "categoryviewer")
         super().__init__(*args, **kwargs)
         for event_type in [
-            category.Category.subjectChangedEventType(),
-            category.Category.exclusiveSubcategoriesChangedEventType(),
-            category.Category.filterChangedEventType(),
+            category.Category.subject_changed_event_type(),
+            category.Category.exclusive_subcategories_changed_event_type(),
+            category.Category.filter_changed_event_type(),
             *category.Category.effective_style_event_types(),
         ]:
-            self.registerObserver(self.on_attribute_changed, event_type)
+            self.register_observer(self.on_attribute_changed, event_type)
 
-    def domainObjectsToView(self):
-        return self.taskFile.categories()
+    def domain_objects_to_view(self):
+        return self.task_file.categories()
 
-    def getSupportedPasteTypes(self):
+    def get_supported_paste_types(self):
         return (category.Category,)
 
     def create_widget(self):
-        image_list = self.createImageList()  # Has side-effects
-        self._columns = self.ordered_columns(self._createColumns())
-        item_popup_menu = self.createCategoryPopupMenu()
+        image_list = self.create_image_list()  # Has side-effects
+        self._columns = self.ordered_columns(self._create_columns())
+        item_popup_menu = self.create_category_popup_menu()
         column_popup_menu = taskcoachlib.gui.menu.ColumnPopupMenu(self)
-        self._popupMenus.extend([item_popup_menu, column_popup_menu])
+        self._popup_menus.extend([item_popup_menu, column_popup_menu])
         widget = widgets.CheckTreeCtrl(
             self,
             self._columns,
-            self.onSelect,
-            self.onCheck,
+            self.on_select,
+            self.on_check,
             uicommand.Edit(viewer=self),
             uicommand.CategoryDragAndDrop(
                 viewer=self, categories=self.presentation()
             ),
             item_popup_menu,
             column_popup_menu,
-            resizeableColumn=0,  # The subject's place once shown
+            resizeable_column=0,  # The subject's place once shown
             validate_drag=self.validate_drag,
-            **self.widgetCreationKeywordArguments()
+            **self.widget_creation_keyword_arguments()
         )
-        widget.SetImageList(image_list)  # pylint: disable=E1101
+        widget.SetImageList(image_list)
         return widget
 
-    def createCategoryPopupMenu(self, local_only=False):
+    def create_category_popup_menu(self, local_only=False):
         return taskcoachlib.gui.menu.CategoryPopupMenu(
-            self.parent, self.taskFile, self, local_only
+            self.parent, self.task_file, self, local_only
         )
 
-    def _createColumns(self):
-        # pylint: disable=W0142,E1101
-        kwargs = dict(resizeCallback=self.onResizeColumn)
+    def _create_columns(self):
+        kwargs = dict(resize_callback=self.on_resize_column)
         columns = [
             widgets.Column(
                 "ordering",
                 "",
-                category.Category.orderingChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                category.Category.ordering_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="ordering"
                 ),
-                imageIndicesCallback=self.orderingImageIndices,
-                renderCallback=lambda category: "",
-                width=self.getColumnWidth("ordering"),
+                image_indices_callback=self.ordering_image_indices,
+                render_callback=lambda category: "",
+                width=self.get_column_width("ordering"),
             ),
             widgets.Column(
                 "subject",
                 _("Subject"),
-                category.Category.subjectChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                category.Category.subject_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="subject"
                 ),
-                imageIndicesCallback=self.subjectImageIndices,
-                width=self.getColumnWidth("subject"),
-                editCallback=self.onEditSubject,
-                editControl=inplace_editor.SubjectCtrl,
+                image_indices_callback=self.subject_image_indices,
+                width=self.get_column_width("subject"),
+                edit_callback=self.on_edit_subject,
+                edit_control=inplace_editor.SubjectCtrl,
                 **kwargs
             ),
             widgets.Column(
                 "description",
                 _("Description"),
-                category.Category.descriptionChangedEventType(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                category.Category.description_changed_event_type(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="description"
                 ),
-                renderCallback=lambda category: category.description(),
-                width=self.getColumnWidth("description"),
-                editCallback=self.onEditDescription,
-                editControl=inplace_editor.DescriptionCtrl,
+                render_callback=lambda category: category.description(),
+                width=self.get_column_width("description"),
+                edit_callback=self.on_edit_description,
+                edit_control=inplace_editor.DescriptionCtrl,
                 **kwargs
             ),
             widgets.Column(
                 "attachments",
                 _("Attachments"),
-                category.Category.attachmentsChangedEventType(),  # pylint: disable=E1101
-                width=self.getColumnWidth("attachments"),
+                category.Category.attachments_changed_event_type(),
+                width=self.get_column_width("attachments"),
                 alignment=wx.LIST_FORMAT_LEFT,
-                imageIndicesCallback=self.attachmentImageIndices,
-                headerImageIndex=image_list_cache.get_index(
+                image_indices_callback=self.attachment_image_indices,
+                header_image_index=image_list_cache.get_index(
                     "nuvola_status_mail-attachment"
                 ),
-                renderCallback=lambda category: "",
+                render_callback=lambda category: "",
                 **kwargs
             ),
         ]
@@ -154,14 +151,14 @@ class BaseCategoryViewer(
             widgets.Column(
                 "notes",
                 _("Notes"),
-                category.Category.notesChangedEventType(),  # pylint: disable=E1101
-                width=self.getColumnWidth("notes"),
+                category.Category.notes_changed_event_type(),
+                width=self.get_column_width("notes"),
                 alignment=wx.LIST_FORMAT_LEFT,
-                imageIndicesCallback=self.noteImageIndices,
-                headerImageIndex=image_list_cache.get_index(
+                image_indices_callback=self.note_image_indices,
+                header_image_index=image_list_cache.get_index(
                     "nuvola_apps_knotes"
                 ),
-                renderCallback=lambda category: "",
+                render_callback=lambda category: "",
                 **kwargs
             )
         )
@@ -169,9 +166,9 @@ class BaseCategoryViewer(
             widgets.Column(
                 "creationDateTime",
                 _("Creation date"),
-                width=self.getColumnWidth("creationDateTime"),
-                renderCallback=self.renderCreationDateTime,
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("creationDateTime"),
+                render_callback=self.render_creation_date_time,
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="creationDateTime"
                 ),
                 **kwargs
@@ -182,9 +179,9 @@ class BaseCategoryViewer(
                 "modificationDateTime",
                 _("Modification date"),
                 category.Category.modification_datetime_changed_event_type(),
-                width=self.getColumnWidth("modificationDateTime"),
-                renderCallback=self.renderModificationDateTime,
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("modificationDateTime"),
+                render_callback=self.render_modification_date_time,
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="modificationDateTime"
                 ),
                 **kwargs
@@ -194,9 +191,9 @@ class BaseCategoryViewer(
             widgets.Column(
                 "id",
                 _("ID"),
-                width=self.getColumnWidth("id"),
-                renderCallback=lambda category: category.id(),
-                sortCallback=uicommand.ViewerSortByCommand(
+                width=self.get_column_width("id"),
+                render_callback=lambda category: category.id(),
+                sort_callback=uicommand.ViewerSortByCommand(
                     viewer=self, value="id"
                 ),
                 **kwargs
@@ -204,7 +201,7 @@ class BaseCategoryViewer(
         )
         return columns
 
-    def createCreationToolBarUICommands(self):
+    def create_creation_toolbar_ui_commands(self):
         return (
             uicommand.CategoryNew(categories=self.presentation()),
             uicommand.NewSubItem(viewer=self),
@@ -213,16 +210,16 @@ class BaseCategoryViewer(
     def check_all_categories(self):
         """Set all categories to filtered (checked) state."""
         for cat in self.presentation():
-            cat.setFiltered(True)
+            cat.set_filtered(True)
         self.refresh()
 
     def uncheck_all_categories(self):
         """Set all categories to unfiltered (unchecked) state."""
         for cat in self.presentation():
-            cat.setFiltered(False)
+            cat.set_filtered(False)
         self.refresh()
 
-    def createColumnUICommands(self):
+    def create_column_ui_commands(self):
         commands = [
             uicommand.ToggleAutoColumnResizing(viewer=self),
             uicommand.Separator(),
@@ -281,64 +278,66 @@ class BaseCategoryViewer(
 
     def on_attribute_changed(self, event):
         if (
-            category.Category.exclusiveSubcategoriesChangedEventType()
+            category.Category.exclusive_subcategories_changed_event_type()
             in event.types()
         ):
-            # We need to refresh the children of the changed item as well
-            # because they have to use radio buttons instead of checkboxes, or
-            # vice versa:
+            # We need to refresh the children of the changed item as
+            # well because they have to use radio buttons instead of
+            # checkboxes, or vice versa:
             items = event.sources()
             for item in items.copy():
                 items |= set(item.children())
-            self.widget.RefreshItems(*items)  # pylint: disable=W0142
+            self.widget.RefreshItems(*items)
         else:
             super().on_attribute_changed(event)
 
-    def onCheck(self, event, final):
+    def on_check(self, event, final):
         category_to_filter = self.widget.GetItemPyData(event.GetItem())
-        category_to_filter.setFiltered(event.GetItem().IsChecked())
-        self.send_viewer_status_event()  # Notify status observers like the status bar
+        category_to_filter.set_filtered(event.GetItem().IsChecked())
+        # Notify status observers like the status bar
+        self.send_viewer_status_event()
 
     def get_is_item_checked(self, item):
         if isinstance(item, category.Category):
-            return item.isFiltered()
+            return item.is_filtered()
         return False
 
     def get_item_parent_has_exclusive_children(self, item):
         parent = item.parent()
-        return parent and parent.hasExclusiveSubcategories()
+        return parent and parent.has_exclusive_subcategories()
 
     def is_showing_categories(self):
         return True
 
-    def statusMessages(self):
+    def status_messages(self):
         status1 = _("Categories: %d selected, %d total") % (
             len(self.curselection()),
             len(self.presentation()),
         )
-        filtered_categories = self.presentation().filteredCategories()
+        filtered_categories = self.presentation().filtered_categories()
         status2 = _("Status: %d filtered") % len(filtered_categories)
         return status1, status2
 
-    def itemEditorClass(self):
+    def item_editor_class(self):
         return dialog.editor.CategoryEditor
 
-    def newItemCommandClass(self):
+    def new_item_command_class(self):
         return command.NewCategoryCommand
 
-    def newSubItemCommandClass(self):
+    def new_sub_item_command_class(self):
         return command.NewSubCategoryCommand
 
-    def deleteItemCommandClass(self):
+    def delete_item_command_class(self):
         return command.DeleteCategoryCommand
 
 
-class CategoryViewer(BaseCategoryViewer):  # pylint: disable=W0223
+class CategoryViewer(BaseCategoryViewer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.filterUICommand.set_choice(settings.view.categoryfiltermatchall)
+        self.filter_ui_command.set_choice(settings.view.categoryfiltermatchall)
 
-    def createModeToolBarUICommands(self):
-        # pylint: disable=W0201
-        self.filterUICommand = uicommand.CategoryViewerFilterChoice()
-        return super().createModeToolBarUICommands() + (self.filterUICommand,)
+    def create_mode_toolbar_ui_commands(self):
+        self.filter_ui_command = uicommand.CategoryViewerFilterChoice()
+        return super().create_mode_toolbar_ui_commands() + (
+            self.filter_ui_command,
+        )

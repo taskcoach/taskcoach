@@ -135,7 +135,7 @@ Built 2026-10-09 and 10 for 2.0.3.5:
   category with Markdown.
 - **Tests**: `MarkdownTest` (the converter), `TextCtrlTest` (toggle,
   links), `EditorTest` and `EffortEditorTest` (buttons, placement,
-  remembered state), `BaseTest` and the persistence tests (the field).
+  remembered state), `test_base.py` and the persistence tests (the field).
   Checked in the app on a virtual display, light theme: the buttons in
   the task and effort editors, the preview of the Welcome sample and
   of three pasted documents (numbered steps holding code, a table with

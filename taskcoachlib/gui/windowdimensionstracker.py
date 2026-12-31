@@ -30,7 +30,7 @@ from taskcoachlib.tools.wxhelper import SIZE_SHARE, most_of
 # also before the first show, proven by years of use without reports
 # (docs/WINDOW_GEOMETRY.md, Direct Placement). Elsewhere placement is
 # observed until quiet.
-_DIRECT_PLACEMENT = operating_system.isWindows() or operating_system.isMac()
+_DIRECT_PLACEMENT = operating_system.is_windows() or operating_system.is_mac()
 
 # Placement steps are checked once neither position nor size changed
 # for a quiet period (docs/WINDOW_GEOMETRY.md, Main Window). Startup
@@ -178,7 +178,7 @@ class WindowGeometryTracker:
         self._resized_at = None  # Last EVT_SIZE not yet followed by idle
 
         # The compositor places windows and never reports positions
-        self._positions_known = not operating_system.isWayland()
+        self._positions_known = not operating_system.is_wayland()
         if not self._positions_known:
             self._trace("Wayland: positions are neither set nor kept")
 

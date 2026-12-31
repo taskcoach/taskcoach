@@ -53,7 +53,7 @@ prerequisites or dependents.
 
 Core fields ([Core Fields](#core-fields)): these columns show a
 collapsed task's subtree value in parentheses, and sorting by them in
-tree mode uses it (`renderedValue()` in `gui/viewer/task.py`, the
+tree mode uses it (`rendered_value()` in `gui/viewer/task.py`, the
 `recursive` argument of each getter). The master loop reads none of
 these subtree values: its entries and statuses use each task's own
 dates.

@@ -17,7 +17,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 from taskcoachlib.gui.icons.icon_library import (
-    icon_catalog, _FALLBACK_ICON, LIST_ICON_SIZE,
+    icon_catalog,
+    _FALLBACK_ICON,
+    LIST_ICON_SIZE,
 )
 from taskcoachlib.meta.debug import log_step
 
@@ -25,14 +27,15 @@ from taskcoachlib.meta.debug import log_step
 class ImageListCache:
     """Global owner of the single shared wx.ImageList for all viewers.
 
-    Icons are loaded lazily on first request via get_index(). All viewers
-    borrow the list via SetImageList (no ownership transfer). Size is set
-    once at construction (from settings or default) and used for all
-    bitmap loads.
+    Icons are loaded lazily on first request via get_index(). All
+    viewers borrow the list via SetImageList (no ownership transfer).
+    Size is set once at construction (from settings or default) and used
+    for all bitmap loads.
     """
 
     def __init__(self, size=LIST_ICON_SIZE):
         import wx
+
         self._size = size
         self._image_list = wx.ImageList(self._size, self._size)
         self._index = {}  # icon_id -> int index in _image_list
@@ -41,7 +44,8 @@ class ImageListCache:
 
     @property
     def size(self):
-        """Icon size (square pixels). All bitmaps loaded at this size."""
+        """Icon size (square pixels). All bitmaps loaded at this
+        size."""
         return self._size
 
     @property
@@ -61,12 +65,14 @@ class ImageListCache:
             )
 
     def get_index(self, icon_id):
-        """Return ImageList index for icon_id, loading lazily on first call.
+        """Return ImageList index for icon_id, loading lazily on first
+        call.
 
-        Uses icon.get_bitmap() directly (not icon_catalog.get_bitmap()) to avoid
-        icon_catalog's own fallback logic which would duplicate the fallback bitmap
-        as a separate ImageList entry per failed icon. On failure: logs error
-        and returns the single shared fallback index.
+        Uses icon.get_bitmap() directly (not icon_catalog.get_bitmap())
+        to avoid icon_catalog's own fallback logic which would duplicate
+        the fallback bitmap as a separate ImageList entry per failed
+        icon. On failure: logs error and returns the single shared
+        fallback index.
         """
         idx = self._index.get(icon_id)
         if idx is None:
@@ -77,8 +83,8 @@ class ImageListCache:
                     idx = self._image_list.Add(bitmap)
                 else:
                     log_step(
-                        "Icon '{}' bitmap failed at size {}, using fallback".format(
-                            icon_id, self._size),
+                        "Icon '{}' bitmap failed at size {}, using "
+                        "fallback".format(icon_id, self._size),
                         prefix="ICON",
                     )
                     idx = self._fallback_idx
@@ -104,14 +110,15 @@ image_list_cache = None  # initialized in init()
 
 
 def init():
-    """Create the image_list_cache singleton. Call after icon_library.init()."""
+    """Create the image_list_cache singleton. Call after
+    icon_library.init()."""
     global image_list_cache
     image_list_cache = ImageListCache()
 
 
 def __getattr__(name):
-    """Delegate attribute access to the singleton so callers can import the
-    module and use image_list_cache.get_index(...) directly."""
+    """Delegate attribute access to the singleton so callers can import
+    the module and use image_list_cache.get_index(...) directly."""
     if image_list_cache is not None:
         return getattr(image_list_cache, name)
     raise AttributeError(

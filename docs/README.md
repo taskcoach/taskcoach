@@ -15,18 +15,21 @@ cd taskcoach
 ./taskcoach-run.sh
 ```
 
-`setup.sh` detects the distribution and runs its setup script
-(`setup_debian13_trixie.sh` and the like): the system packages, and a
-virtual environment in `.venv` for the rest. `taskcoach-run.sh`
-starts Task Coach in that environment. Options and troubleshooting:
+`setup.sh` detects the distribution and installs the system packages,
+and a virtual environment in `.venv` for the rest: on Debian and
+Ubuntu itself, on Arch and Fedora through `setup_arch.sh` and
+`setup_fedora.sh`. It needs Python 3.11: on Ubuntu 22.04 (3.10) run
+`setup_ubuntu2204_jammy.sh` instead. `taskcoach-run.sh` starts Task
+Coach in that environment. Options and troubleshooting:
 [DEBIAN_BOOKWORM_SETUP.md](DEBIAN_BOOKWORM_SETUP.md).
 
 `./test_taskcoach.sh` checks an installation from source: the Python
 version, the dependencies, the module imports, and that Task Coach's
 own tree widget is loaded.
 
-The tray icon on Linux needs libayatana-appindicator, which the setup
-scripts install; by hand:
+The tray icon on Linux needs PyGObject and libayatana-appindicator.
+`setup.sh` installs the second only, the scripts named for a Debian or
+Ubuntu release neither; by hand:
 
 ```bash
 sudo apt install python3-gi gir1.2-ayatanaappindicator3-0.1   # Debian, Ubuntu
@@ -112,7 +115,7 @@ Key packages in `taskcoachlib/`:
 | [LOCALE.md](LOCALE.md) | Locale and regional settings |
 | [TRANSLATIONS.md](TRANSLATIONS.md) | How translations work, and contributing them |
 | [SPELLCHECKING.md](SPELLCHECKING.md) | Spell checking |
-| [MARKDOWN.md](MARKDOWN.md) | A Markdown preview of descriptions, requested and parked: the open question |
+| [MARKDOWN.md](MARKDOWN.md) | The Markdown preview of descriptions: decisions, what is built, known gaps |
 | [SYNC.md](SYNC.md) | Synchronization, a possible future feature |
 | [TODO_TXT.md](TODO_TXT.md) | Todo.txt, removed: why, and how to bring it back |
 | [SPOKEN_REMINDERS.md](SPOKEN_REMINDERS.md) | Spoken reminders, removed: why, a better way, and how to bring them back |

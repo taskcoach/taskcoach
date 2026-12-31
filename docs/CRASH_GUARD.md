@@ -106,7 +106,7 @@ raises again. The calendar's event drag (`widgets/wxevents.py`) and
 its period width drag (`wxSchedulerPaint.py`) raised before they
 reset, so they went on following the mouse. Each window that takes
 the mouse ends its drag on that event and releases only while
-`HasCapture()`; `MouseCaptureTest` fails on a file that captures the
+`HasCapture()`; `test_mouse_capture.py` fails on a file that captures the
 mouse without handling it.
 
 ---

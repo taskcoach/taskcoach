@@ -25,7 +25,7 @@ from wx.lib import sized_controls
 from taskcoachlib.tools import wxhelper
 
 
-class VersionDialog(sized_controls.SizedDialog):  # pylint: disable=R0904,R0901
+class VersionDialog(sized_controls.SizedDialog):
     """Base class for dialogs that announce a new version (and variants
     thereof)."""
 
@@ -37,12 +37,12 @@ class VersionDialog(sized_controls.SizedDialog):  # pylint: disable=R0904,R0901
         super().__init__(title=self.title, *args, **kwargs)
         pane = self.GetContentsPane()
         pane.SetSizerType("vertical")
-        self.messageInfo = dict(
+        self.message_info = dict(
             version=version,
             name=meta.data.name,
             currentVersion=meta.data.version_full,
         )
-        self.createInterior(pane)
+        self.create_interior(pane)
         self.check = wx.CheckBox(pane, label=_("Notify me of new versions."))
         self.check.SetValue(settings.version.notify)
         button_sizer = self.CreateStdDialogButtonSizer(wx.OK)
@@ -50,19 +50,19 @@ class VersionDialog(sized_controls.SizedDialog):  # pylint: disable=R0904,R0901
         self.Fit()
         wxhelper.centre_on_parent(self)
         wxhelper.get_dialog_button(button_sizer, wx.ID_OK).Bind(
-            wx.EVT_BUTTON, self.onClose
+            wx.EVT_BUTTON, self.on_close
         )
-        self.Bind(wx.EVT_CLOSE, self.onClose)
+        self.Bind(wx.EVT_CLOSE, self.on_close)
 
-    def createInterior(self, pane):
-        """Create the interior parts of the dialog, i.e. the message for the
-        user."""
+    def create_interior(self, pane):
+        """Create the interior parts of the dialog, i.e. the message for
+        the user."""
         raise NotImplementedError
 
-    def onClose(self, event):
-        """When the user closes the dialog, remember whether (s)he wants to be
-        notified of new versions. Destroyed: a hidden one stayed until
-        the program ended."""
+    def on_close(self, event):
+        """When the user closes the dialog, remember whether (s)he wants
+        to be notified of new versions. Destroyed: a hidden one stayed
+        until the program ended."""
         settings.version.notify = self.check.GetValue()
         self.Destroy()
 
@@ -70,18 +70,18 @@ class VersionDialog(sized_controls.SizedDialog):  # pylint: disable=R0904,R0901
 class NewVersionDialog(VersionDialog):
     title = _("New version of %(name)s available") % dict(name=meta.data.name)
 
-    def createInterior(self, panel):
+    def create_interior(self, panel):
         wx.StaticText(
             panel,
             label=_("You are using %(name)s version %(currentVersion)s.")
-            % self.messageInfo,
+            % self.message_info,
         )
         url_panel = sized_controls.SizedPanel(panel)
         url_panel.SetSizerType("horizontal")
         wx.StaticText(
             url_panel,
             label=_("Version %(version)s of %(name)s is available from")
-            % self.messageInfo,
+            % self.message_info,
         )
         hyperlink.HyperLinkCtrl(
             url_panel,
@@ -93,24 +93,24 @@ class NewVersionDialog(VersionDialog):
 class VersionUpToDateDialog(VersionDialog):
     title = _("%(name)s is up to date") % dict(name=meta.data.name)
 
-    def createInterior(self, panel):
+    def create_interior(self, panel):
         wx.StaticText(
             panel,
             label=_("%(name)s is up to date at version %(version)s.")
-            % self.messageInfo,
+            % self.message_info,
         )
 
 
 class NoVersionDialog(VersionDialog):
     title = _("Couldn't find out latest version")
 
-    def createInterior(self, panel):
+    def create_interior(self, panel):
         wx.StaticText(
             panel,
             label=_(
                 "Couldn't find out what the latest " "version of %(name)s is."
             )
-            % self.messageInfo,
+            % self.message_info,
         )
         wx.StaticText(panel, label=self.message)
 
@@ -118,19 +118,19 @@ class NoVersionDialog(VersionDialog):
 class PrereleaseVersionDialog(VersionDialog):
     title = _("Prerelease version")
 
-    def createInterior(self, panel):
+    def create_interior(self, panel):
         wx.StaticText(
             panel,
             label=_(
                 "You are using %(name)s prerelease "
                 "version %(currentVersion)s."
             )
-            % self.messageInfo,
+            % self.message_info,
         )
         wx.StaticText(
             panel,
             label=_(
                 "The latest released version of " "%(name)s is %(version)s."
             )
-            % self.messageInfo,
+            % self.message_info,
         )

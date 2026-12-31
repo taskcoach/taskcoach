@@ -35,7 +35,7 @@ def new_file():
 
 def save_and_reload(task_file):
     filename = os.path.join(tempfile.mkdtemp(), "probe.tsk")
-    task_file.setFilename(filename)
+    task_file.set_filename(filename)
     task_file.save()
     task_file.close()
     task_file.stop()
@@ -65,7 +65,7 @@ def paste_task_with_note():
     task_file, home = new_file()
     paint = task.Task(subject="Paint")
     colours = note.Note(subject="Colours")
-    paint.addNote(colours)
+    paint.add_note(colours)
     task_file.tasks().append(paint)
     command.ToggleCategoryCommand(None, [colours], category=home).do()
     command.CopyCommand(task_file.tasks(), [paint]).do()
@@ -88,7 +88,7 @@ def paste_note_in_editor():
     task_file, home = new_file()
     first, second = task.Task(subject="A"), task.Task(subject="B")
     colours = note.Note(subject="Colours")
-    first.addNote(colours)
+    first.add_note(colours)
     task_file.tasks().extend([first, second])
     command.ToggleCategoryCommand(None, [colours], category=home).do()
     command.CopyCommand(None, [colours]).do()

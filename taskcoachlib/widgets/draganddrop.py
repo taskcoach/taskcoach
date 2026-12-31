@@ -1,7 +1,8 @@
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
-Copyright (C) 2011 Tobias Gradl <https://sourceforge.net/users/greentomato>
+Copyright (C) 2011 Tobias Gradl
+<https://sourceforge.net/users/greentomato>
 
 Task Coach is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -95,7 +96,6 @@ class DropTarget(wx.DropTarget):
         self.reinit()
 
     def reinit(self):
-        # pylint: disable=W0201
         self._text_data = wx.TextDataObject()
         self._file_data = wx.FileDataObject()
         # Only Outlook drags this format (docs/EMAIL_ATTACHMENTS.md)
@@ -115,16 +115,16 @@ class DropTarget(wx.DropTarget):
             self.__composite.Add(data_object)
         self.SetDataObject(self.__composite)
 
-    def OnDragOver(self, x, y, result):  # pylint: disable=W0221
+    def OnDragOver(self, x, y, result):
         if self.__on_drag_over_callback is None:
             return result
         self.__on_drag_over_callback(x, y, result)
         return wx.DragCopy
 
-    def OnDrop(self, x, y):  # pylint: disable=W0613,W0221
+    def OnDrop(self, x, y):
         return True
 
-    def OnData(self, x, y, result):  # pylint: disable=W0613
+    def OnData(self, x, y, result):
         self.GetData()
         self.dispatch(x, y, *self.get_received_format_type_and_id())
         self.reinit()
@@ -275,7 +275,7 @@ def hover_expander(ctrl):
     return expander
 
 
-class TreeHelperMixin(object):
+class TreeHelperMixin:
     """This class provides methods that are not part of the API of any
     tree control, but are convenient to have available."""
 
@@ -301,7 +301,8 @@ class TreeHelperMixin(object):
 class TreeCtrlDragAndDropMixin(TreeHelperMixin):
     """This is a mixin class that can be used to easily implement
     dragging and dropping of tree items. It can be mixed in with
-    wx.TreeCtrl, wx.gizmos.TreeListCtrl, or wx.lib.customtree.CustomTreeCtrl.
+    wx.TreeCtrl, wx.gizmos.TreeListCtrl, or
+    wx.lib.customtree.CustomTreeCtrl.
 
     To use it derive a new class from this class and one of the tree
     controls, e.g.:
@@ -312,7 +313,8 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
     dropped an item on top of another item. It's up to you to decide how
     to handle the drop. If you are using this mixin together with the
     VirtualTree mixin, it makes sense to rearrange your underlying data
-    and then call RefreshItems to let the virtual tree refresh itself."""
+    and then call RefreshItems to let the virtual tree refresh
+    itself."""
 
     def __init__(self, *args, **kwargs):
         kwargs["style"] = (
@@ -323,7 +325,8 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
         patterns.later.soon(self, self.__safe_late_init)
 
     def __safe_late_init(self):
-        """Safely perform late initialization, guarding against deleted C++ objects."""
+        """Safely perform late initialization, guarding against deleted
+        C++ objects."""
         try:
             if self:
                 self._late_init()
@@ -351,9 +354,9 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
         raise NotImplementedError
 
     def on_begin_drag(self, event):
-        """This method is called when the drag starts. It either allows the
-        drag and starts it or it vetoes the drag when the the root item is one
-        of the dragged items."""
+        """This method is called when the drag starts. It either allows
+        the drag and starts it or it vetoes the drag when the the root
+        item is one of the dragged items."""
         column = self._column_hit_test(self._drag_start_pos)
         selections = self.GetSelections()
         self._drag_items = (
@@ -388,11 +391,13 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
 
     def on_end_drag(self, event):
         self.stop_dragging()
-        # Use HitTest to determine actual drop target, not event.GetItem()
-        # which may return the last highlighted item even when outside
+        # Use HitTest to determine actual drop target, not
+        # event.GetItem() which may return the last highlighted item
+        # even when outside
         hit_item, flags, drop_column = self.HitTest(event.GetPoint())
 
-        # Check if drop is outside items (left, right, above, below, or nowhere)
+        # Check if drop is outside items (left, right, above, below, or
+        # nowhere)
         outside_flags = (
             wx.TREE_HITTEST_TOLEFT
             | wx.TREE_HITTEST_TORIGHT
@@ -422,12 +427,13 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
                 drop_target, self._drag_items, part, actual_drop_column
             )
         else:
-            # Work around an issue with HyperTreeList. HyperTreeList will
-            # restore the selection to the last item highlighted by the drag,
-            # after we have processed the end drag event. That's not what we
-            # want, so clear the selection later, after
-            # HyperTreeList did its (wrong) thing and reselect the previously
-            # dragged item.
+            # Work around an issue with HyperTreeList. HyperTreeList
+            # will restore the selection to the last item highlighted by
+            # the drag, after we have processed the end drag event.
+            # That's not what we want, so clear the selection later,
+            # after
+            # HyperTreeList did its (wrong) thing and reselect the
+            # previously dragged item.
             patterns.later.soon(
                 self, self.__safe_select, self.__dragged_objects()
             )
@@ -515,7 +521,8 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
         main_win.Refresh()
 
     def on_key_during_drag(self, event):
-        """Handle key presses during drag - Escape cancels the operation."""
+        """Handle key presses during drag - Escape cancels the
+        operation."""
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.stop_dragging()
             self._drag_items = []
@@ -530,7 +537,8 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
         self.GetMainWindow().SetCursor(_link_cursor(self.GetMainWindow()))
 
     def set_cursor_to_home(self):
-        """Set cursor to home folder icon when over root drop locations."""
+        """Set cursor to home folder icon when over root drop
+        locations."""
         self.GetMainWindow().SetCursor(_home_cursor(self.GetMainWindow()))
 
     def set_cursor_to_dropping_impossible(self):
@@ -548,7 +556,8 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
             header_win.SetCursor(wx.NullCursor)
 
     def on_dragging_over_header(self, event):
-        """Handle mouse motion over the header window during dragging."""
+        """Handle mouse motion over the header window during
+        dragging."""
         if not self._drag_items:
             event.Skip()
             return
@@ -585,13 +594,15 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
         event.Skip()
 
     def _is_prereq_or_dep_column(self, column):
-        """Check if the column index is a prerequisites or dependencies column."""
+        """Check if the column index is a prerequisites or dependencies
+        column."""
         if column < 0:
             return False
         try:
-            # Try to get column name via _getColumn (available in TreeListCtrl)
-            if hasattr(self, "_getColumn"):
-                col = self._getColumn(column)
+            # Try to get column name via _get_column (available in
+            # TreeListCtrl)
+            if hasattr(self, "_get_column"):
+                col = self._get_column(column)
                 if hasattr(col, "name"):
                     name = col.name()
                     return name in ("prerequisites", "dependencies")
@@ -610,7 +621,8 @@ class TreeCtrlDragAndDropMixin(TreeHelperMixin):
                 return is_valid
 
         if drop_target:
-            # Dropping on hidden root is always valid (makes items root-level)
+            # Dropping on hidden root is always valid (makes items
+            # root-level)
             if drop_target == self.GetRootItem():
                 return True
             invalid_drop_targets = set(self._drag_items)

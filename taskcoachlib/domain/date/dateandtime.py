@@ -30,15 +30,15 @@ class DateTime(StrftimeFix, datetime.datetime):
     fractions of a second (docs/MASTER_SCHEDULER_REFACTOR.md, Time
     Resolution). DateTime() is the unset date, the latest one."""
 
-    secondsPerMinute = 60
-    minutesPerHour = 60
-    hoursPerDay = 24
-    secondsPerHour = minutesPerHour * secondsPerMinute
-    secondsPerDay = hoursPerDay * secondsPerHour
+    seconds_per_minute = 60
+    minutes_per_hour = 60
+    hours_per_day = 24
+    seconds_per_hour = minutes_per_hour * seconds_per_minute
+    seconds_per_day = hours_per_day * seconds_per_hour
 
     def __new__(cls, *args, **kwargs):
         if not args and not kwargs:
-            max = datetime.datetime.max  # pylint: disable=W0622
+            max = datetime.datetime.max
             args = (
                 max.year,
                 max.month,
@@ -53,35 +53,32 @@ class DateTime(StrftimeFix, datetime.datetime):
         return datetime.datetime.__new__(cls, *args, **kwargs)
 
     @staticmethod
-    def fromDateTime(dateTime):
+    def fromDateTime(date_time):
         return DateTime(
-            year=dateTime.year,
-            month=dateTime.month,
-            day=dateTime.day,
-            hour=dateTime.hour,
-            minute=dateTime.minute,
-            second=dateTime.second,
+            year=date_time.year,
+            month=date_time.month,
+            day=date_time.day,
+            hour=date_time.hour,
+            minute=date_time.minute,
+            second=date_time.second,
         )
 
     def date(self):
         return Date(self.year, self.month, self.day)
 
-    def weeknumber(self):
-        return self.isocalendar()[1]
-
     def weekday(self):
         return self.isoweekday()  # Sunday = 7, Monday = 1, etc.
 
     def toordinal(self):
-        """Return the ordinal number of the day, plus a fraction between 0 and
-        1 for parts of the day."""
+        """Return the ordinal number of the day, plus a fraction between
+        0 and 1 for parts of the day."""
         ordinal = super().toordinal()
         seconds = (
-            self.hour * self.secondsPerHour
-            + self.minute * self.secondsPerMinute
+            self.hour * self.seconds_per_hour
+            + self.minute * self.seconds_per_minute
             + self.second
         )
-        return ordinal + (seconds / float(self.secondsPerDay))
+        return ordinal + (seconds / float(self.seconds_per_day))
 
     def startOfDay(self):
         return self.replace(hour=0, minute=0, second=0)
@@ -122,9 +119,10 @@ class DateTime(StrftimeFix, datetime.datetime):
                 pass
 
     def __sub__(self, other):
-        """Make sure substraction returns instances of the right classes."""
+        """Make sure substraction returns instances of the right
+        classes."""
         if self == DateTime() and isinstance(other, datetime.datetime):
-            max = timedelta.TimeDelta.max  # pylint: disable=W0622
+            max = timedelta.TimeDelta.max
             return timedelta.TimeDelta(max.days, max.seconds)
         result = super().__sub__(other)
         if isinstance(result, datetime.timedelta):
@@ -182,14 +180,14 @@ class Timestamp(DateTime):
         )
 
 
-def parseDateTime(string, *time_defaults):
+def parse_date_time(string, *time_defaults):
     if string in ("", "None"):
         return None
     else:
         args = [int(arg) for arg in re.split("[-:. ]", string)]
         if len(args) == 3:  # We parsed a date, no time
             args.extend(time_defaults)
-        return DateTime(*args)  # pylint: disable=W0142
+        return DateTime(*args)
 
 
 def Now():

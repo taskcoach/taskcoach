@@ -42,7 +42,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
     def __init__(
         self,
         parent,
-        taskList,
+        task_list,
         on_select,
         on_edit,
         on_create,
@@ -51,38 +51,38 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         *args,
         **kwargs
     ):
-        self.getItemTooltipData = parent.getItemTooltipData
+        self.get_item_tooltip_data = parent.get_item_tooltip_data
 
         self.__on_drop_url_callback = kwargs.pop("on_drop_url", None)
         self.__on_drop_files_callback = kwargs.pop("on_drop_files", None)
         self.__on_drop_mail_callback = kwargs.pop("on_drop_mail", None)
 
-        self.dropTarget = draganddrop.DropTarget(
+        self.drop_target = draganddrop.DropTarget(
             self.on_drop_url, self.on_drop_files, self.on_drop_mail
         )
 
         super().__init__(parent, wx.ID_ANY, *args, **kwargs)
 
-        self.SetDropTarget(self.dropTarget)
+        self.SetDropTarget(self.drop_target)
 
-        self.selectCommand = on_select
-        self.editCommand = on_edit
-        self.createCommand = on_create
-        self.changeConfigCb = on_change_config
-        self.popupMenu = popup_menu
+        self.select_command = on_select
+        self.edit_command = on_edit
+        self.create_command = on_create
+        self.change_config_cb = on_change_config
+        self.popup_menu = popup_menu
 
         self.__tip = tooltip.SimpleToolTip(self)
         self.__selection = []
 
-        self.__showNoPlannedStartDate = False
-        self.__showNoDueDate = False
-        self.__showUnplanned = False
+        self.__show_no_planned_start_date = False
+        self.__show_no_due_date = False
+        self.__show_unplanned = False
 
         self.SetShowWorkHour(False)
         self.SetResizable(True)
 
-        self.taskList = taskList
-        self.RefreshAllItems(0)
+        self.task_list = task_list
+        self.refresh_all_items(0)
 
         self.Bind(EVT_SCHEDULE_ACTIVATED, self.on_activation)
         self.Bind(EVT_SCHEDULE_RIGHT_CLICK, self.on_popup)
@@ -96,7 +96,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         date_time, includeMinutes=False  # noqa: N803 (wxScheduler's)
     ):
         return render.time(
-            TaskSchedule.tcDateTime(date_time), minutes=includeMinutes
+            TaskSchedule.tc_date_time(date_time), minutes=includeMinutes
         )
 
     def _handle_drop(self, x, y, dropped_object, cb):
@@ -113,11 +113,11 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
                     cb(
                         None,
                         dropped_object,
-                        plannedStartDateTime=datetime,
-                        dueDateTime=datetime.endOfDay(),
+                        planned_start_date_time=datetime,
+                        due_date_time=datetime.endOfDay(),
                     )
 
-    def GetPrintout(self, settings):
+    def get_printout(self, settings):
         return wxReportScheduler(
             self.GetViewType(),
             self.GetStyle(),
@@ -137,45 +137,46 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
     def on_drop_mail(self, x, y, mails):
         self._handle_drop(x, y, mails, self.__on_drop_mail_callback)
 
-    def SetShowNoStartDate(self, do_show):
-        self.__showNoPlannedStartDate = do_show
-        self.RefreshAllItems(0)
+    def set_show_no_start_date(self, do_show):
+        self.__show_no_planned_start_date = do_show
+        self.refresh_all_items(0)
 
-    def SetShowNoDueDate(self, do_show):
-        self.__showNoDueDate = do_show
-        self.RefreshAllItems(0)
+    def set_show_no_due_date(self, do_show):
+        self.__show_no_due_date = do_show
+        self.refresh_all_items(0)
 
-    def SetShowUnplanned(self, do_show):
-        self.__showUnplanned = do_show
-        self.RefreshAllItems(0)
+    def set_show_unplanned(self, do_show):
+        self.__show_unplanned = do_show
+        self.refresh_all_items(0)
 
-    def on_change_config(self, event):  # pylint: disable=W0613
-        self.changeConfigCb()
+    def on_change_config(self, event):
+        self.change_config_cb()
 
     def Select(self, schedule=None):
         if self.__selection:
-            self.taskMap[self.__selection[0].id()].SetSelected(False)
+            self.task_map[self.__selection[0].id()].set_selected(False)
 
         if schedule is None:
             self.__selection = []
         else:
             self.__selection = [schedule.task]
-            schedule.SetSelected(True)
+            schedule.set_selected(True)
 
         patterns.later.soon(self, self.__safe_select_command)
 
     def __safe_select_command(self):
-        """Safely call selectCommand, guarding against deleted C++ objects."""
+        """Safely call select_command, guarding against deleted C++
+        objects."""
         try:
             if self:
-                self.selectCommand()
+                self.select_command()
         except RuntimeError:
             # wrapped C/C++ object has been deleted
             pass
 
     def select_task(self, task):
-        if task.id() in self.taskMap:
-            self.Select(self.taskMap[task.id()])
+        if task.id() in self.task_map:
+            self.Select(self.task_map[task.id()])
 
     def on_activation(self, event):
         self.SetFocus()
@@ -186,10 +187,11 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         patterns.later.soon(self, self.__safe_popup_menu)
 
     def __safe_popup_menu(self):
-        """Safely show popup menu, guarding against deleted C++ objects."""
+        """Safely show popup menu, guarding against deleted C++
+        objects."""
         try:
             if self:
-                self.PopupMenu(self.popupMenu)
+                self.PopupMenu(self.popup_menu)
         except RuntimeError:
             # wrapped C/C++ object has been deleted
             pass
@@ -197,7 +199,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
     def on_edit(self, event):
         if event.schedule is None:
             if event.date is not None:
-                self.createCommand(
+                self.create_command(
                     date.DateTime(
                         event.date.GetYear(),
                         event.date.GetMonth() + 1,
@@ -208,9 +210,9 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
                     )
                 )
         else:
-            self.editCommand(event.schedule.task)
+            self.edit_command(event.schedule.task)
 
-    def RefreshAllItems(self, count):  # pylint: disable=W0613
+    def refresh_all_items(self, count):
         x, y = self.GetViewStart()
         selection_id = None
         if self.__selection:
@@ -220,40 +222,40 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         self.DeleteAll()
 
         schedules = []
-        self.taskMap = {}  # pylint: disable=W0201
+        self.task_map = {}
         max_date_time = date.DateTime()
 
-        for task in self.taskList:
+        for task in self.task_list:
             if (
-                task.plannedStartDateTime() == max_date_time
+                task.planned_start_date_time() == max_date_time
                 or not task.completed()
             ):
                 if (
-                    task.plannedStartDateTime() == max_date_time
-                    and not self.__showNoPlannedStartDate
+                    task.planned_start_date_time() == max_date_time
+                    and not self.__show_no_planned_start_date
                 ):
                     continue
 
                 if (
-                    task.dueDateTime() == max_date_time
-                    and not self.__showNoDueDate
+                    task.due_date_time() == max_date_time
+                    and not self.__show_no_due_date
                 ):
                     continue
 
-                if not self.__showUnplanned:
+                if not self.__show_unplanned:
                     if (
-                        task.plannedStartDateTime() == max_date_time
-                        and task.dueDateTime() == max_date_time
+                        task.planned_start_date_time() == max_date_time
+                        and task.due_date_time() == max_date_time
                     ):
                         continue
 
             schedule = TaskSchedule(task)
             schedules.append(schedule)
-            self.taskMap[task.id()] = schedule
+            self.task_map[task.id()] = schedule
 
             if task.id() == selection_id:
                 self.__selection = [task]
-                schedule.SetSelected(True)
+                schedule.set_selected(True)
 
         self.Add(schedules)
         patterns.later.soon(self, self.__safe_select_command)
@@ -269,54 +271,54 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
             do_show = True
 
             if (
-                task.plannedStartDateTime() == date.DateTime()
-                and task.dueDateTime() == date.DateTime()
-                and not self.__showUnplanned
+                task.planned_start_date_time() == date.DateTime()
+                and task.due_date_time() == date.DateTime()
+                and not self.__show_unplanned
             ):
                 do_show = False
 
             if (
-                task.plannedStartDateTime() == date.DateTime()
-                and not self.__showNoPlannedStartDate
+                task.planned_start_date_time() == date.DateTime()
+                and not self.__show_no_planned_start_date
             ):
                 do_show = False
 
             if (
-                task.dueDateTime() == date.DateTime()
-                and not self.__showNoDueDate
+                task.due_date_time() == date.DateTime()
+                and not self.__show_no_due_date
             ):
                 do_show = False
 
             # Special case
 
             if (
-                task.plannedStartDateTime() != date.DateTime()
+                task.planned_start_date_time() != date.DateTime()
                 and task.completed()
             ):
                 do_show = True
 
             if do_show:
-                if task.id() in self.taskMap:
-                    schedule = self.taskMap[task.id()]
+                if task.id() in self.task_map:
+                    schedule = self.task_map[task.id()]
                     schedule.update()
                 else:
                     schedule = TaskSchedule(task)
-                    self.taskMap[task.id()] = schedule
+                    self.task_map[task.id()] = schedule
                     self.Add([schedule])
 
                 if task.id() == selection_id:
                     self.__selection = [task]
-                    schedule.SetSelected(True)
+                    schedule.set_selected(True)
             else:
-                if task.id() in self.taskMap:
-                    self.Delete(self.taskMap[task.id()])
-                    del self.taskMap[task.id()]
+                if task.id() in self.task_map:
+                    self.Delete(self.task_map[task.id()])
+                    del self.task_map[task.id()]
                     if (
                         self.__selection
                         and self.__selection[0].id() == task.id()
                     ):
                         self.__selection = []
-                        patterns.later.soon(self, self.selectCommand)
+                        patterns.later.soon(self, self.select_command)
 
     def GetItemCount(self):
         return len(self.GetSchedules())
@@ -335,7 +337,7 @@ class _CalendarContent(tooltip.ToolTipMixin, wxScheduler):
         if schedule and isinstance(schedule, TaskSchedule):
             item = schedule.task
 
-            tooltip_data = self.getItemTooltipData(item)
+            tooltip_data = self.get_item_tooltip_data(item)
             do_show = any(data[1] for data in tooltip_data)
             if do_show:
                 self.__tip.set_data(tooltip_data)
@@ -364,7 +366,7 @@ class Calendar(wx.Panel):
     def __init__(
         self,
         parent,
-        taskList,
+        task_list,
         on_select,
         on_edit,
         on_create,
@@ -372,14 +374,14 @@ class Calendar(wx.Panel):
         *args,
         **kwargs
     ):
-        self.getItemTooltipData = parent.getItemTooltipData
+        self.get_item_tooltip_data = parent.get_item_tooltip_data
 
         super().__init__(parent)
 
         self._headers = wx.Panel(self)
         self._content = _CalendarContent(
             self,
-            taskList,
+            task_list,
             on_select,
             on_edit,
             on_create,
@@ -401,23 +403,23 @@ class Calendar(wx.Panel):
     def Draw(self, dc):
         self._content.Draw(dc)
 
-    def SetShowNoStartDate(self, do_show):
-        self._content.SetShowNoStartDate(do_show)
+    def set_show_no_start_date(self, do_show):
+        self._content.set_show_no_start_date(do_show)
 
-    def SetShowNoDueDate(self, do_show):
-        self._content.SetShowNoDueDate(do_show)
+    def set_show_no_due_date(self, do_show):
+        self._content.set_show_no_due_date(do_show)
 
-    def SetShowUnplanned(self, do_show):
-        self._content.SetShowUnplanned(do_show)
+    def set_show_unplanned(self, do_show):
+        self._content.set_show_unplanned(do_show)
 
-    def SetWeekStartMonday(self):
+    def set_week_start_monday(self):
         self._content.SetWeekStart(wxSCHEDULER_WEEKSTART_MONDAY)
 
-    def SetWeekStartSunday(self):
+    def set_week_start_sunday(self):
         self._content.SetWeekStart(wxSCHEDULER_WEEKSTART_SUNDAY)
 
-    def RefreshAllItems(self, count):
-        self._content.RefreshAllItems(count)
+    def refresh_all_items(self, count):
+        self._content.refresh_all_items(count)
 
     def RefreshItems(self, *args):
         self._content.RefreshItems(*args)
@@ -450,15 +452,15 @@ class TaskSchedule(wxSchedule):
         self.clientdata = task
         self.update()
 
-    def SetSelected(self, selected):
+    def set_selected(self, selected):
         self.Freeze()
         try:
             if selected:
                 self.color = wx.SystemSettings.GetColour(
                     wx.SYS_COLOUR_HIGHLIGHT
                 )
-                # On MS Windows, the selection background is very dark. If
-                # the foreground color is too dark, invert it.
+                # On MS Windows, the selection background is very dark.
+                # If the foreground color is too dark, invert it.
                 color = self.task.shown_fg_color() or (0, 0, 0)
                 if len(color) == 3:
                     r, g, b = color
@@ -478,21 +480,21 @@ class TaskSchedule(wxSchedule):
 
     def SetStart(self, start):
         command.EditPlannedStartDateTimeCommand(
-            items=[self.task], newValue=self.tcDateTime(start)
+            items=[self.task], new_value=self.tc_date_time(start)
         ).do()
 
     def SetEnd(self, end):
         if self.task.completed():
             command.EditCompletionDateTimeCommand(
-                items=[self.task], newValue=self.tcDateTime(end)
+                items=[self.task], new_value=self.tc_date_time(end)
             ).do()
         else:
             command.EditDueDateTimeCommand(
-                items=[self.task], newValue=self.tcDateTime(end)
+                items=[self.task], new_value=self.tc_date_time(end)
             ).do()
 
     def Offset(self, ts):
-        has_start = self.task.plannedStartDateTime() != date.DateTime()
+        has_start = self.task.planned_start_date_time() != date.DateTime()
         if has_start:
             start = self.GetStart()
             start.Add(ts)
@@ -501,20 +503,20 @@ class TaskSchedule(wxSchedule):
             # Stored Duration); a completed task's end is its completion
             command.EditPlannedStartDateTimeCommand(
                 items=[self.task],
-                newValue=self.tcDateTime(start),
+                new_value=self.tc_date_time(start),
                 keep_delta=not self.task.completed(),
             ).do()
         if self.task.completed():
             end = self.GetEnd()
             end.Add(ts)
             command.EditCompletionDateTimeCommand(
-                items=[self.task], newValue=self.tcDateTime(end)
+                items=[self.task], new_value=self.tc_date_time(end)
             ).do()
-        elif not has_start and self.task.dueDateTime() != date.DateTime():
+        elif not has_start and self.task.due_date_time() != date.DateTime():
             end = self.GetEnd()
             end.Add(ts)
             command.EditDueDateTimeCommand(
-                items=[self.task], newValue=self.tcDateTime(end)
+                items=[self.task], new_value=self.tc_date_time(end)
             ).do()
 
     @property
@@ -526,17 +528,17 @@ class TaskSchedule(wxSchedule):
         try:
             self.description = self.task.subject()
 
-            self.start = self.wxDateTime(
-                self.task.plannedStartDateTime(),
-                self.tupleFromDateTime(date.Now().startOfDay()),
+            self.start = self.wx_date_time(
+                self.task.planned_start_date_time(),
+                self.tuple_from_date_time(date.Now().startOfDay()),
             )
             end = (
-                self.task.completionDateTime()
+                self.task.completion_date_time()
                 if self.task.completed()
-                else self.task.dueDateTime()
+                else self.task.due_date_time()
             )
-            self.end = self.wxDateTime(
-                end, self.tupleFromDateTime(date.Now().endOfDay())
+            self.end = self.wx_date_time(
+                end, self.tuple_from_date_time(date.Now().endOfDay())
             )
 
             if self.task.completed():
@@ -558,11 +560,11 @@ class TaskSchedule(wxSchedule):
             if self.task.notes():
                 self.icon_ids.append("nuvola_apps_knotes")
 
-            if self.task.percentageComplete(recursive=True):
-                # If 0, just let the default None value so the progress bar isn't drawn
-                # at all
+            if self.task.percentage_complete(recursive=True):
+                # If 0, just let the default None value so the progress
+                # bar isn't drawn at all
                 self.complete = (
-                    self.task.percentageComplete(recursive=True) / 100
+                    self.task.percentage_complete(recursive=True) / 100
                 )
             else:
                 self.complete = None
@@ -570,39 +572,39 @@ class TaskSchedule(wxSchedule):
             self.Thaw()
 
     @staticmethod
-    def tupleFromDateTime(dateTime):
+    def tuple_from_date_time(date_time):
         return (
-            dateTime.day,
-            dateTime.month - 1,
-            dateTime.year,
-            dateTime.hour,
-            dateTime.minute,
-            dateTime.second,
+            date_time.day,
+            date_time.month - 1,
+            date_time.year,
+            date_time.hour,
+            date_time.minute,
+            date_time.second,
         )
 
     @staticmethod
-    def wxDateTime(dateTime, default):
+    def wx_date_time(date_time, default):
         args = (
             default
-            if dateTime == date.DateTime()
+            if date_time == date.DateTime()
             else (
-                dateTime.day,
-                dateTime.month - 1,
-                dateTime.year,
-                dateTime.hour,
-                dateTime.minute,
-                dateTime.second,
+                date_time.day,
+                date_time.month - 1,
+                date_time.year,
+                date_time.hour,
+                date_time.minute,
+                date_time.second,
             )
         )
-        return wx.DateTime.FromDMY(*args)  # pylint: disable=W0142
+        return wx.DateTime.FromDMY(*args)
 
     @staticmethod
-    def tcDateTime(dateTime):
+    def tc_date_time(date_time):
         return date.DateTime(
-            dateTime.GetYear(),
-            dateTime.GetMonth() + 1,
-            dateTime.GetDay(),
-            dateTime.GetHour(),
-            dateTime.GetMinute(),
-            dateTime.GetSecond(),
+            date_time.GetYear(),
+            date_time.GetMonth() + 1,
+            date_time.GetDay(),
+            date_time.GetHour(),
+            date_time.GetMinute(),
+            date_time.GetSecond(),
         )

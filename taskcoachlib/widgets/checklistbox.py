@@ -20,28 +20,30 @@ import wx
 
 
 class CheckListBox(wx.CheckListBox):
-    """The wx.CheckListBox does not support client data on all platforms,
-    so we do it ourselves."""
+    """The wx.CheckListBox does not support client data on all
+    platforms, so we do it ourselves."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.__clientData = dict()
+        self.__client_data = dict()
 
     def Append(self, item, client_data=None):
         index = super().Append(item)
         if client_data:
-            self.__clientData[index] = client_data
+            self.__client_data[index] = client_data
         return index
 
     def Insert(self, item, position, client_data=None):
         """We don't need this at the moment."""
 
     def GetClientData(self, index):
-        return self.__clientData[index] if index in self.__clientData else None
+        return (
+            self.__client_data[index] if index in self.__client_data else None
+        )
 
     def Clear(self, *args, **kwargs):
         super().Clear(*args, **kwargs)
-        self.__clientData.clear()
+        self.__client_data.clear()
 
     def Delete(self, *args, **kwargs):
         """We don't need this at the moment."""

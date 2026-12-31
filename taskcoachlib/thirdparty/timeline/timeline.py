@@ -1,7 +1,6 @@
 import wx
 import wx.lib.newevent
 
-
 TimeLineSelectionEvent, EVT_TIMELINE_SELECTED = wx.lib.newevent.NewEvent()
 TimeLineActivationEvent, EVT_TIMELINE_ACTIVATED = wx.lib.newevent.NewEvent()
 
@@ -139,7 +138,9 @@ class TimeLine(wx.Panel):
         if not self.selected_node:
             return
         if event.KeyCode == wx.WXK_RETURN:
-            wx.PostEvent(self, TimeLineActivationEvent(node=self.selected_node))
+            wx.PostEvent(
+                self, TimeLineActivationEvent(node=self.selected_node)
+            )
             return
         hot_map = self.hot_map.find_node(self.selected_node)
         if hot_map is None:
@@ -430,4 +431,3 @@ class DefaultAdapter(object):
 
     def nowlabel(self):
         return "Now"
-

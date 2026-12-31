@@ -42,7 +42,7 @@ Nothing to do.
   state itself.
 - **Command owns its check**: Each command's `enabled()` is the SSOT for
   that command's enabled state. It queries its own references (`self.viewer`,
-  `self.iocontroller`, `self.taskList`, etc.) directly. No intermediary.
+  `self.iocontroller`, `self.task_list`, etc.) directly. No intermediary.
 
 ---
 
@@ -152,7 +152,7 @@ is logged (`[COMMAND]`, [LOGGING_GUIDE.md](LOGGING_GUIDE.md)). To Do
 | Concern     | Toolbar buttons              | Menu items                    |
 |-------------|------------------------------|-------------------------------|
 | **Trigger** | Publisher signals (per-instance) | wx's `EVT_UPDATE_UI`: menu open, popup, shortcut |
-| **Pattern** | `_ViewSettingsSync`, `_SelectionSync` | `UICommand.on_menu_update_ui()` |
+| **Pattern** | `_ViewSettingsSync`, `_SelectionSync`, `_StatusSync`, `_TrackingSync` | `UICommand.on_menu_update_ui()` |
 | **Polling** | None: signal-driven          | None: asked on demand         |
 | **Update**  | `toolbar.EnableTool(id, bool)` | `event.Enable()`, `Check()`, `SetText()` |
 
@@ -164,7 +164,7 @@ asks.
 Toolbar **dropdowns** (`ToolbarChoiceCommandMixin`) also use
 `view_settings_changed_event_type()`. On signal, they read current
 state from the viewer (`viewer.aggregation`, `viewer.order_by`, etc.)
-and call `set_choice()`. Their `doChoice()` calls the viewer entry
+and call `set_choice()`. Their `do_choice()` calls the viewer entry
 point (e.g., `viewer.set_aggregation()`).
 
 See [LIST_MANAGEMENT.md](LIST_MANAGEMENT.md) for toolbar signal details
@@ -192,21 +192,21 @@ See [LIST_MANAGEMENT.md](LIST_MANAGEMENT.md) for toolbar signal details
 
 - No `EVT_UPDATE_UI` polling
 - `enabled()`: command determines its own state (selection + task state)
-- Toolbar: signal-driven via `_SelectionSync`
+- Toolbar: signal-driven via `_StatusSync`: `_SelectionSync` plus each task's computed status, so the buttons match the selected task as its status changes, the selection unchanged. Many changes at once ask once, after the event (`patterns.later.soon()`)
 - Menu: `EVT_UPDATE_UI` (menu open, before its shortcut)
 
 ### EffortStart / EffortStartForEffort / EffortStop (Stop selected)
 
 - No `EVT_UPDATE_UI` polling
 - `enabled()`: command determines its own state (selection + type + trackability; Stop selected: a tracked effort among the selected rows)
-- Toolbar: signal-driven via `_TrackingSync`: `_SelectionSync` plus each effort's tracking change, so the buttons match the selected task as its tracking starts and stops, the selection unchanged (**ruled by designer 2026-11-27**, "yes, do B"). With the selection alone, 2.0.3.11's Start stayed lit after a start and greyed after a stop until another row was selected. The Mark task buttons still follow the selection only: P275 in [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#found-2026-11-27)
+- Toolbar: signal-driven via `_TrackingSync`: `_SelectionSync` plus each effort's tracking change, so the buttons match the selected task as its tracking starts and stops, the selection unchanged (**ruled by designer 2026-11-27**, "yes, do B"). With the selection alone, 2.0.3.11's Start stayed lit after a start and greyed after a stop until another row was selected.
 - Menu: `EVT_UPDATE_UI` (menu open, before its shortcut)
 
 ### EffortStopAll (Stop all, or Resume)
 
 - No `EVT_UPDATE_UI` polling for its label
 - `enabled()`: an effort tracked, or tasks to resume
-- Toolbar and label: signal-driven via its `EffortListTracker`: `updateUI()` sets the button's state and icon and the menu lines' labels
+- Toolbar and label: signal-driven via its `EffortListTracker`: `update_ui()` sets the button's state and icon and the menu lines' labels
 - Menu: `EVT_UPDATE_UI` (menu open, before its shortcut) for enabled
 
 ### EffortNew
@@ -271,15 +271,15 @@ See [LIST_MANAGEMENT.md](LIST_MANAGEMENT.md) for toolbar signal details
 - Global boolean setting `view.autoscrollselection` via `UICheckCommand`
 - Toolbar: stay-pressed check button on the main toolbar and the task
   viewer toolbar; all instances sync via Publisher dispatch
-  (`registerObserver`, event type `view.autoscrollselection`,
-  `eventSource=settings`) -> `ToggleTool(checked())`
+  (`register_observer`, event type `view.autoscrollselection`) ->
+  `ToggleTool(checked())`
 - Menu: View menu check item, `EVT_UPDATE_UI` on open
 - See LIST_MANAGEMENT.md "Auto-Scroll Toggle" for what the setting gates
 
 ### EditTrackedTasks
 
 - No `EVT_UPDATE_UI` polling
-- `enabled()`: `any(taskList.tasks_being_tracked())`
+- `enabled()`: `any(task_list.tasks_being_tracked())`
 - Menu-only (no toolbar): `EVT_UPDATE_UI` (menu open, before its shortcut)
 
 ### EditUndo / EditRedo
@@ -294,13 +294,13 @@ See [LIST_MANAGEMENT.md](LIST_MANAGEMENT.md) for toolbar signal details
 
 - `enabled()`: `viewer.has_selection and viewer.is_task`
 - `do_command()`: no-op (clicking opens the submenu, not a command action)
-- `add_to_menu()` called with `subMenu=TaskPriorityMenu(...)` — creates a
+- `add_to_menu()` called with `sub_menu=TaskPriorityMenu(...)` — creates a
   `MenuItem` that is both a submenu header and a command-backed item
 - Its `EVT_UPDATE_UI` answer serves it like any other menu item; no
   special submenu handling needed
 - This is the pattern for parent menu items that need enable/disable:
   create a UICommand with `enabled()` and pass the submenu via
-  `add_to_menu(menu, window, subMenu=...)`. The command owns the text,
+  `add_to_menu(menu, window, sub_menu=...)`. The command owns the text,
   icon, and enabled logic. The menu just calls `add_to_menu()`.
 
 ### EffortViewerAggregationChoice / EffortViewerAggregationOption
@@ -335,7 +335,7 @@ Two kinds, reaching keys in opposite order on GTK:
 
 A viewer's plain keys (Return, numpad Enter, Ctrl+X/C/V, Ctrl+Del)
 are therefore on its list widget, not the viewer, whose toolbar holds
-the search box (`Viewer.createToolBarUICommands()`). The main
+the search box (`Viewer.create_toolbar_ui_commands()`). The main
 window's table only adds numpad Enter to the menu's Enter shortcuts
 that have a modifier (`UICommand.accelerators()`).
 

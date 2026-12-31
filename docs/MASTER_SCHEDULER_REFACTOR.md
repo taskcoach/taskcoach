@@ -431,8 +431,8 @@ go at the end. Details live in the sections and documents linked.
 94. ~~pywin32 (was To Do 85)~~: kept, **ruled by designer
     2026-10-03** ([DEPENDENCIES.md](DEPENDENCIES.md#pywin32-to-do-85)).
 95. ~~keyring (was To Do 86)~~: kept, **ruled by designer
-    2026-10-03** ([DEPENDENCIES.md](DEPENDENCIES.md#keyring-to-do-86)).
-    P177 and P178 are separate.
+    2026-10-03**, then removed 2026-10-04 with the IMAP reader it
+    served ([DEPENDENCIES.md](DEPENDENCIES.md#keyring-to-do-86)).
 96. ~~pyenchant (was To Do 87)~~: kept, **ruled by designer
     2026-10-03** ([DEPENDENCIES.md](DEPENDENCIES.md#pyenchant-to-do-87)).
     P176 is separate.
@@ -575,6 +575,12 @@ designer 2026-10-04**
   no effect on use.
 
 ## Pre-existing Issues
+
+**Parked, ruled by designer 2026-12-30:** every entry here that is not
+crossed out ("if you are unsure about something, please close it or
+park it or postpone it. For now, we will just do things that we are
+sure there's no negative impact on the user base and on the code").
+One is taken up again on its own, analysed first.
 
 The ones still open are carried forward
 ([REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#to-do)), **asked by
@@ -841,7 +847,7 @@ In the app:
   ([PACKAGING.md](PACKAGING.md#version-check)); checked in the app
   with a copy labelled 2.0.2.25.
 - P50. Deferred: D6.
-- P51. Deferred: D7.
+- P51. ~~Moved to D7~~: removed 2026-10-01.
 
 Found by the audit of 2026-09-30, **asked by designer** (docs, dead
 code, vendored code and dependencies, tests and CI); all testable here,
@@ -948,7 +954,8 @@ each with the recommended action, none ruled yet:
   `i18n.in/messages.pot`, gitignored and from January (338 strings
   missing); regenerated as TRANSLATIONS.md says, it takes 8,700 icon
   hints and every language fails. Track the template or build it in
-  the test, and keep icon hints out?
+  the test, and keep icon hints out? Deferred 2026-10-06: D20 in
+  [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#low-priority-deferred).
 - P64. ~~Dead code~~: removed 2026-09-30, **asked by designer**: the
   plain-text GPL, `BaseTextCtrl`, `TimeDeltaEntry` (its tests now check
   `TimeDeltaCtrl`, which the in-place editor uses), `date.parseDate`,
@@ -962,9 +969,12 @@ each with the recommended action, none ruled yet:
   (`MetaDataTest` checks `version_full`). Checked in the app: the
   license, both iCalendar field lists, the templates dialog, a
   reminder and an actual start set in the editor.
-- P65. Code only tests use (`Task.dueSoon()`, `CompositeList`,
+- P65. ~~Code only tests use~~ (`Task.dueSoon()`, `CompositeList`,
   `getObjectById`, `Viewer.updateSelection`, `Menu.openMenu` and about
-  12 more). Remove with the tests, or keep as test helpers?
+  12 more). Remove with the tests, or keep as test helpers? Done
+  2026-12-30, **ruled by designer**: `CompositeList` and
+  `Viewer.update_selection()`, which updated nothing, are gone; the
+  rest stay, test helpers and plain lookups.
 - P66. ~~`DurationCtrlVerbose` (130 lines): only the demo uses it~~:
   kept 2026-10-02, **ruled by designer**: a test playground, kept with
   its demo for an option with longer, worded durations if one is ever
@@ -977,19 +987,36 @@ each with the recommended action, none ruled yet:
 - P68. ~~`six`~~: removed 2026-10-01: its last use went with the
   bundled tree widget (P118); no package or setup script declares it
   now, and the startup report no longer lists it.
-- P69. Python 2 style in bulk: `# -*- coding` in 29 files, 93
+- P69. ~~Python 2 style in bulk~~: `# -*- coding` in 29 files, 93
   `object` bases, about 28 2to3 `list()` wrappers, `codecs.open`,
   `UnicodeAwareConfigParser`, metaclass docstrings. Now, or deferred
-  like D1?
-- P70. Stale code comments: 8 TODO/FIXME/XXX/HACK no longer true
+  like D1? Done 2026-12-24, **ruled by designer** ("Yes, continue in
+  the same branch"), for what means the same in Python 3: the
+  encoding lines (43 files), `object` as a base (171 classes) and
+  `super(Class, self)` in a method of that class (27 calls; the seven
+  that name another class or object stay). `codecs.open` and
+  `UnicodeAwareConfigParser` were gone already. Of the 38 `list()`
+  left by 2to3, 28 did nothing and went the same day (nine of them
+  around `Event.values()`, a tuple); ten stay: two loops that delete
+  from their dict (`persistence/autosaver.py`, `ResourceLockTest`),
+  the undo log's weak dictionaries (`patterns/snapshot.py`, 5), and
+  three that need a list. The two docstrings that showed
+  `__metaclass__` (`patterns/metaclass.py`, `patterns/singleton.py`):
+  2026-12-30.
+- P70. ~~Stale code comments~~: 8 TODO/FIXME/XXX/HACK no longer true
   (`tasklist.py` rename, `autobackup.py` hack, `listctrl.py` font,
   the "-1 column" questions, ...). Recommended: delete or reword.
   2026-10-02: 15 such comments remain in Task Coach's own code (with
   P109's three); several can only be judged by trying their case in
   the app (the status bar after hiding the toolbar, mail on macOS).
-- P71. Pylint leftovers: `.pylintrc` (pylint 0.x), 746
-  `# pylint: disable`, 61 `# pragma: no cover`; no linter or coverage
-  uses them. Remove?
+  Done 2026-12-30: deleted, or reworded to what the code does; what
+  is still true is in P109, P279, P259 and D8.
+- P71. ~~Pylint leftovers: `.pylintrc` (pylint 0.x),
+  `# pylint: disable`, `# pragma: no cover`; no linter or coverage
+  uses them~~: removed 2026-12-24, **ruled by designer**: 764 and 79
+  of them in 174 files. flake8's own markers (`# noqa`) stay. The
+  copied `tools/icon_theme_processor.py` and the bundled libraries
+  are as they came.
 - P72. ~~`i18n.in/*.po`: 53 copies left by the move to
   `taskcoachlib/i18n/locales/` (11 MB)~~: removed 2026-09-30, **ruled by
   designer**; #213 copied the files and never deleted these, and the
@@ -1025,15 +1052,25 @@ each with the recommended action, none ruled yet:
   [WAYLAND_ISSUES.md](WAYLAND_ISSUES.md#popups) (the only Wayland
   document; its links updated), with #161's test app in
   `docs/scripts/choice_dropdown_wayland_demo.py`. `bugs/` is gone.
-- P76. `test-screenshots/` (13 MB) and `icon-ideas/` (8 MB) unused but
-  the README banner; `website.in/screenshots`: 26 of 28 unlinked (P45
+- P76. ~~Unused images~~: `test-screenshots/` (13 MB) and
+  `icon-ideas/` (8 MB) unused but the README banner;
+  `website.in/screenshots`: 26 of 28 unlinked (P45
   kept them for the Flatpak metadata, which links 2). Retire?
   2026-10-02: the designer's design material and bug screenshots; the
   README banner is `icon-ideas/splash-modernize/splash_new3a.jpg`.
-- P77. Three AppStream files (Debian's legacy one, the Flatpak's, the
-  AppImage's inline). Recommended: one metainfo.
-- P78. Moved to To Do 75.
-- P79. Moved to To Do 76.
+  Done 2026-12-30, **ruled by designer**: `test-screenshots/` and the
+  25 images of `website.in/screenshots/` nothing links to are deleted;
+  `icon-ideas/` stays, the originals of icons the app ships and the
+  rejected drafts: counter-examples, so the same work is not redone.
+- P77. ~~Three AppStream files (Debian's legacy one, the Flatpak's, the
+  AppImage's inline)~~: closed 2026-12-30, **ruled by designer**. One
+  file cannot serve all: software centres know an app by its ID, the
+  packages' is `taskcoach.desktop`, the Flatpak's
+  `io.github.taskcoach.TaskCoach` (Flathub's rule). The old format of
+  the packages' file: P280 in
+  [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#found-2026-12-30).
+- P78. ~~Moved to To Do 75~~: done 2026-10-02.
+- P79. ~~Moved to To Do 76~~: removed 2026-10-02.
 - P80. ~~The packages declared Python 3.8~~: 3.10 declared
   2026-10-02, **ruled by designer**: the oldest supported
   distribution's, Ubuntu 22.04; nothing ran or tested below it. The
@@ -1043,7 +1080,7 @@ each with the recommended action, none ruled yet:
   description and the `taskcoach.pyw` script on Windows (the Windows
   build starts `launcher.pyw`). Checked by installing with pip:
   `Requires-Python: >=3.10`, classifiers 3.10 to 3.14.
-- P81. Moved to To Do 79.
+- P81. ~~Moved to To Do 79~~: replaced 2026-10-03.
 - P82. ~~The Dependency Graph view~~: retired 2026-10-03, **ruled by
   designer**. It needed `igraph`, which no package installs, so no
   install offered it, and with the `igraph` of Debian 12 and later
@@ -1053,7 +1090,8 @@ each with the recommended action, none ruled yet:
   ([SETTINGS.md](SETTINGS.md#persistence)). Checked in the app with a
   settings file holding it: no error, no menu entry, and the file
   saved on quit no longer has it.
-- P83. Moved to To Do 77.
+- P83. ~~Moved to To Do 77, then 92~~: done 2026-10-06
+  ([REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#to-do) 5).
 - P84. Build inputs adrift: `scripts/build-*.sh` differ from CI; the
   spec's `Source0` names a `main` branch; PKGBUILD leftovers; an
   empty `debian/taskcoach.install`; `appimagetool` from AppImageKit.
@@ -1094,7 +1132,9 @@ each with the recommended action, none ruled yet:
   process stays: a combined profile needs it
   ([TESTING.md](TESTING.md#running)). Checked: a passing file exits 0
   with the report, a failing one exits 1 (0 before).
-- P90. A test file now and then fails to start under `xvfb-run -a`
+- P90. ~~A test file now and then fails to start under
+  `xvfb-run -a`~~: done 2026-10-06, each run starts its own display
+  ([TESTING.md](TESTING.md#running)). It failed
   with exit 133: "Can't create a GtkStyleContext without a display
   connection", or `SystemError: wxEntryStart failed, unable to
   initialize wxWidgets! (Is DISPLAY set properly?)`; run again, it
@@ -1170,7 +1210,7 @@ each with the recommended action, none ruled yet:
   on losing focus (3)~~ (dropped 2026-10-07, **ruled by designer**:
   autosave or save on demand, no third mode;
   [PERSISTENCE_XML.md](PERSISTENCE_XML.md#saving)).
-- P95. Will not do: D15.
+- P95. ~~Will not do~~: D15.
 - P96. ~~Toolbar icons on the right jitter while a sash is dragged~~:
   will not do, **ruled by designer 2026-10-06** (D23 in
   [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#low-priority-deferred)).
@@ -1239,17 +1279,23 @@ each with the recommended action, none ruled yet:
 - P101. Links in text fields are always `wx.BLUE`, poor on dark themes
   ([SPELLCHECKING.md](SPELLCHECKING.md), planned). Use the system link
   colour?
-- P102. Moved to To Do 70.
-- P103. TOOLBAR.md says the sentinel migration is done; 57 old
+- P102. ~~Moved to To Do 70~~: done 2026-10-03.
+- P103. ~~TOOLBAR.md says the sentinel migration is done; 57 old
   sentinels and the transition aliases remain. Finish, or defer with
-  D1?
-- P104. Long-term items in the migration docs: Blinker or psygnal for
-  the Publisher, gettext `.mo` files, the `SetSizerAndFit` review, an
-  "audit all string handling". Strike or defer?
-- P105. Will not do: D16.
+  D1?~~ Finished 2026-12-24, **ruled by designer** ("yes, one task as
+  a time"): 68 values (65 `None`, two tuples, a number) written as
+  `Separator`, `SubMenu` and `Spacer`, and `_coerce_ui_command()`
+  removed ([TOOLBAR.md](TOOLBAR.md#architecture)).
+- P104. Long-term items in the migration docs: ~~Blinker or psygnal
+  for the Publisher~~ (struck, **ruled by designer 2026-12-30**:
+  [PUBLISHER_OBSERVER.md](PUBLISHER_OBSERVER.md#todo)); gettext `.mo`
+  files, the `SetSizerAndFit` review, an "audit all string handling".
+  Strike or defer?
+- P105. ~~Will not do~~: D16.
 - P106. Window geometry left to check on LXDE: the "to test" rows, a
-  resize jitter (the toolbar resized at every `EVT_SIZE`), a
-  "Description" window seen once. Check?
+  resize jitter (the toolbar resized at every `EVT_SIZE`), ~~a
+  "Description" window seen once~~ (no window, closed 2026-10-06:
+  [WINDOW_GEOMETRY.md](WINDOW_GEOMETRY.md#not-yet-examined)). Check?
 - P107. ~~Turning the idle notice on during a session logged no
   backend summary~~: fixed 2026-10-02, **asked by designer**; the same
   on master. The summary (backend chosen, a test query) is now logged
@@ -1268,10 +1314,19 @@ each with the recommended action, none ruled yet:
 - P109. Code TODOs: ~~the status bar's place after hiding and showing
   the toolbar (`mainwindow.py`)~~, not reproduced 2026-10-04 (View >
   Statusbar off, View > Toolbar > Hide, View > Statusbar on: at the
-  bottom, openbox), its FIXME removed; editor shortcuts fixed against
-  translations (`editor.py`), relative due-date presets passed and
-  dropped (`inplace_editor.py`). Check each?
-- P110. Mail: IMAP OAuth2 and NTLM through `pyspnego` ("if wanted");
+  bottom, openbox), its FIXME removed. Two still true, read in the
+  code 2026-12-30, their notes reworded:
+  - The editors' shortcuts are fixed (Undo, Redo, New effort;
+    `gui/dialog/editor.py`), the menus' are part of the translated
+    text: Finnish shows Ctrl+T for New effort, the editor takes
+    Ctrl+E. Size S.
+  - Editing a due date in the list, 1.x offered a dropdown of
+    offsets from the planned start (+1 day, +1 week); gone with its
+    date control in 2.0.1.46. The planned start is still handed to
+    the control, which drops it (`gui/viewer/inplace_editor.py`).
+    To build again, or to remove what is left. For a ruling. Size M.
+- P110. ~~Mail: IMAP OAuth2 and NTLM; the Flatpak's network~~: done
+  2026-10-06. Mail: IMAP OAuth2 and NTLM through `pyspnego` ("if wanted");
   FLATPAK.md withholds network because IMAP was "likely dead" (fixed
   in P41), yet the version check needs it. Rule? 2026-10-04: no IMAP,
   mail stays local, **ruled by designer**
@@ -1285,9 +1340,11 @@ each with the recommended action, none ruled yet:
   test~~: closed 2026-10-02: the issue is closed on GitHub and the
   TODO.md entry was gone; `THIRD_PARTY_CODE.md` no longer asks for the
   test (with P75).
-- P112. Stale doc text the audit listed (TASK_STATUS, DATETIME
+- P112. ~~Stale doc text the audit listed (TASK_STATUS, DATETIME
   CONTROLS, the icon docs, LIST_MANAGEMENT, the Python 3 migration
-  docs, the packaging docs, README). Recommended: correct in one pass.
+  docs, the packaging docs, README)~~: corrected 2026-12-24
+  against the code; the Python 3 documents are records and only their
+  statements on the code of today were.
 - P113. ~~Editor tests failed now and then: a dialog's OK button not
   found, or the test process crashed~~: traced and fixed 2026-10-02,
   **asked by designer**. The list views' auto-width code kept the
@@ -1503,7 +1560,7 @@ each with the recommended action, none ruled yet:
   and I hide, that gets hidden"), the same on master. The command
   checked the column under the pointer when the item was clicked; it
   now takes the column the menu was opened on, as the hide always did.
-- P137. Merged into P124 (the same issue), fixed.
+- P137. ~~Merged into P124 (the same issue)~~: fixed 2026-10-01.
 - P138. The tree widget bundled since To Do 67 adjusts its scrollbars
   in every `CalculatePositions()`, so the Windows deferred adjustment
   after content changes and the scroll methods' own
@@ -1556,7 +1613,7 @@ each with the recommended action, none ruled yet:
   before and after; a tooltip still shows when the pointer moves to
   another row; drag and drop and the Welcome.tsk steps unchanged. The
   list views have their own: P148.
-- P142. Will not do: D11.
+- P142. ~~Will not do~~: D11.
 - P143. ~~The "not possible" cursor was X's skull~~: fixed 2026-10-01,
   **ruled by designer** (Task Coach's own cursor from the icons it
   ships), the same on master. wx's no-entry cursor is X's skull where
@@ -1682,7 +1739,7 @@ each with the recommended action, none ruled yet:
   2026-01-15); after Decimal separator: Comma and OK, the next editor
   shows 75,00 (master: 75.00 until a restart). First step of To Do
   70.
-- P153. Moved to To Do 71.
+- P153. ~~Moved to To Do 71~~: done 2026-10-02.
 - P154. ~~An in-place edit box stayed open, what was typed unsaved,
   when another view became active~~: fixed 2026-10-02, the same on
   master. By a click in it (master too) or, on this branch, Ctrl+PgDn
@@ -1808,7 +1865,8 @@ each with the recommended action, none ruled yet:
   Prototype (a patch in the scratchpad): `on_page_changed()` answers
   only the main manager's reports; 10 of 10 for both, Down acts on
   the view clicked, Ctrl+PgDn still cycles into floating views.
-- P163. Moved to To Do 74 to 81.
+- P163. ~~Moved to To Do 74 to 81~~: done, but for `squaremap`,
+  kept (D13).
 - P164. ~~Five setup scripts stopped before the end~~: fixed
   2026-10-02, the same on master. `setup.sh` and the Arch, Debian 13,
   Ubuntu 22.04 and 24.04 scripts checked that the `desktop` package
@@ -1827,7 +1885,7 @@ each with the recommended action, none ruled yet:
   Every save checks the file on disk first, so a late notice never
   lets another program's change be written over.
 
-- P166. Will not do: D14.
+- P166. ~~Will not do~~: D14.
 - P167. ~~The test suite writes into the user's own backups folder~~:
   fixed 2026-10-04 (found 2026-10-03; master's harness and mock
   application are the same): the integration tests save
@@ -1992,8 +2050,11 @@ each with the recommended action, none ruled yet:
   asked for the password, logged in and attached the mail, and a
   second drop did not ask; without keyring, the bug-report box is
   gone.
-- P178. The IMAP password dialog opens the second time at the screen's
-  top-left with its OK and Cancel buttons squashed to thin bars (found
+- P178. ~~The IMAP password dialog opens the second time at the
+  screen's top-left~~: gone, the dialog with the IMAP reader
+  2026-10-04, the cause for every plain dialog 2026-10-06
+  ([REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#to-do) 16 and 3).
+  Its OK and Cancel buttons were squashed to thin bars (found
   2026-10-03, To Do 95, in the app; the first time it is centred and
   whole). Master cannot reach it (P177's failure). Cause not traced.
   2026-10-04: the Tip of the day at a new user's first start did the
@@ -2020,7 +2081,7 @@ each with the recommended action, none ruled yet:
 
 To do 35. **Decided before this refactor**
 ([TASK_STATUS.md](TASK_STATUS.md#legacy-code-compatibility-resolved)):
-new code reads `effectiveXxx()`, and the legacy `recursive=True` style
+new code reads `effective_xxx()`, and the legacy `recursive=True` style
 accessors stay only until their consumers move; the migration waited
 for the effective styles to prove stable. Only the editor had moved;
 every view drew from the legacy accessors, cached by

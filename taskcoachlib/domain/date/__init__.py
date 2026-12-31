@@ -25,7 +25,7 @@ from .dateandtime import (
     Yesterday,
     Tomorrow,
     LastDayOfCurrentMonth,
-    parseDateTime,
+    parse_date_time,
 )
 from .timedelta import (
     TimeDelta,
@@ -36,8 +36,8 @@ from .timedelta import (
     ONE_DAY,
     ONE_WEEK,
     ONE_YEAR,
-    parseTimeDelta,
+    parse_time_delta,
 )
 from .timeclass import Time
 from .recurrence import Recurrence
-from .snooze import snoozeChoices
+from .snooze import snooze_choices

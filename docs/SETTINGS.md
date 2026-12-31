@@ -30,7 +30,7 @@ a virtual layer over it. And it should be much simplified ... we
 should make a new task to completely refactor this." Started
 2026-10-03 in this branch, **asked by designer**.
 
-### Now (2026-10-03)
+### Before (2026-10-03)
 
 - One `Settings` object, made by the application, reached four ways:
   passed down through constructors, the class attributes
@@ -153,7 +153,8 @@ loses them on load (`_OBSOLETE_SETTINGS`).
 - An option read as two types: none among the 64 named directly; the
   ones reached through computed names are checked by the logged run.
 - Reads in drawing loops (hover line width, theme) stay plain
-  attribute reads: typed values are cached.
+  attribute reads: an option's type is cached, its text converted at
+  each read.
 - An older release reads the same INI file: its format is unchanged.
 
 ---
@@ -212,7 +213,7 @@ Four kinds of sections share one flat namespace:
 |------|----------|------------|---------|
 | **App settings** | `window`, `view`, `file`, `icon`, `iconpicker`, `version`, `feature`, `behavior`, `fgcolor`, `bgcolor`, `font`, `printer`, `export` | `defaults.defaults` | Preferences, the main window, the application |
 | **Viewer templates** | `taskviewer`, `categoryviewer`, `effortviewer`, `noteviewer` | `defaults.defaults` | The first view of each kind, and the copy source of the next |
-| **Viewer instances** | `taskviewer1`, `effortviewer2`, `categoryviewer1` | Loaded from the INI file, or made by `Viewer.settingsSection()` with `settings.add_section(section, copy_from=...)` | Individual views |
+| **Viewer instances** | `taskviewer1`, `effortviewer2`, `categoryviewer1` | Loaded from the INI file, or made by `Viewer.settings_section()` with `settings.add_section(section, copy_from=...)` | Individual views |
 | **Editor windows** | `taskdialog_with_dates_subject` | Loaded, or made by the editor with `settings.add_section(section)` from `defaults.editor_window` | One editor layout (its tabs) |
 
 Names tell them apart: `template()` gives a section's defaults, a view
@@ -221,13 +222,13 @@ by `dialog_with_` in its name.
 
 ### Viewer instance 0 problem
 
-The first viewer of each type uses `instanceNumber=0`, which means
-`settingsSection()` returns the bare template name (e.g., `"taskviewer"`).
+The first viewer of each type uses `instance_number=0`, which means
+`settings_section()` returns the bare template name (e.g., `"taskviewer"`).
 This means the template section doubles as the live section for instance 0.
-The viewer writes its column widths, sort order, x/y position, etc.
-directly into the template, overwriting the original defaults. When a
-second viewer is created and copies from the "template", it actually
-copies instance 0's live state, not the original defaults.
+The viewer writes its column widths, sort order, etc. directly into
+the template, overwriting the original defaults. When a second viewer
+is created and copies from the "template", it actually copies
+instance 0's live state, not the original defaults.
 
 The only true defaults are in `defaults.defaults` (the Python dict in
 `defaults.py`), not in the store.
@@ -287,9 +288,9 @@ says so at start (`file.inifileloaderror`): a line that is no option,
 an option or section written twice, or bytes that are not UTF-8 (a
 file cut inside a character).
 
-Each save also writes `[version] python`, `wxpython`, `pythonfrozen`
-and `current`: the Python, wxPython and Task Coach that wrote the file,
-and whether Task Coach ran frozen (an installer build). Nothing reads
+The save at quit also writes `[version] python`, `wxpython`,
+`pythonfrozen` and `current`: the Python, wxPython and Task Coach that
+wrote the file, and whether it ran frozen (an installer build). Nothing reads
 them; they tell whoever reads a settings file a user sent which build
 wrote it. Kept, **ruled by designer 2026-10-02** (P67 in
 [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#pre-existing-issues)).
@@ -303,9 +304,9 @@ wrote it. Kept, **ruled by designer 2026-10-02** (P67 in
 ### Current Status
 
 The INI file settings use a mix of naming conventions (legacy):
-- `effort`, `view` - single lowercase words
-- `minidletime`, `showsmwarning` - concatenated lowercase (hard to read)
-- `sdtcspans_effort` - some use underscores
+- `theme`, `columns` - single lowercase words
+- `minidletime`, `hoverlinewidth` - concatenated lowercase (hard to read)
+- `task_duration_presets`, `margin_left` - some use underscores
 
 ### New Convention (PEP 8)
 
@@ -314,7 +315,7 @@ The INI file settings use a mix of naming conventions (legacy):
 ```ini
 [feature]
 my_new_setting = True    # New style (PEP 8 snake_case)
-showsmwarning = True     # Old style (avoid for new settings)
+minidletime = 0          # Old style (avoid for new settings)
 ```
 
 **Rationale:**
@@ -322,7 +323,9 @@ showsmwarning = True     # Old style (avoid for new settings)
 - More readable than concatenated lowercase
 - Matches modern Python conventions
 
-**Note:** Existing settings should NOT be renamed to avoid breaking user INI files.
+**Note:** Existing settings keep their names, in the INI file and in
+the code, so that no user's file breaks (**ruled by designer
+2026-12-30**: "we will keep the old naming").
 The `defaults.py` file has a comment marking where new snake_case settings begin.
 
 ---
@@ -339,7 +342,7 @@ settings.view.descriptionpopups          # bool
 settings.window.hoverlinewidth           # int
 settings.window.theme_is_dark            # computed at each read
 settings.view.statusbar = False          # stored, "view.statusbar" sent
-settings.section(self.settingsSection()).sortby
+settings.section(self.settings_section()).sortby
 settings.get("icon", "%stasks" % status) # a name computed by the caller
 settings.set("view", option, value)      # written by a computed name
 settings.from_text("view", "defaultsnoozetime", "15")  # 15, a choice's text

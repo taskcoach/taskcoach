@@ -1,5 +1,3 @@
-# -*- coding: UTF-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -36,37 +34,47 @@ import ast
 import wx
 import calendar
 import wx.lib.scrolledpanel
-from wx.lib.agw import ultimatelistctrl as ULC
+from wx.lib.agw import ultimatelistctrl as ulc
 
 
-class FontColorSyncer(object):
-    """The font color can be changed via the font color buttons and via the
-    font button. The FontColorSyncer updates the one when the font color
-    is changed via the other and vice versa."""
+class FontColorSyncer:
+    """The font color can be changed via the font color buttons and via
+    the font button. The FontColorSyncer updates the one when the font
+    color is changed via the other and vice versa."""
 
     def __init__(self, fg_color_button, bg_color_button, font_button):
-        self._fgColorButton = fg_color_button
-        self._bgColorButton = bg_color_button
-        self._fontButton = font_button
-        fg_color_button.Bind(wx.EVT_COLOURPICKER_CHANGED, self.onFgColorPicked)
-        bg_color_button.Bind(wx.EVT_COLOURPICKER_CHANGED, self.onBgColorPicked)
-        font_button.Bind(wx.EVT_FONTPICKER_CHANGED, self.onFontPicked)
+        self._fg_color_button = fg_color_button
+        self._bg_color_button = bg_color_button
+        self._font_button = font_button
+        fg_color_button.Bind(
+            wx.EVT_COLOURPICKER_CHANGED, self.on_fg_color_picked
+        )
+        bg_color_button.Bind(
+            wx.EVT_COLOURPICKER_CHANGED, self.on_bg_color_picked
+        )
+        font_button.Bind(wx.EVT_FONTPICKER_CHANGED, self.on_font_picked)
 
-    def onFgColorPicked(self, event):  # pylint: disable=W0613
-        self._fontButton.SetSelectedColour(self._fgColorButton.GetColour())
+    def on_fg_color_picked(self, event):
+        self._font_button.SetSelectedColour(self._fg_color_button.GetColour())
 
-    def onBgColorPicked(self, event):  # pylint: disable=W0613
-        self._fontButton.SetSelectedBgColour(self._bgColorButton.GetColour())
+    def on_bg_color_picked(self, event):
+        self._font_button.set_selected_bg_colour(
+            self._bg_color_button.GetColour()
+        )
 
-    def onFontPicked(self, event):  # pylint: disable=W0613
-        font_color = self._fontButton.GetSelectedColour()
+    def on_font_picked(self, event):
+        font_color = self._font_button.GetSelectedColour()
         if (
-            font_color != self._fgColorButton.GetColour()
+            font_color != self._fg_color_button.GetColour()
             and font_color != wx.BLACK
         ):
-            self._fgColorButton.SetColour(self._fontButton.GetSelectedColour())
+            self._fg_color_button.SetColour(
+                self._font_button.GetSelectedColour()
+            )
         else:
-            self._fontButton.SetSelectedColour(self._fgColorButton.GetColour())
+            self._font_button.SetSelectedColour(
+                self._fg_color_button.GetColour()
+            )
 
 
 class SettingsPage(widgets.ScrolledBookPage):
@@ -75,53 +83,55 @@ class SettingsPage(widgets.ScrolledBookPage):
     _max_help_right = 1000
 
     @property
-    def _columnGap(self):
+    def _column_gap(self):
         return self._border_width + self._hgap + self._border_width
 
-    def _makeInlinePanel(self, *controls, help_text="", growable=False):
+    def _make_inline_panel(self, *controls, help_text="", growable=False):
         """Create a panel with controls and an inline help label.
-        Controls are laid out horizontally with _columnGap spacing.
-        The helpCtrl is registered for dynamic wrapping in fit().
+        Controls are laid out horizontally with _column_gap spacing.
+        The help_ctrl is registered for dynamic wrapping in fit().
         If growable, the first control expands to fill the panel."""
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.HORIZONTAL)
         for i, ctrl in enumerate(controls):
             ctrl.Reparent(panel)
             flags = wx.EXPAND if (growable and i == 0) else 0
-            sizer.Add(ctrl, 0, flags | wx.RIGHT, self._columnGap)
+            sizer.Add(ctrl, 0, flags | wx.RIGHT, self._column_gap)
         help_ctrl = wx.StaticText(panel, label=help_text)
         help_ctrl.SetForegroundColour(
             wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT)
         )
         sizer.Add(help_ctrl, 0)
         panel.SetSizer(sizer)
-        self._inlineHelpCtrls.append((help_ctrl, panel))
+        self._inline_help_ctrls.append((help_ctrl, panel))
         return panel
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._booleanSettings = []
-        self._choiceSettings = []
-        self._multipleChoiceSettings = []
-        self._integerSettings = []
-        self._colorSettings = []
-        self._fontSettings = []
-        self._iconSettings = []
-        self._pathSettings = []
+        self._boolean_settings = []
+        self._choice_settings = []
+        self._multiple_choice_settings = []
+        self._integer_settings = []
+        self._color_settings = []
+        self._font_settings = []
+        self._icon_settings = []
+        self._path_settings = []
         self._syncers = []
-        self._inlineHelpCtrls = []  # [(helpCtrl, panel)] for deferred wrapping
+        self._inline_help_ctrls = (
+            []
+        )  # [(help_ctrl, panel)] for deferred wrapping
 
-    def addBooleanSetting(
+    def add_boolean_setting(
         self, section, setting, text, help_text="", **kwargs
     ):
         check_box = wx.CheckBox(self, -1)
         check_box.SetValue(settings.get(section, setting))
-        panel = self._makeInlinePanel(check_box, help_text=help_text)
+        panel = self._make_inline_panel(check_box, help_text=help_text)
         self.add_entry(text, panel, **kwargs)
-        self._booleanSettings.append((section, setting, check_box))
+        self._boolean_settings.append((section, setting, check_box))
         return check_box
 
-    def addChoiceSetting(
+    def add_choice_setting(
         self, section, setting, text, help_text, *lists_of_choices, **kwargs
     ):
         choice_ctrls = []
@@ -139,12 +149,12 @@ class SettingsPage(widgets.ScrolledBookPage):
             # Force a selection if necessary:
             if choice_ctrl.GetSelection() == wx.NOT_FOUND:
                 choice_ctrl.SetSelection(0)
-        panel = self._makeInlinePanel(*choice_ctrls, help_text=help_text)
+        panel = self._make_inline_panel(*choice_ctrls, help_text=help_text)
         self.add_entry(text, panel, flags=kwargs.get("flags", None))
-        self._choiceSettings.append((section, setting, choice_ctrls))
+        self._choice_settings.append((section, setting, choice_ctrls))
         return choice_ctrls
 
-    def addMultipleChoiceSettings(
+    def add_multiple_choice_settings(
         self, section, setting, text, choices, help_text="", **kwargs
     ):
         # choices is a list of (number, text) tuples.
@@ -154,7 +164,7 @@ class SettingsPage(widgets.ScrolledBookPage):
         checked_numbers = settings.get(section, setting)
         for index, choice in enumerate(choices):
             multiple_choice.Check(index, choice[0] in checked_numbers)
-        panel = self._makeInlinePanel(
+        panel = self._make_inline_panel(
             multiple_choice,
             help_text=help_text,
             growable=kwargs.get("growable", True),
@@ -165,7 +175,7 @@ class SettingsPage(widgets.ScrolledBookPage):
             growable=kwargs.get("growable", True),
             flags=kwargs.get("flags", None),
         )
-        self._multipleChoiceSettings.append(
+        self._multiple_choice_settings.append(
             (
                 section,
                 setting,
@@ -174,7 +184,7 @@ class SettingsPage(widgets.ScrolledBookPage):
             )
         )
 
-    def addIntegerSetting(
+    def add_integer_setting(
         self,
         section,
         setting,
@@ -188,84 +198,86 @@ class SettingsPage(widgets.ScrolledBookPage):
         spin = widgets.SpinCtrl(
             self, min=minimum, max=maximum, size=(65, -1), value=int_value
         )
-        panel = self._makeInlinePanel(spin, help_text=help_text)
+        panel = self._make_inline_panel(spin, help_text=help_text)
         self.add_entry(text, panel, flags=flags)
-        self._integerSettings.append((section, setting, spin))
+        self._integer_settings.append((section, setting, spin))
 
-    def addWorkingHoursSetting(self, text):
-        """Add a working hours setting with start/end dropdowns and end-of-day checkbox."""
+    def add_working_hours_setting(self, text):
+        """Add a working hours setting with start/end dropdowns and
+        end-of-day checkbox."""
         start_hour = settings.get("view", "efforthourstart")
         end_hour = settings.get("view", "efforthourend")
         end_of_day = settings.get("view", "efforthourend_endofday")
 
-        # Migrate old sentinel value: if endHour >= 24, convert to new format
+        # Migrate old sentinel value: if endHour >= 24, convert to new
+        # format
         if end_hour >= 24:
             end_hour = 23
             end_of_day = True
 
         hours = [str(h) for h in range(24)]
-        gap = self._columnGap
+        gap = self._column_gap
 
-        self._workingHourStartChoice = wx.Choice(self, choices=hours)
-        self._workingHourStartChoice.SetSelection(start_hour)
-        self._workingHourStartChoice.Bind(
-            wx.EVT_CHOICE, self._onWorkingHourStartChanged
+        self._working_hour_start_choice = wx.Choice(self, choices=hours)
+        self._working_hour_start_choice.SetSelection(start_hour)
+        self._working_hour_start_choice.Bind(
+            wx.EVT_CHOICE, self._on_working_hour_start_changed
         )
 
-        self._workingHourEndChoice = wx.Choice(self, choices=hours)
-        self._workingHourEndChoice.SetSelection(end_hour)
-        self._workingHourEndChoice.Bind(
-            wx.EVT_CHOICE, self._onWorkingHourEndChanged
+        self._working_hour_end_choice = wx.Choice(self, choices=hours)
+        self._working_hour_end_choice.SetSelection(end_hour)
+        self._working_hour_end_choice.Bind(
+            wx.EVT_CHOICE, self._on_working_hour_end_changed
         )
 
-        self._workingHourEndOfDayCheck = wx.CheckBox(
+        self._working_hour_end_of_day_check = wx.CheckBox(
             self, label=_("End of day")
         )
-        self._workingHourEndOfDayCheck.SetValue(end_of_day)
-        self._workingHourEndOfDayCheck.Bind(
-            wx.EVT_CHECKBOX, self._onEndOfDayChecked
+        self._working_hour_end_of_day_check.SetValue(end_of_day)
+        self._working_hour_end_of_day_check.Bind(
+            wx.EVT_CHECKBOX, self._on_end_of_day_checked
         )
 
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self._workingHourStartChoice.Reparent(panel)
-        sizer.Add(self._workingHourStartChoice, 0, wx.RIGHT, gap)
+        self._working_hour_start_choice.Reparent(panel)
+        sizer.Add(self._working_hour_start_choice, 0, wx.RIGHT, gap)
         sizer.Add(wx.StaticText(panel, label=_("to")), 0, wx.RIGHT, gap)
-        self._workingHourEndChoice.Reparent(panel)
-        sizer.Add(self._workingHourEndChoice, 0, wx.RIGHT, gap)
-        self._workingHourEndOfDayCheck.Reparent(panel)
-        sizer.Add(self._workingHourEndOfDayCheck, 0)
+        self._working_hour_end_choice.Reparent(panel)
+        sizer.Add(self._working_hour_end_choice, 0, wx.RIGHT, gap)
+        self._working_hour_end_of_day_check.Reparent(panel)
+        sizer.Add(self._working_hour_end_of_day_check, 0)
         panel.SetSizer(sizer)
 
         if end_of_day:
-            self._workingHourEndChoice.SetSelection(23)
-            self._workingHourEndChoice.Enable(False)
+            self._working_hour_end_choice.SetSelection(23)
+            self._working_hour_end_choice.Enable(False)
 
         self.add_entry(text, panel)
 
-    def _onWorkingHourStartChanged(self, event):
+    def _on_working_hour_start_changed(self, event):
         """Ensure at least 1 hour gap when start hour changes."""
-        if self._workingHourEndOfDayCheck.IsChecked():
+        if self._working_hour_end_of_day_check.IsChecked():
             return  # End of day means midnight, any start hour is valid
-        start_hour = self._workingHourStartChoice.GetSelection()
-        end_hour = self._workingHourEndChoice.GetSelection()
+        start_hour = self._working_hour_start_choice.GetSelection()
+        end_hour = self._working_hour_end_choice.GetSelection()
         if start_hour >= end_hour:
-            self._workingHourEndChoice.SetSelection(min(start_hour + 1, 23))
+            self._working_hour_end_choice.SetSelection(min(start_hour + 1, 23))
 
-    def _onWorkingHourEndChanged(self, event):
+    def _on_working_hour_end_changed(self, event):
         """Ensure at least 1 hour gap when end hour changes."""
-        start_hour = self._workingHourStartChoice.GetSelection()
-        end_hour = self._workingHourEndChoice.GetSelection()
+        start_hour = self._working_hour_start_choice.GetSelection()
+        end_hour = self._working_hour_end_choice.GetSelection()
         if end_hour <= start_hour:
-            self._workingHourStartChoice.SetSelection(max(end_hour - 1, 0))
+            self._working_hour_start_choice.SetSelection(max(end_hour - 1, 0))
 
-    def _onEndOfDayChecked(self, event):
+    def _on_end_of_day_checked(self, event):
         """Handle end of day checkbox toggle."""
         if event.IsChecked():
-            self._workingHourEndChoice.SetSelection(23)
-            self._workingHourEndChoice.Enable(False)
+            self._working_hour_end_choice.SetSelection(23)
+            self._working_hour_end_choice.Enable(False)
         else:
-            self._workingHourEndChoice.Enable(True)
+            self._working_hour_end_choice.Enable(True)
 
     def _working_hours_values(self):
         """The working hours, as values() lists them."""
@@ -273,22 +285,23 @@ class SettingsPage(widgets.ScrolledBookPage):
             (
                 "view",
                 "efforthourstart",
-                self._workingHourStartChoice.GetSelection(),
+                self._working_hour_start_choice.GetSelection(),
             ),
             (
                 "view",
                 "efforthourend",
-                self._workingHourEndChoice.GetSelection(),
+                self._working_hour_end_choice.GetSelection(),
             ),
             (
                 "view",
                 "efforthourend_endofday",
-                self._workingHourEndOfDayCheck.IsChecked(),
+                self._working_hour_end_of_day_check.IsChecked(),
             ),
         ]
 
     def add_appearance_header(self):
-        # Row 0: Group headers - only Light and Dark bold headers (cols 2-5, 6-9)
+        # Row 0: Group headers - only Light and Dark bold headers (cols
+        # 2-5, 6-9)
         light_label = wx.StaticText(self, label=_("Light Theme"))
         dark_label = wx.StaticText(self, label=_("Dark Theme"))
         bold_font = light_label.GetFont().Bold()
@@ -349,7 +362,8 @@ class SettingsPage(widgets.ScrolledBookPage):
         # Advance cursor past the line row
         self._position.next(11)
 
-        # Row 2: Sub-headers - Label left-aligned, Priority centered, rest centered
+        # Row 2: Sub-headers - Label left-aligned, Priority centered,
+        # rest centered
         self.add_entry(
             _("Label"),
             _("Priority"),
@@ -369,11 +383,11 @@ class SettingsPage(widgets.ScrolledBookPage):
             + [wx.ALL | wx.ALIGN_CENTER] * 9,
         )
 
-    def _createIconEntry(self, exclude=None):
+    def _create_icon_entry(self, exclude=None):
         """Create a searchable icon picker with fixed 120px width."""
         return widgets.IconPicker(self, "", exclude=exclude, fixed_width=120)
 
-    def _createAppearanceControls(
+    def _create_appearance_controls(
         self,
         fg_color_section,
         fg_color_setting,
@@ -384,7 +398,8 @@ class SettingsPage(widgets.ScrolledBookPage):
         icon_section,
         icon_setting,
     ):
-        """Create a set of appearance controls (fg, bg, font, icon) for one theme."""
+        """Create a set of appearance controls (fg, bg, font, icon) for
+        one theme."""
         current_fg_color = settings.get(fg_color_section, fg_color_setting)
         fg_color_button = widgets.ColourPickerCtrl(
             self, colour=wx.Colour(*current_fg_color)
@@ -403,18 +418,18 @@ class SettingsPage(widgets.ScrolledBookPage):
             bg_colour=current_bg_color,
             fixed_width=75,
         )
-        icon_entry = self._createIconEntry(exclude="data")
+        icon_entry = self._create_icon_entry(exclude="data")
         current_icon_id = settings.get(icon_section, icon_setting)
         icon_entry.SetValue(current_icon_id)
 
-        self._colorSettings.append(
+        self._color_settings.append(
             (fg_color_section, fg_color_setting, fg_color_button)
         )
-        self._colorSettings.append(
+        self._color_settings.append(
             (bg_color_section, bg_color_setting, bg_color_button)
         )
-        self._iconSettings.append((icon_section, icon_setting, icon_entry))
-        self._fontSettings.append((font_section, font_setting, font_button))
+        self._icon_settings.append((icon_section, icon_setting, icon_entry))
+        self._font_settings.append((font_section, font_setting, font_button))
         self._syncers.append(
             FontColorSyncer(fg_color_button, bg_color_button, font_button)
         )
@@ -439,13 +454,13 @@ class SettingsPage(widgets.ScrolledBookPage):
         )
         current_priority = settings.get("statussortpriority", fg_color_setting)
         priority_choice.SetSelection(current_priority - 1)
-        self._priorityChoices.append((fg_color_setting, priority_choice))
-        self._previousPriorities[priority_choice] = current_priority
+        self._priority_choices.append((fg_color_setting, priority_choice))
+        self._previous_priorities[priority_choice] = current_priority
         priority_choice.Bind(wx.EVT_CHOICE, self._on_priority_changed)
 
         # Light controls
         light_fg, light_bg, light_font, light_icon = (
-            self._createAppearanceControls(
+            self._create_appearance_controls(
                 fg_color_section,
                 fg_color_setting,
                 bg_color_section,
@@ -458,7 +473,7 @@ class SettingsPage(widgets.ScrolledBookPage):
         )
         # Dark controls
         dark_fg, dark_bg, dark_font, dark_icon = (
-            self._createAppearanceControls(
+            self._create_appearance_controls(
                 fg_color_section + "_dark",
                 fg_color_setting,
                 bg_color_section + "_dark",
@@ -484,7 +499,7 @@ class SettingsPage(widgets.ScrolledBookPage):
             dark_icon,
         )
         reset_btn.Bind(
-            wx.EVT_BUTTON, lambda evt: self._onResetAppearanceRow(*row)
+            wx.EVT_BUTTON, lambda evt: self._on_reset_appearance_row(*row)
         )
 
         self.add_entry(
@@ -514,7 +529,7 @@ class SettingsPage(widgets.ScrolledBookPage):
             ),
         )
 
-    def _onResetAppearanceRow(
+    def _on_reset_appearance_row(
         self,
         setting,
         light_fg,
@@ -526,7 +541,8 @@ class SettingsPage(widgets.ScrolledBookPage):
         dark_font,
         dark_icon,
     ):
-        """Reset appearance controls in a row to defaults (not priority)."""
+        """Reset appearance controls in a row to defaults (not
+        priority)."""
         import ast
         from taskcoachlib.config import defaults as defaults_mod
 
@@ -540,7 +556,7 @@ class SettingsPage(widgets.ScrolledBookPage):
         light_bg.SetColour(lbg_color)
         light_font.SetSelectedFont(default_sys_font)
         light_font.SetSelectedColour(lfg_color)
-        light_font.SetSelectedBgColour(lbg_color)
+        light_font.set_selected_bg_colour(lbg_color)
         light_icon.SetValue(defs["icon"][setting])
 
         # Reset dark theme
@@ -550,29 +566,29 @@ class SettingsPage(widgets.ScrolledBookPage):
         dark_bg.SetColour(dbg_color)
         dark_font.SetSelectedFont(default_sys_font)
         dark_font.SetSelectedColour(dfg_color)
-        dark_font.SetSelectedBgColour(dbg_color)
+        dark_font.set_selected_bg_colour(dbg_color)
         dark_icon.SetValue(defs["icon_dark"][setting])
 
-    def addPathSetting(self, section, setting, text, help_text="", **kwargs):
+    def add_path_setting(self, section, setting, text, help_text="", **kwargs):
         path_chooser = widgets.DirectoryChooser(
-            self, wx.ID_ANY, gap=self._columnGap, help_text=help_text
+            self, wx.ID_ANY, gap=self._column_gap, help_text=help_text
         )
         path_chooser.SetPath(settings.get(section, setting))
-        self._inlineHelpCtrls.append((path_chooser.helpCtrl, path_chooser))
+        self._inline_help_ctrls.append((path_chooser.help_ctrl, path_chooser))
         self.add_entry(text, path_chooser, **kwargs)
-        self._pathSettings.append((section, setting, path_chooser))
+        self._path_settings.append((section, setting, path_chooser))
 
-    def addText(self, label, text, **kwargs):
+    def add_text(self, label, text, **kwargs):
         self.add_entry(label, text, **kwargs)
 
-    def addHintRow(self, text):
+    def add_hint_row(self, text):
         """Add a standalone gray hint row spanning all columns."""
         hint = wx.StaticText(self, label=text)
         hint.SetForegroundColour(
             wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT)
         )
-        self._inlineHelpCtrls.append((hint, self))
-        self.addText("", hint)
+        self._inline_help_ctrls.append((hint, self))
+        self.add_text("", hint)
 
     def values(self):
         """What OK and Apply save: (section, option, value) for each
@@ -581,9 +597,9 @@ class SettingsPage(widgets.ScrolledBookPage):
         Cancel)."""
         values = [
             (section, setting, check_box.IsChecked())
-            for section, setting, check_box in self._booleanSettings
+            for section, setting, check_box in self._boolean_settings
         ]
-        for section, setting, choice_ctrls in self._choiceSettings:
+        for section, setting, choice_ctrls in self._choice_settings:
             value = "_".join(
                 [
                     choice.GetClientData(choice.GetSelection())
@@ -598,19 +614,19 @@ class SettingsPage(widgets.ScrolledBookPage):
             setting,
             multiple_choice,
             choices,
-        ) in self._multipleChoiceSettings:
+        ) in self._multiple_choice_settings:
             checked = [
                 choices[index]
                 for index in range(len(choices))
                 if multiple_choice.IsChecked(index)
             ]
             values.append((section, setting, checked))
-        for section, setting, spin in self._integerSettings:
+        for section, setting, spin in self._integer_settings:
             values.append((section, setting, spin.GetValue()))
-        for section, setting, color_button in self._colorSettings:
+        for section, setting, color_button in self._color_settings:
             values.append((section, setting, color_button.GetColour()))
         default_font = wx.SystemSettings.GetFont(wx.SYS_DEFAULT_GUI_FONT)
-        for section, setting, font_button in self._fontSettings:
+        for section, setting, font_button in self._font_settings:
             selected_font = font_button.GetSelectedFont()
             font_info_desc = (
                 ""
@@ -618,9 +634,9 @@ class SettingsPage(widgets.ScrolledBookPage):
                 else selected_font.GetNativeFontInfoDesc()
             )
             values.append((section, setting, font_info_desc))
-        for section, setting, icon_entry in self._iconSettings:
+        for section, setting, icon_entry in self._icon_settings:
             values.append((section, setting, icon_entry.GetValue()))
-        for section, setting, btn in self._pathSettings:
+        for section, setting, btn in self._path_settings:
             values.append((section, setting, btn.GetPath()))
         return values
 
@@ -634,7 +650,8 @@ class SettingsPage(widgets.ScrolledBookPage):
         wx.GetTopLevelParent(self).update_buttons_soon()
 
     def fit(self):
-        """Wrap column 0 labels and inline help texts before final layout."""
+        """Wrap column 0 labels and inline help texts before final
+        layout."""
         for item in self._sizer.GetChildren():
             window = item.GetWindow()
             # Asked of the sizer: wxPython may give an item as a plain
@@ -648,8 +665,8 @@ class SettingsPage(widgets.ScrolledBookPage):
         # First layout pass to compute actual positions
         super().fit()
         # Wrap inline help texts based on actual position
-        if self._inlineHelpCtrls:
-            for help_ctrl, panel in self._inlineHelpCtrls:
+        if self._inline_help_ctrls:
+            for help_ctrl, panel in self._inline_help_ctrls:
                 help_x = (
                     help_ctrl.GetScreenPosition().x
                     - self.GetScreenPosition().x
@@ -662,31 +679,31 @@ class SettingsPage(widgets.ScrolledBookPage):
             # Re-layout after wrapping changed control sizes
             super().fit()
 
-    def add_entry(self, text, *controls, **kwargs):  # pylint: disable=W0221
+    def add_entry(self, text, *controls, **kwargs):
         kwargs.pop("help_text", "")  # Consumed by helpers; strip if passed
         super().add_entry(text, *controls, **kwargs)
 
 
 class SavePage(SettingsPage):
-    pageName = "save"
-    pageTitle = _("Files")
-    pageIcon = "nuvola_devices_media-floppy"
+    page_name = "save"
+    page_title = _("Files")
+    page_icon = "nuvola_devices_media-floppy"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, *args, **kwargs)
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "file",
             "autosave",
             _("Auto save after every change"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "file",
             "saveinifileinprogramdir",
             _("Save settings (%s.ini) in the same " "directory as the program")
             % meta.filename,
             _("For running %s from a removable medium") % meta.name,
         )
-        self.addPathSetting(
+        self.add_path_setting(
             "file",
             "attachmentbase",
             _("Attachment base directory"),
@@ -699,24 +716,24 @@ class SavePage(SettingsPage):
 
 
 class WindowBehaviorPage(SettingsPage):
-    pageName = "window"
-    pageTitle = _("Windows")
-    pageIcon = "nuvola_apps_window_list"
+    page_name = "window"
+    page_title = _("Windows")
+    page_icon = "nuvola_apps_window_list"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, growable_column=-1, *args, **kwargs)
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "window",
             "tips",
             _("Show tips window on startup"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "version",
             "notify",
             _("Check for new version of %(name)s on startup")
-            % meta.data.metaDict,
+            % meta.data.meta_dict,
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "window",
             "blinktaskbariconwhentrackingeffort",
             _("Make clock in the task bar tick when tracking effort"),
@@ -728,9 +745,9 @@ class ThemePage(SettingsPage):
     """Saved by OK or Apply, as every page, so Cancel drops a change
     (docs/PREFERENCES.md, OK, Apply and Cancel)."""
 
-    pageName = "theme"
-    pageTitle = _("Theme")
-    pageIcon = "nuvola_apps_fsview"
+    page_name = "theme"
+    page_title = _("Theme")
+    page_icon = "nuvola_apps_fsview"
 
     _CALENDAR_KEYS = [
         (section, key)
@@ -801,7 +818,7 @@ class ThemePage(SettingsPage):
                 wx.ALL | wx.ALIGN_LEFT | wx.ALIGN_CENTRE_VERTICAL,
             ],
         )
-        self._choiceSettings.append(("window", "theme", [theme_choice]))
+        self._choice_settings.append(("window", "theme", [theme_choice]))
         self._add_restart_note(theme_choice)
 
         self.add_line()
@@ -885,10 +902,10 @@ class ThemePage(SettingsPage):
                 ],
             )
 
-            self._colorSettings.append(
+            self._color_settings.append(
                 ("calendar_light", setting_key, light_picker)
             )
-            self._colorSettings.append(
+            self._color_settings.append(
                 ("calendar_dark", setting_key, dark_picker)
             )
 
@@ -909,7 +926,8 @@ class ThemePage(SettingsPage):
         self._other_month_light_check = wx.CheckBox(self)
         self._other_month_light_check.SetValue(light_use_system)
 
-        # Light: panel containing both picker and N/A label (only one visible)
+        # Light: panel containing both picker and N/A label (only one
+        # visible)
         self._other_month_light_panel = wx.Panel(self)
         light_panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
         self._other_month_light_picker = widgets.ColourPickerCtrl(
@@ -938,7 +956,8 @@ class ThemePage(SettingsPage):
         self._other_month_dark_check = wx.CheckBox(self)
         self._other_month_dark_check.SetValue(dark_use_system)
 
-        # Dark: panel containing both picker and N/A label (only one visible)
+        # Dark: panel containing both picker and N/A label (only one
+        # visible)
         self._other_month_dark_panel = wx.Panel(self)
         dark_panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
         self._other_month_dark_picker = widgets.ColourPickerCtrl(
@@ -965,10 +984,10 @@ class ThemePage(SettingsPage):
         )
 
         # Set initial visibility based on system theme match:
-        # - System checked + column matches current theme → show picker
+        # - System checked + column matches current theme -> show picker
         #   with system color
-        # - System checked + column doesn't match → show N/A
-        # - System unchecked → show picker with custom color
+        # - System checked + column doesn't match -> show N/A
+        # - System unchecked -> show picker with custom color
         light_show_na = (
             light_use_system and self._is_dark
         )  # light col, system checked, but we're in dark
@@ -979,8 +998,8 @@ class ThemePage(SettingsPage):
         self._other_month_light_na.Show(light_show_na)
         self._other_month_dark_picker.Show(not dark_show_na)
         self._other_month_dark_na.Show(dark_show_na)
-        # When system is checked and theme matches, show the actual system
-        # color
+        # When system is checked and theme matches, show the actual
+        # system color
         if light_use_system and not self._is_dark:
             self._other_month_light_picker.SetColour(
                 wx.SystemSettings.GetColour(wx.SYS_COLOUR_BTNFACE)
@@ -1079,10 +1098,10 @@ class ThemePage(SettingsPage):
                 ],
             )
 
-            self._colorSettings.append(
+            self._color_settings.append(
                 ("calendar_light", setting_key, light_picker)
             )
-            self._colorSettings.append(
+            self._color_settings.append(
                 ("calendar_dark", setting_key, dark_picker)
             )
 
@@ -1156,17 +1175,17 @@ class ThemePage(SettingsPage):
             ],
         )
 
-        self._colorSettings.append(
+        self._color_settings.append(
             ("spellcheck_light", "squiggle_color", light_squiggle_picker)
         )
-        self._colorSettings.append(
+        self._color_settings.append(
             ("spellcheck_dark", "squiggle_color", dark_squiggle_picker)
         )
 
         self.add_line()
 
         # --- Section: Hoverover Highlight ---
-        self.addIntegerSetting(
+        self.add_integer_setting(
             "window",
             "hoverlinewidth",
             _("Hoverover Highlight"),
@@ -1179,9 +1198,9 @@ class ThemePage(SettingsPage):
         )
 
         # Follow system light/dark switches while preferences are open
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self._on_system_theme_changed,
-            eventType="system.theme_colour_changed",
+            event_type="system.theme_colour_changed",
         )
         self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
 
@@ -1260,7 +1279,8 @@ class ThemePage(SettingsPage):
         self._other_month_light_picker.Show(not light_show_na)
         self._other_month_light_na.Show(light_show_na)
         self._other_month_light_panel.Layout()
-        # Dark: reset to specified default (custom color, system unchecked)
+        # Dark: reset to specified default (custom color, system
+        # unchecked)
         dark_default = ast.literal_eval(
             defaults_mod.defaults["calendar_dark"]["other_month_bg"]
         )
@@ -1305,10 +1325,10 @@ class ThemePage(SettingsPage):
     def _add_restart_note(self, theme_choice):
         """Add the restart note below Mode, if a restart is ever needed.
 
-        Only Windows applies Mode to native controls, and only at startup
-        (see apply_native_appearance), so the note is shown only there.
-        It turns red while the selection differs from the Mode that was
-        applied when the app started.
+        Only Windows applies Mode to native controls, and only at
+        startup (see apply_native_appearance), so the note is shown only
+        there. It turns red while the selection differs from the Mode
+        that was applied when the app started.
         """
         self._applied_theme = getattr(
             wx.GetApp(), "native_appearance_theme", None
@@ -1365,13 +1385,13 @@ class ThemePage(SettingsPage):
 
     def _on_destroy(self, event):
         if event.GetEventObject() is self:
-            patterns.Publisher().removeObserver(
+            patterns.Publisher().remove_observer(
                 self._on_system_theme_changed,
-                eventType="system.theme_colour_changed",
+                event_type="system.theme_colour_changed",
             )
         event.Skip()
 
-    def _on_system_theme_changed(self, event):  # pylint: disable=W0613
+    def _on_system_theme_changed(self, event):
         """Update the detected theme and system colour pickers."""
         detected = _("Dark") if detect_system_dark_theme() else _("Light")
         self._detected_theme_label.SetLabel(_("(Detected: %s)") % detected)
@@ -1400,18 +1420,20 @@ class ThemePage(SettingsPage):
 
 
 class LanguagePage(SettingsPage):
-    pageName = "language"
-    pageTitle = _("Regional")
-    pageIcon = "nuvola_categories_applications-education-language"
+    page_name = "language"
+    page_title = _("Regional")
+    page_icon = "nuvola_categories_applications-education-language"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, *args, **kwargs)
 
         # === LANGUAGE SECTION ===
-        # Restart warning above the dropdown (covers language and format changes)
+        # Restart warning above the dropdown (covers language and format
+        # changes)
         self._restart_warning_base = (
             _(
-                "Changing the language or date/time format requires a restart of %s."
+                "Changing the language or date/time format requires a restart "
+                "of %s."
             )
             % meta.name
         )
@@ -1483,7 +1505,7 @@ class LanguagePage(SettingsPage):
             ("vi_VI", "tiếng Việt (Vietnamese)"),
         ]
         choices = [("", _("Let the system determine the language"))]
-        all_languages = dict(list(data.languages.values()))
+        all_languages = dict(data.languages.values())
         for code, label in languages:
             if code == "en_US":
                 label = "English (US)"
@@ -1496,9 +1518,10 @@ class LanguagePage(SettingsPage):
                 enabled = False
             if enabled:
                 choices.append((code, label))
-        # Don't use '_' as separator since we don't have different choice
-        # controls for language and country (but maybe we should?)
-        self.addChoiceSetting(
+        # Don't use '_' as separator since we don't have different
+        # choice controls for language and country (but maybe we
+        # should?)
+        self.add_choice_setting(
             "view",
             "language_set_by_user",
             _("Language"),
@@ -1507,16 +1530,20 @@ class LanguagePage(SettingsPage):
             sep="-",
         )
 
-        # Combined panel for locale warning and help text (single row to avoid GridBagSizer collapse issues)
+        # Combined panel for locale warning and help text (single row to
+        # avoid GridBagSizer collapse issues)
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
 
-        # Locale warning - only shown when selected locale is not installed
+        # Locale warning - only shown when selected locale is not
+        # installed
         self._locale_warning = wx.StaticText(
             panel,
             label=_(
-                "WARNING: The selected language's locale is not installed on your system. "
-                "Some date and time formats may appear in your system's format instead."
+                "WARNING: The selected language's locale is not installed on "
+                "your system. "
+                "Some date and time formats may appear in your system's "
+                "format instead."
             ),
         )
         self._locale_warning.SetForegroundColour(wx.Colour(180, 0, 0))
@@ -1526,7 +1553,8 @@ class LanguagePage(SettingsPage):
         text = wx.StaticText(
             panel,
             label=_(
-                "Language missing or translation needs improving? Open an issue or pull request:"
+                "Language missing or translation needs improving? Open an "
+                "issue or pull request:"
             ),
         )
         text.SetForegroundColour(
@@ -1542,11 +1570,12 @@ class LanguagePage(SettingsPage):
         # Store original language to detect changes
         self._original_language = self._get_selected_language_code()
 
-        # Check if current language has locale installed and update warning visibility
+        # Check if current language has locale installed and update
+        # warning visibility
         self._update_locale_warning()
 
         # Bind to dropdown change to update warnings dynamically
-        for section, setting, choice_ctrls in self._choiceSettings:
+        for section, setting, choice_ctrls in self._choice_settings:
             if setting == "language_set_by_user":
                 choice_ctrls[0].Bind(wx.EVT_CHOICE, self._on_language_change)
 
@@ -1554,9 +1583,10 @@ class LanguagePage(SettingsPage):
         self.add_line()
 
         # === SPELL CHECK SECTION ===
-        self._setupSpellCheckSection()
+        self._setup_spell_check_section()
 
-        # Separator line between spell check and date/time format sections
+        # Separator line between spell check and date/time format
+        # sections
         self.add_line()
 
         # === DATE FORMAT SECTION ===
@@ -1564,7 +1594,8 @@ class LanguagePage(SettingsPage):
         date_format_panel = wx.Panel(self)
         date_format_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
-        # Date format choices: value is the format string (e.g., "YMD-", "MDY/")
+        # Date format choices: value is the format string (e.g., "YMD-",
+        # "MDY/")
         self._date_format_choice = wx.Choice(date_format_panel)
         date_formats = [
             ("", _("Automatic (detect from system)")),
@@ -1590,10 +1621,10 @@ class LanguagePage(SettingsPage):
 
         # Detected format label
         from taskcoachlib.widgets.maskedtimectrl import (
-            getDetectedLocaleDateFormat,
+            get_detected_locale_date_format,
         )
 
-        detected_order, detected_sep = getDetectedLocaleDateFormat()
+        detected_order, detected_sep = get_detected_locale_date_format()
         detected_str = self._format_order_to_string(
             detected_order, detected_sep
         )
@@ -1613,7 +1644,8 @@ class LanguagePage(SettingsPage):
         date_format_panel.SetSizer(date_format_sizer)
         self.add_entry(_("Date format"), date_format_panel)
 
-        # Demo DateComboRouterCtrl showing the selected format (interactive, starts with today)
+        # Demo date control showing the selected format (interactive,
+        # starts with today)
         demo_panel = wx.Panel(self)
         demo_sizer = wx.BoxSizer(wx.HORIZONTAL)
         demo_label = wx.StaticText(demo_panel, label=_("Preview:"))
@@ -1692,10 +1724,10 @@ class LanguagePage(SettingsPage):
 
         # Detected time format label
         from taskcoachlib.widgets.maskedtimectrl import (
-            getDetectedLocaleTimeFormat,
+            get_detected_locale_time_format,
         )
 
-        detected_time_format = getDetectedLocaleTimeFormat()
+        detected_time_format = get_detected_locale_time_format()
         detected_time_str = (
             "24-hour" if detected_time_format == "24" else "12-hour"
         )
@@ -1718,7 +1750,8 @@ class LanguagePage(SettingsPage):
         )
         self.add_entry(_("Time format"), time_format_panel)
 
-        # Demo TimeCtrl showing the selected format (interactive, starts with current time)
+        # Demo TimeCtrl showing the selected format (interactive, starts
+        # with current time)
         time_demo_panel = wx.Panel(self)
         time_demo_sizer = wx.BoxSizer(wx.HORIZONTAL)
         time_demo_label = wx.StaticText(time_demo_panel, label=_("Preview:"))
@@ -1734,9 +1767,10 @@ class LanguagePage(SettingsPage):
         self.add_entry("", time_demo_panel)
 
         # Note about 12-hour mode and working hours
-        self.addHintRow(
+        self.add_hint_row(
             _(
-                "Note: In 12-hour mode, working hours (set in Features tab) are not used for hour suggestions."
+                "Note: In 12-hour mode, working hours (set in Features tab) "
+                "are not used for hour suggestions."
             )
         )
 
@@ -1836,7 +1870,8 @@ class LanguagePage(SettingsPage):
         curr_dp_panel.SetSizer(curr_dp_sizer)
         self.add_entry(_("Currency decimal places"), curr_dp_panel)
 
-        # Demo CurrencyCtrl showing the selected decimal separator and places (live update)
+        # Demo CurrencyCtrl showing the selected decimal separator and
+        # places (live update)
         from taskcoachlib.widgets.numericctrl import NumericCtrl
 
         curr_demo_panel = wx.Panel(self)
@@ -1872,7 +1907,7 @@ class LanguagePage(SettingsPage):
 
         self.fit()
 
-    def _setupSpellCheckSection(self):
+    def _setup_spell_check_section(self):
         """Set up the spell check configuration section."""
         from taskcoachlib.widgets.textctrl import (
             SpellCheckMixin,
@@ -1880,15 +1915,15 @@ class LanguagePage(SettingsPage):
         )
 
         # Spell check enabled checkbox
-        self._spellCheckEnabledCheck = self.addBooleanSetting(
+        self._spell_check_enabled_check = self.add_boolean_setting(
             "spellcheck",
             "enabled",
             _("Spell checking"),
             _("Enable spell checking"),
         )
-        self._spellCheckEnabled = self._spellCheckEnabledCheck.GetValue()
-        self._spellCheckEnabledCheck.Bind(
-            wx.EVT_CHECKBOX, self._onSpellCheckEnabledChange
+        self._spell_check_enabled = self._spell_check_enabled_check.GetValue()
+        self._spell_check_enabled_check.Bind(
+            wx.EVT_CHECKBOX, self._on_spell_check_enabled_change
         )
 
         # Show warning if enchant is not available
@@ -1896,21 +1931,22 @@ class LanguagePage(SettingsPage):
             warning_text = wx.StaticText(
                 self,
                 label=_(
-                    "Warning: Spell checking is not available. Install pyenchant to enable this feature."
+                    "Warning: Spell checking is not available. Install "
+                    "pyenchant to enable this feature."
                 ),
             )
             warning_text.SetForegroundColour(wx.Colour(180, 0, 0))
             self.add_entry("", warning_text)
-            self._spellCheckEnabledCheck.Enable(False)
+            self._spell_check_enabled_check.Enable(False)
 
         # Language dropdown for spell check
         spell_lang_panel = wx.Panel(self)
         spell_lang_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
-        self._spellCheckLangChoice = wx.Choice(spell_lang_panel)
+        self._spell_check_lang_choice = wx.Choice(spell_lang_panel)
 
         # Add automatic option first
-        self._spellCheckLangChoice.Append(
+        self._spell_check_lang_choice.Append(
             _("Automatic (detect from system)"), ""
         )
 
@@ -1924,16 +1960,16 @@ class LanguagePage(SettingsPage):
         selected_idx = 0
 
         for i, lang in enumerate(sorted(available_langs)):
-            self._spellCheckLangChoice.Append(lang, lang)
+            self._spell_check_lang_choice.Append(lang, lang)
             if lang == current_spell_lang:
                 selected_idx = i + 1  # +1 because of "Automatic" option
 
-        self._spellCheckLangChoice.SetSelection(selected_idx)
-        self._spellCheckLangChoice.Enable(
-            self._spellCheckEnabled and ENCHANT_AVAILABLE
+        self._spell_check_lang_choice.SetSelection(selected_idx)
+        self._spell_check_lang_choice.Enable(
+            self._spell_check_enabled and ENCHANT_AVAILABLE
         )
         spell_lang_sizer.Add(
-            self._spellCheckLangChoice, 0, wx.ALIGN_CENTER_VERTICAL
+            self._spell_check_lang_choice, 0, wx.ALIGN_CENTER_VERTICAL
         )
 
         # Show detected language
@@ -1959,52 +1995,59 @@ class LanguagePage(SettingsPage):
             system = platform.system()
 
             if not available_langs:
-                self.addHintRow(
+                self.add_hint_row(
                     _(
-                        "Language missing? Install hunspell packages for your language."
+                        "Language missing? Install hunspell packages for your "
+                        "language."
                     )
                 )
 
-            # Platform-specific note combining dropdown info and install instructions
+            # Platform-specific note combining dropdown info and install
+            # instructions
             if system == "Linux":
                 note_text = _(
-                    "Dropdown shows installed dictionaries. Install via: apt install hunspell-en-us"
+                    "Dropdown shows installed dictionaries. Install via: apt "
+                    "install hunspell-en-us"
                 )
             elif system == "Darwin":
                 note_text = _(
-                    "Dropdown shows installed dictionaries. Install via: brew install hunspell"
+                    "Dropdown shows installed dictionaries. Install via: brew "
+                    "install hunspell"
                 )
             else:  # Windows
                 note_text = _(
-                    "Dropdown shows installed dictionaries. Additional languages must be prepackaged."
+                    "Dropdown shows installed dictionaries. Additional "
+                    "languages must be prepackaged."
                 )
-            self.addHintRow(note_text)
+            self.add_hint_row(note_text)
 
-    def _onSpellCheckEnabledChange(self, event):
+    def _on_spell_check_enabled_change(self, event):
         """Handle spell check enabled checkbox change."""
         from taskcoachlib.widgets.textctrl import ENCHANT_AVAILABLE
 
         enabled = event.IsChecked()
-        self._spellCheckLangChoice.Enable(enabled and ENCHANT_AVAILABLE)
+        self._spell_check_lang_choice.Enable(enabled and ENCHANT_AVAILABLE)
         event.Skip()
 
     def _format_order_to_string(self, field_order, separator):
-        """Convert field order and separator to a human-readable format string."""
+        """Convert field order and separator to a human-readable format
+        string."""
         field_map = {"year": "YYYY", "month": "MM", "date_day": "DD"}
         parts = [field_map.get(f, "??") for f in field_order]
         return separator.join(parts)
 
     def _get_selected_language_code(self):
-        """Get the currently selected language code from the dropdown."""
-        for section, setting, choice_ctrls in self._choiceSettings:
+        """Get the currently selected language code from the
+        dropdown."""
+        for section, setting, choice_ctrls in self._choice_settings:
             if setting == "language_set_by_user":
                 choice = choice_ctrls[0]
                 return choice.GetClientData(choice.GetSelection())
         return ""
 
     def _rebuild_demo_date_ctrl(self, date_format):
-        """(Re)create the demo DateComboRouterCtrl with the given format."""
-        from taskcoachlib.widgets.maskedtimectrl import DateComboRouterCtrl
+        """(Re)create the demo date control with the given format."""
+        from taskcoachlib.widgets.maskedtimectrl import create_date_ctrl
         import datetime
 
         today = datetime.date.today()
@@ -2012,7 +2055,7 @@ class LanguagePage(SettingsPage):
         sizer = parent.GetSizer()
         if self._demo_date_ctrl:
             self._demo_date_ctrl.Destroy()
-        self._demo_date_ctrl = DateComboRouterCtrl(
+        self._demo_date_ctrl = create_date_ctrl(
             parent,
             year=today.year,
             month=today.month,
@@ -2041,7 +2084,8 @@ class LanguagePage(SettingsPage):
         parent.Fit()
 
     def _on_date_format_change(self, event):
-        """Handle date format dropdown change - update demo control and restart warning."""
+        """Handle date format dropdown change - update demo control and
+        restart warning."""
         choice = event.GetEventObject()
         new_format = choice.GetClientData(choice.GetSelection())
         self._rebuild_demo_date_ctrl(new_format or None)
@@ -2051,10 +2095,10 @@ class LanguagePage(SettingsPage):
     def _rebuild_display_override_preview(self, override):
         """(Re)build the preview for the Display Override setting.
 
-        Empty override renders no preview (clears the slot). A recognized
-        override renders a static label formatted via strftime with today.
-        An unrecognized non-empty value is logged and rendered as blank.
-        """
+        Empty override renders no preview (clears the slot). A
+        recognized override renders a static label formatted via
+        strftime with today. An unrecognized non-empty value is logged
+        and rendered as blank."""
         from taskcoachlib.render import _DISPLAY_ONLY_DATE_FORMATS
         import datetime
 
@@ -2094,7 +2138,8 @@ class LanguagePage(SettingsPage):
         event.Skip()
 
     def _on_time_format_change(self, event):
-        """Handle time format dropdown change - update demo control and restart warning."""
+        """Handle time format dropdown change - update demo control and
+        restart warning."""
         choice = event.GetEventObject()
         new_format = choice.GetClientData(choice.GetSelection())
         self._rebuild_demo_time_ctrl(new_format if new_format else "24")
@@ -2102,19 +2147,22 @@ class LanguagePage(SettingsPage):
         event.Skip()
 
     def _on_decimal_sep_change(self, event):
-        """Handle decimal separator dropdown change - update demo and restart warning."""
+        """Handle decimal separator dropdown change - update demo and
+        restart warning."""
         self._update_currency_demo()
         self._update_restart_warning()
         event.Skip()
 
     def _on_currency_dp_change(self, event):
-        """Handle currency decimal places dropdown change - update demo and restart warning."""
+        """Handle currency decimal places dropdown change - update demo
+        and restart warning."""
         self._update_currency_demo()
         self._update_restart_warning()
         event.Skip()
 
     def _update_currency_demo(self):
-        """Recreate the demo NumericCtrl with current dropdown selections."""
+        """Recreate the demo NumericCtrl with current dropdown
+        selections."""
         import locale as _locale
         from taskcoachlib.widgets.numericctrl import NumericCtrl
 
@@ -2222,10 +2270,12 @@ class LanguagePage(SettingsPage):
         self.Layout()
 
     def _update_locale_warning(self):
-        """Show or hide the locale warning based on selected language's locale availability."""
+        """Show or hide the locale warning based on selected language's
+        locale availability."""
         from taskcoachlib import i18n
 
-        # Check if the selected language's locale is available on the system
+        # Check if the selected language's locale is available on the
+        # system
         selected_lang = self._get_selected_language_code()
         show_warning = not i18n.is_locale_available(selected_lang)
         self._locale_warning.Show(show_warning)
@@ -2251,21 +2301,25 @@ class LanguagePage(SettingsPage):
                 "currency_decimal_places",
                 selected(self._currency_dp_choice),
             ),
-            ("spellcheck", "language", selected(self._spellCheckLangChoice)),
+            (
+                "spellcheck",
+                "language",
+                selected(self._spell_check_lang_choice),
+            ),
         ]
 
 
 class StatusesPage(SettingsPage):
-    pageName = "statuses"
-    pageTitle = _("Statuses")
-    pageIcon = "nuvola_apps_kcoloredit"
+    page_name = "statuses"
+    page_title = _("Statuses")
+    page_icon = "nuvola_apps_kcoloredit"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=11, growable_column=-1, *args, **kwargs)
-        self._priorityChoices = []  # [(setting, choiceCtrl), ...]
-        self._previousPriorities = {}  # choiceCtrl -> int
+        self._priority_choices = []  # [(setting, choice_ctrl), ...]
+        self._previous_priorities = {}  # choice_ctrl -> int
         self.add_appearance_header()
-        for status in task.Task.possibleStatuses():
+        for status in task.Task.possible_statuses():
             setting = "%stasks" % status
             label = status.plural_label.replace(" tasks", "")
             self.add_appearance_setting(
@@ -2280,7 +2334,7 @@ class StatusesPage(SettingsPage):
                 label,
             )
         # Bind validation to prevent selecting object-used icons
-        for section, setting, icon_entry in self._iconSettings:
+        for section, setting, icon_entry in self._icon_settings:
             icon_entry.Bind(
                 wx.EVT_COMBOBOX,
                 lambda evt, ie=icon_entry: self._on_status_icon_changed(
@@ -2317,7 +2371,8 @@ class StatusesPage(SettingsPage):
             flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
             border=self._border_width,
         )
-        # Reset priorities button placed directly in col 1 (priority column)
+        # Reset priorities button placed directly in col 1 (priority
+        # column)
         reset_priorities_btn = wx.Button(self, label=_("Reset"), size=(60, -1))
         reset_priorities_btn.Bind(wx.EVT_BUTTON, self._on_reset_priorities)
         reset_row = self._position.next(11)  # consume full row, get row number
@@ -2350,7 +2405,7 @@ class StatusesPage(SettingsPage):
         # Where an item's style starts (docs/APPEARANCE_STYLES.md,
         # Appearance Flow); a dropdown, so a later variation is a choice
         self._add_divider()
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "appearance",
             "flow",
             _("Appearance flow"),
@@ -2369,7 +2424,7 @@ class StatusesPage(SettingsPage):
         )
         # Legacy status icon support, at the bottom
         self._add_divider()
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "icon",
             "legacystatusicons",
             _("Legacy"),
@@ -2396,18 +2451,21 @@ class StatusesPage(SettingsPage):
         )
 
     def _on_status_icon_changed(self, event, icon_entry):
-        """Handle icon selection change. Excluded icons are handled by IconPicker."""
-        # The new IconPicker prevents selection of excluded icons internally
+        """Handle icon selection change. Excluded icons are handled by
+        IconPicker."""
+        # The new IconPicker prevents selection of excluded icons
+        # internally
         event.Skip()
 
     def _on_priority_changed(self, event):
-        """Handle priority dropdown change with insert-before semantics."""
+        """Handle priority dropdown change with insert-before
+        semantics."""
         changed = event.GetEventObject()
         new_priority = changed.GetSelection() + 1  # 0-indexed -> 1-indexed
-        old_priority = self._previousPriorities[changed]
+        old_priority = self._previous_priorities[changed]
         if new_priority == old_priority:
             return
-        for setting, ctrl in self._priorityChoices:
+        for setting, ctrl in self._priority_choices:
             if ctrl is changed:
                 continue
             p = ctrl.GetSelection() + 1
@@ -2420,24 +2478,24 @@ class StatusesPage(SettingsPage):
                 if old_priority < p <= new_priority:
                     ctrl.SetSelection(p - 2)  # p-1 in 0-indexed = p-2
         # Update all previous priorities
-        for setting, ctrl in self._priorityChoices:
-            self._previousPriorities[ctrl] = ctrl.GetSelection() + 1
+        for setting, ctrl in self._priority_choices:
+            self._previous_priorities[ctrl] = ctrl.GetSelection() + 1
 
     def _on_reset_priorities(self, event):
         """Reset all priority dropdowns to their defaults."""
         from taskcoachlib.config import defaults as defaults_mod
 
         defs = defaults_mod.defaults
-        for setting, ctrl in self._priorityChoices:
+        for setting, ctrl in self._priority_choices:
             default_priority = int(defs["statussortpriority"][setting])
             ctrl.SetSelection(default_priority - 1)
-        for setting, ctrl in self._priorityChoices:
-            self._previousPriorities[ctrl] = ctrl.GetSelection() + 1
+        for setting, ctrl in self._priority_choices:
+            self._previous_priorities[ctrl] = ctrl.GetSelection() + 1
 
     def values(self):
         return [
             ("statussortpriority", setting, ctrl.GetSelection() + 1)
-            for setting, ctrl in self._priorityChoices
+            for setting, ctrl in self._priority_choices
         ] + super().values()
 
     def ok(self):
@@ -2449,14 +2507,14 @@ class StatusesPage(SettingsPage):
     def __priorities(self):
         return [
             settings.get("statussortpriority", setting)
-            for setting, unused_ctrl in self._priorityChoices
+            for setting, unused_ctrl in self._priority_choices
         ]
 
 
 class FeaturesPage(SettingsPage):
-    pageName = "features"
-    pageTitle = _("Features")
-    pageIcon = "nuvola_apps_preferences-system-session-services"
+    page_name = "features"
+    page_title = _("Features")
+    page_icon = "nuvola_apps_preferences-system-session-services"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, growable_column=-1, *args, **kwargs)
@@ -2475,39 +2533,40 @@ class FeaturesPage(SettingsPage):
             self._restart_warning_default_color
         )
         self.add_entry("", self._restart_warning)
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "weekstart",
             _("Start of work week"),
             " ",
             [("monday", _("Monday")), ("sunday", _("Sunday"))],
         )
-        self.addWorkingHoursSetting(_("Working hours"))
-        self.addHintRow(
+        self.add_working_hours_setting(_("Working hours"))
+        self.add_hint_row(
             _(
                 "Note: Working hours are not used for hour suggestions when "
                 "12-hour (AM/PM) time format is selected in Regional settings."
             )
         )
 
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "calendarviewer",
             "gradient",
             _("Gradients in calendar views"),
             _("Using gradients in calendar views may slow down Task Coach"),
         )
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "effortminuteinterval",
             _("Minutes between suggested times"),
             _(
-                "In popup-menus for time selection (e.g. for setting the start "
+                "In popup-menus for time selection (e.g. for setting the "
+                "start "
                 "time of an effort) %(name)s will suggest times using this "
                 "setting. The smaller the number of minutes, the more times "
                 "are suggested. Of course, you can also enter any time you "
                 "want beside the suggested times."
             )
-            % meta.data.metaDict,
+            % meta.data.meta_dict,
             [
                 (minutes, minutes)
                 for minutes in (
@@ -2525,7 +2584,7 @@ class FeaturesPage(SettingsPage):
                 )
             ],
         )
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "effortsecondinterval",
             _("Seconds between suggested times"),
@@ -2533,7 +2592,7 @@ class FeaturesPage(SettingsPage):
                 "In effort dialogs where seconds are shown, %(name)s will "
                 "suggest second values using this setting."
             )
-            % meta.data.metaDict,
+            % meta.data.meta_dict,
             [
                 (seconds, seconds)
                 for seconds in (
@@ -2551,7 +2610,7 @@ class FeaturesPage(SettingsPage):
                 )
             ],
         )
-        self.addIntegerSetting(
+        self.add_integer_setting(
             "feature",
             "minidletime",
             _("Idle time notice"),
@@ -2560,9 +2619,9 @@ class FeaturesPage(SettingsPage):
                 "(in minutes), %(name)s will ask what to do about current "
                 "efforts."
             )
-            % meta.data.metaDict,
+            % meta.data.meta_dict,
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "feature",
             "decimal_time",
             _("Use decimal times for effort"),
@@ -2573,15 +2632,16 @@ class FeaturesPage(SettingsPage):
                 "entry."
             ),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "view",
             "descriptionpopups",
             _("Hoverover popups"),
             _(
-                "Show a popup with the description of an item when hovering over it"
+                "Show a popup with the description of an item when hovering "
+                "over it"
             ),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "feature",
             "in_place_editing",
             _("Edit cells in place"),
@@ -2591,7 +2651,7 @@ class FeaturesPage(SettingsPage):
                 "the right-click menu"
             ),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "feature",
             "in_place_slow_double_click",
             _("Edit in place with a slow double click"),
@@ -2603,36 +2663,40 @@ class FeaturesPage(SettingsPage):
         )
 
         # Store the working hours to detect changes
-        self._originalValues = {}
-        self._originalValues[("view", "efforthourstart")] = (
-            self._workingHourStartChoice.GetSelection()
+        self._original_values = {}
+        self._original_values[("view", "efforthourstart")] = (
+            self._working_hour_start_choice.GetSelection()
         )
-        self._originalValues[("view", "efforthourend")] = (
-            self._workingHourEndChoice.GetSelection()
+        self._original_values[("view", "efforthourend")] = (
+            self._working_hour_end_choice.GetSelection()
         )
-        self._originalValues[("view", "efforthourend_endofday")] = (
-            self._workingHourEndOfDayCheck.IsChecked()
+        self._original_values[("view", "efforthourend_endofday")] = (
+            self._working_hour_end_of_day_check.IsChecked()
         )
-        self._workingHourStartChoice.Bind(wx.EVT_CHOICE, self._onSettingChange)
-        self._workingHourEndChoice.Bind(wx.EVT_CHOICE, self._onSettingChange)
-        self._workingHourEndOfDayCheck.Bind(
-            wx.EVT_CHECKBOX, self._onSettingChange
+        self._working_hour_start_choice.Bind(
+            wx.EVT_CHOICE, self._on_setting_change
+        )
+        self._working_hour_end_choice.Bind(
+            wx.EVT_CHOICE, self._on_setting_change
+        )
+        self._working_hour_end_of_day_check.Bind(
+            wx.EVT_CHECKBOX, self._on_setting_change
         )
 
         self.fit()
 
-    def _onSettingChange(self, event):
+    def _on_setting_change(self, event):
         self._update_restart_warning()
         event.Skip()
 
     def _update_restart_warning(self):
         changed = (
-            self._workingHourStartChoice.GetSelection()
-            != self._originalValues[("view", "efforthourstart")]
-            or self._workingHourEndChoice.GetSelection()
-            != self._originalValues[("view", "efforthourend")]
-            or self._workingHourEndOfDayCheck.IsChecked()
-            != self._originalValues[("view", "efforthourend_endofday")]
+            self._working_hour_start_choice.GetSelection()
+            != self._original_values[("view", "efforthourstart")]
+            or self._working_hour_end_choice.GetSelection()
+            != self._original_values[("view", "efforthourend")]
+            or self._working_hour_end_of_day_check.IsChecked()
+            != self._original_values[("view", "efforthourend_endofday")]
         )
         if changed:
             self._restart_warning.SetLabel(
@@ -2659,53 +2723,53 @@ class FeaturesPage(SettingsPage):
 
 
 class IconsPage(SettingsPage):
-    pageName = "icons"
-    pageTitle = _("Icons")
-    pageIcon = "nuvola_apps_kview"
+    page_name = "icons"
+    page_title = _("Icons")
+    page_icon = "nuvola_apps_kview"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, growable_column=-1, *args, **kwargs)
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "theme_nuvola",
             _("Show Nuvola icons in picker"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "theme_oxygen",
             _("Show Oxygen icons in picker"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "theme_papirus",
             _("Show Papirus icons in picker"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "theme_breeze",
             _("Show Breeze icons in picker"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "theme_noto_emoji",
             _("Show Noto Emoji icons in picker"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "theme_taskcoach",
             _("Show TaskCoach icons in picker"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "search_include_theme",
             _("Include theme name in icon search"),
         )
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "iconpicker",
             "search_include_context",
             _("Include context in icon search"),
         )
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "icon",
             "iconsize",
             _("Icon size"),
@@ -2719,13 +2783,13 @@ class IconsPage(SettingsPage):
 
 
 class TaskDatesPage(SettingsPage):
-    pageName = "task"
-    pageTitle = _("Task dates")
-    pageIcon = "nuvola_apps_date"
+    page_name = "task"
+    page_title = _("Task dates")
+    page_icon = "nuvola_apps_date"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, growable_column=-1, *args, **kwargs)
-        self.addBooleanSetting(
+        self.add_boolean_setting(
             "behavior",
             "markparentcompletedwhenallchildrencompleted",
             _("Mark parent task completed when all children are completed"),
@@ -2734,7 +2798,7 @@ class TaskDatesPage(SettingsPage):
                 "in the task edit dialog."
             ),
         )
-        self.addIntegerSetting(
+        self.add_integer_setting(
             "behavior",
             "duesoonhours",
             _("Number of hours that tasks are considered to be 'due soon'"),
@@ -2752,16 +2816,17 @@ class TaskDatesPage(SettingsPage):
                 _("Changing the due date changes the planned start date"),
             ),
         ]
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "datestied",
             _(
-                "What to do with planned start and due date if the other one is changed"
+                "What to do with planned start and due date if the other one "
+                "is changed"
             ),
             "",
             choices,
         )
-        self.addHintRow(
+        self.add_hint_row(
             _(
                 "Applies to a date typed in the task list, for tasks in "
                 "Implicit mode; the other modes, and the task editor, follow "
@@ -2784,7 +2849,7 @@ class TaskDatesPage(SettingsPage):
             ("endofworkingday", _("End of working day")),
             ("endofday", _("End of day")),
         ]
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "defaultplannedstartdatetime",
             _("Default planned start date and time"),
@@ -2793,7 +2858,7 @@ class TaskDatesPage(SettingsPage):
             day_choices,
             time_choices,
         )
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "defaultduedatetime",
             _("Default due date and time"),
@@ -2802,7 +2867,7 @@ class TaskDatesPage(SettingsPage):
             day_choices,
             time_choices,
         )
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "defaultactualstartdatetime",
             _("Default actual start date and time"),
@@ -2811,7 +2876,7 @@ class TaskDatesPage(SettingsPage):
             day_choices,
             time_choices,
         )
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "defaultcompletiondatetime",
             _("Default completion date and time"),
@@ -2820,7 +2885,7 @@ class TaskDatesPage(SettingsPage):
             day_choices,
             time_choices,
         )
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "defaultreminderdatetime",
             _("Default reminder date and time"),
@@ -2834,7 +2899,7 @@ class TaskDatesPage(SettingsPage):
 
     def __add_help_text(self):
         """Add help text for the default date and time settings."""
-        self.addHintRow(
+        self.add_hint_row(
             _(
                 """New tasks start with "Preset" dates and times filled in and checked. "Proposed" dates and times are filled in, but not checked.
 
@@ -2842,20 +2907,20 @@ class TaskDatesPage(SettingsPage):
 
 "Start of working day" and "End of working day" use the working day as set in the Features tab of this preferences dialog."""
             )
-            % meta.data.metaDict
+            % meta.data.meta_dict
         )
 
 
 class TaskReminderPage(SettingsPage):
-    pageName = "reminder"
-    pageTitle = _("Reminders")
-    pageIcon = "nuvola_apps_kalarm"
+    page_name = "reminder"
+    page_title = _("Reminders")
+    page_icon = "nuvola_apps_kalarm"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, growable_column=-1, *args, **kwargs)
         from taskcoachlib.sounds import choices as sound_choices, play
 
-        choice_ctrls = self.addChoiceSetting(
+        choice_ctrls = self.add_choice_setting(
             "feature",
             "reminder_sound",
             _("Reminder sound"),
@@ -2890,23 +2955,23 @@ class TaskReminderPage(SettingsPage):
             test_button,
             0,
             wx.RIGHT,
-            self._columnGap,
+            self._column_gap,
         )
         snooze_choices = [
-            (str(choice[0]), choice[1]) for choice in date.snoozeChoices
+            (str(choice[0]), choice[1]) for choice in date.snooze_choices
         ]
-        self.addChoiceSetting(
+        self.add_choice_setting(
             "view",
             "defaultsnoozetime",
             _("Default snooze time to use after reminder"),
             "",
             snooze_choices,
         )
-        self.addMultipleChoiceSettings(
+        self.add_multiple_choice_settings(
             "view",
             "snoozetimes",
             _("Snooze times to offer in task reminder dialog"),
-            date.snoozeChoices[1:],
+            date.snooze_choices[1:],
             flags=(None, wx.ALL | wx.EXPAND),
         )  # Don't offer "Don't snooze" as a choice
         self.fit()
@@ -2915,97 +2980,102 @@ class TaskReminderPage(SettingsPage):
 class DurationPresetsPage(SettingsPage):
     """Preferences page for configuring duration presets."""
 
-    pageName = "presets"
-    pageTitle = _("Durations")
-    pageIcon = "nuvola_apps_clock"
+    page_name = "presets"
+    page_title = _("Durations")
+    page_icon = "nuvola_apps_clock"
 
     def __init__(self, *args, **kwargs):
         super().__init__(columns=2, growable_column=1, *args, **kwargs)
 
-        # Preset field configurations: (setting_key, display_name, help_text)
+        # Preset field configurations: (setting_key, display_name,
+        # help_text)
         self._preset_fields = [
             ("task_duration_presets", _("Task Duration")),
             ("effort_duration_presets", _("Effort Duration")),
         ]
 
-        self.__currentFieldIndex = 0
+        self.__current_field_index = 0
         self.__presets = {}  # Cache for all preset lists
 
         # Load all presets
         for setting_key, unused_name in self._preset_fields:
-            self.__presets[setting_key] = self.__loadPresets(setting_key)
+            self.__presets[setting_key] = self.__load_presets(setting_key)
 
         # Field selector row
-        self.__fieldChoice = wx.Choice(self)
+        self.__field_choice = wx.Choice(self)
         for unused_key, display_name in self._preset_fields:
-            self.__fieldChoice.Append(display_name)
-        self.__fieldChoice.SetSelection(0)
-        self.__fieldChoice.Bind(wx.EVT_CHOICE, self.__onFieldChanged)
-        self.add_entry(_("Configure presets for"), self.__fieldChoice)
+            self.__field_choice.Append(display_name)
+        self.__field_choice.SetSelection(0)
+        self.__field_choice.Bind(wx.EVT_CHOICE, self.__on_field_changed)
+        self.add_entry(_("Configure presets for"), self.__field_choice)
 
         # Add row: DurationEntry + Add button
-        self.__addPanel = wx.Panel(self)
-        self.__addSizer = wx.BoxSizer(wx.HORIZONTAL)
+        self.__add_panel = wx.Panel(self)
+        self.__add_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
-        # Create duration control - initially without seconds (Task Due Date is default)
-        self.__durationEntry = self.__create_duration_ctrl(show_seconds=False)
-        self.__addSizer.Add(
-            self.__durationEntry, 0, wx.RIGHT | wx.ALIGN_CENTRE_VERTICAL, 5
+        # Create duration control - initially without seconds (Task Due
+        # Date is default)
+        self.__duration_entry = self.__create_duration_ctrl(show_seconds=False)
+        self.__add_sizer.Add(
+            self.__duration_entry, 0, wx.RIGHT | wx.ALIGN_CENTRE_VERTICAL, 5
         )
 
-        self.__addBtn = wx.Button(self.__addPanel, wx.ID_ANY, _("Add"))
-        self.__addBtn.SetBitmap(
+        self.__add_btn = wx.Button(self.__add_panel, wx.ID_ANY, _("Add"))
+        self.__add_btn.SetBitmap(
             icon_catalog.get_bitmap("nuvola_actions_list-add", LIST_ICON_SIZE)
         )
-        self.__addBtn.Bind(wx.EVT_BUTTON, self.__onAdd)
-        self.__addSizer.Add(self.__addBtn, 0, wx.ALIGN_CENTRE_VERTICAL)
+        self.__add_btn.Bind(wx.EVT_BUTTON, self.__on_add)
+        self.__add_sizer.Add(self.__add_btn, 0, wx.ALIGN_CENTRE_VERTICAL)
 
-        self.__addPanel.SetSizer(self.__addSizer)
-        self.add_entry(_("Add new preset"), self.__addPanel)
+        self.__add_panel.SetSizer(self.__add_sizer)
+        self.add_entry(_("Add new preset"), self.__add_panel)
 
-        # Preset list with 3 columns: short value, description, delete button
+        # Preset list with 3 columns: short value, description, delete
+        # button
         # Using UltimateListCtrl to support embedded Delete buttons
-        self.__listCtrl = ULC.UltimateListCtrl(
+        self.__list_ctrl = ulc.UltimateListCtrl(
             self,
             agwStyle=wx.LC_REPORT
             | wx.LC_SINGLE_SEL
-            | ULC.ULC_HAS_VARIABLE_ROW_HEIGHT,
+            | ulc.ULC_HAS_VARIABLE_ROW_HEIGHT,
         )
-        self.__listCtrl.InsertColumn(
+        self.__list_ctrl.InsertColumn(
             0, _("Short"), width=80, format=wx.LIST_FORMAT_RIGHT
         )
-        self.__listCtrl.InsertColumn(1, _("Description"), width=310)
-        self.__listCtrl.InsertColumn(2, _("Delete"), width=110)
-        self.__listCtrl.SetMinSize((500, 120))
-        self.__listCtrl.SetMaxSize((500, -1))
+        self.__list_ctrl.InsertColumn(1, _("Description"), width=310)
+        self.__list_ctrl.InsertColumn(2, _("Delete"), width=110)
+        self.__list_ctrl.SetMinSize((500, 120))
+        self.__list_ctrl.SetMaxSize((500, -1))
         # Track delete buttons for cleanup
-        self.__deleteButtons = []
+        self.__delete_buttons = []
         self.add_entry(
             _("Current presets"),
-            self.__listCtrl,
+            self.__list_ctrl,
             growable=True,
             flags=(None, wx.EXPAND | wx.ALL),
         )
 
         # Help text
-        self.addHintRow(
+        self.add_hint_row(
             _(
-                "These presets appear when setting duration in the task or effort editor."
+                "These presets appear when setting duration in the task or "
+                "effort editor."
             )
         )
 
         # Populate initial list
-        self.__populateList()
+        self.__populate_list()
 
         self.fit()
 
-    def __isEffortPreset(self, setting_key=None):
-        """Check if the setting key is for effort presets (uses seconds)."""
+    def __is_effort_preset(self, setting_key=None):
+        """Check if the setting key is for effort presets (uses
+        seconds)."""
         if setting_key is None:
-            setting_key = self.__getCurrentSettingKey()
+            setting_key = self.__get_current_setting_key()
         return setting_key == "effort_duration_presets"
 
-    def __loadPresets(self, setting_key):
+    def __load_presets(self, setting_key):
         """Load presets from settings.
 
         Task presets are stored as minutes, effort presets as seconds.
@@ -3031,17 +3101,17 @@ class DurationPresetsPage(SettingsPage):
             for setting_key, unused_name in self._preset_fields
         ]
 
-    def __getCurrentSettingKey(self):
-        return self._preset_fields[self.__currentFieldIndex][0]
+    def __get_current_setting_key(self):
+        return self._preset_fields[self.__current_field_index][0]
 
-    def __getCurrentPresets(self):
-        return self.__presets[self.__getCurrentSettingKey()]
+    def __get_current_presets(self):
+        return self.__presets[self.__get_current_setting_key()]
 
     def __create_duration_ctrl(self, show_seconds=False):
         """Create a duration control with or without seconds field."""
         if show_seconds:
             return widgets.MaskedDurationCtrl(
-                self.__addPanel,
+                self.__add_panel,
                 days=0,
                 hours=0,
                 minutes=15,
@@ -3050,53 +3120,62 @@ class DurationPresetsPage(SettingsPage):
             )
         else:
             return widgets.MaskedDurationCtrl(
-                self.__addPanel, days=0, hours=1, minutes=0
+                self.__add_panel, days=0, hours=1, minutes=0
             )
 
-    def __onFieldChanged(self, event):
-        self.__currentFieldIndex = self.__fieldChoice.GetSelection()
+    def __on_field_changed(self, event):
+        self.__current_field_index = self.__field_choice.GetSelection()
 
-        # Recreate duration control with/without seconds based on preset type
-        is_effort = self.__isEffortPreset()
-        self.__addSizer.Detach(self.__durationEntry)
-        self.__durationEntry.Destroy()
-        self.__durationEntry = self.__create_duration_ctrl(
+        # Recreate duration control with/without seconds based on preset
+        # type
+        is_effort = self.__is_effort_preset()
+        self.__add_sizer.Detach(self.__duration_entry)
+        self.__duration_entry.Destroy()
+        self.__duration_entry = self.__create_duration_ctrl(
             show_seconds=is_effort
         )
-        self.__addSizer.Insert(
-            0, self.__durationEntry, 0, wx.RIGHT | wx.ALIGN_CENTRE_VERTICAL, 10
+        self.__add_sizer.Insert(
+            0,
+            self.__duration_entry,
+            0,
+            wx.RIGHT | wx.ALIGN_CENTRE_VERTICAL,
+            10,
         )
-        self.__addPanel.Layout()
+        self.__add_panel.Layout()
 
-        self.__populateList()
+        self.__populate_list()
 
-    def __populateList(self):
-        """Rebuild the list with 3 columns: short value, description, delete button."""
+    def __populate_list(self):
+        """Rebuild the list with 3 columns: short value, description,
+        delete button."""
         # Clean up existing buttons
-        for btn in self.__deleteButtons:
+        for btn in self.__delete_buttons:
             btn.Destroy()
-        self.__deleteButtons = []
+        self.__delete_buttons = []
 
-        self.__listCtrl.DeleteAllItems()
-        presets = sorted(self.__getCurrentPresets())
-        is_effort = self.__isEffortPreset()
+        self.__list_ctrl.DeleteAllItems()
+        presets = sorted(self.__get_current_presets())
+        is_effort = self.__is_effort_preset()
 
         for value in presets:
             if is_effort:
-                compact, description = self.__formatSecondsParts(value)
+                compact, description = self.__format_seconds_parts(value)
             else:
-                compact, description = self.__formatMinutesParts(value)
-            # UltimateListCtrl uses InsertStringItem instead of InsertItem
-            index = self.__listCtrl.InsertStringItem(
-                self.__listCtrl.GetItemCount(), compact
+                compact, description = self.__format_minutes_parts(value)
+            # UltimateListCtrl uses InsertStringItem instead of
+            # InsertItem
+            index = self.__list_ctrl.InsertStringItem(
+                self.__list_ctrl.GetItemCount(), compact
             )
-            self.__listCtrl.SetStringItem(index, 1, description)
-            self.__listCtrl.SetItemData(index, value)
+            self.__list_ctrl.SetStringItem(index, 1, description)
+            self.__list_ctrl.SetItemData(index, value)
 
-            # Create a real Delete button for this row (same style as Add button)
-            # Use wx.BU_EXACTFIT to reduce padding and make button smaller
+            # Create a real Delete button for this row (same style as
+            # Add button)
+            # Use wx.BU_EXACTFIT to reduce padding and make button
+            # smaller
             delete_btn = wx.Button(
-                self.__listCtrl,
+                self.__list_ctrl,
                 wx.ID_ANY,
                 " " + _("Delete"),
                 style=wx.BU_EXACTFIT,
@@ -3106,19 +3185,20 @@ class DurationPresetsPage(SettingsPage):
                     "nuvola_status_dialog-error", LIST_ICON_SIZE
                 )
             )
-            delete_btn.presetValue = value  # Store preset value on button
-            delete_btn.Bind(wx.EVT_BUTTON, self.__onDeleteButton)
-            self.__deleteButtons.append(delete_btn)
-            self.__listCtrl.SetItemWindow(index, 2, delete_btn, expand=True)
+            delete_btn.preset_value = value  # Store preset value on button
+            delete_btn.Bind(wx.EVT_BUTTON, self.__on_delete_button)
+            self.__delete_buttons.append(delete_btn)
+            self.__list_ctrl.SetItemWindow(index, 2, delete_btn, expand=True)
 
-    def __formatMinutesParts(self, total_minutes):
+    def __format_minutes_parts(self, total_minutes):
         """Format minutes as (compact_value, description) tuple."""
         days = total_minutes // (24 * 60)
         hours = (total_minutes % (24 * 60)) // 60
         minutes = total_minutes % 60
 
         # Compact format with 'd' suffix for days
-        # e.g., "1d 06:30" for 1 day 6 hours 30 min, "2:15" for 2 hours 15 min
+        # e.g., "1d 06:30" for 1 day 6 hours 30 min, "2:15" for 2 hours
+        # 15 min
         if days > 0:
             compact = "%dd %02d:%02d" % (days, hours, minutes)
         elif hours > 0:
@@ -3160,8 +3240,9 @@ class DurationPresetsPage(SettingsPage):
 
         return compact, description
 
-    def __formatSecondsParts(self, total_seconds):
-        """Format seconds as (compact_value, description) tuple for effort presets."""
+    def __format_seconds_parts(self, total_seconds):
+        """Format seconds as (compact_value, description) tuple for
+        effort presets."""
         days = total_seconds // (24 * 60 * 60)
         hours = (total_seconds % (24 * 60 * 60)) // (60 * 60)
         minutes = (total_seconds % (60 * 60)) // 60
@@ -3223,12 +3304,13 @@ class DurationPresetsPage(SettingsPage):
 
         return compact, description
 
-    def __onAdd(self, event):
-        duration = self.__durationEntry.GetDuration()
+    def __on_add(self, event):
+        duration = self.__duration_entry.get_duration()
         total_seconds = int(duration.total_seconds())
 
-        # For effort presets, store in seconds; for task presets, store in minutes
-        if self.__isEffortPreset():
+        # For effort presets, store in seconds; for task presets, store
+        # in minutes
+        if self.__is_effort_preset():
             new_value = total_seconds
             if new_value <= 0:
                 return
@@ -3237,7 +3319,7 @@ class DurationPresetsPage(SettingsPage):
             if new_value <= 0:
                 return
 
-        presets = self.__getCurrentPresets()
+        presets = self.__get_current_presets()
 
         # Check for duplicates
         if new_value in presets:
@@ -3245,18 +3327,18 @@ class DurationPresetsPage(SettingsPage):
 
         presets.append(new_value)
         presets.sort()
-        self.__populateList()
+        self.__populate_list()
         self.edited()
 
-    def __onDeleteButton(self, event):
+    def __on_delete_button(self, event):
         """Handle Delete button click - remove the preset."""
         btn = event.GetEventObject()
-        value = btn.presetValue
-        presets = self.__getCurrentPresets()
+        value = btn.preset_value
+        presets = self.__get_current_presets()
 
         if value in presets:
             presets.remove(value)
-        self.__populateList()
+        self.__populate_list()
         self.edited()
 
 
@@ -3306,7 +3388,7 @@ class Preferences(widgets.NotebookDialog):
     )
 
     def __init__(self, *args, **kwargs):
-        kwargs.setdefault("buttonTypes", wx.OK | wx.CANCEL | wx.APPLY)
+        kwargs.setdefault("button_types", wx.OK | wx.CANCEL | wx.APPLY)
         super().__init__(icon_id="nuvola_actions_configure", *args, **kwargs)
         self.__update_pending = False
         self.__shown = self.__values()
@@ -3315,7 +3397,7 @@ class Preferences(widgets.NotebookDialog):
         )
         self.__apply_button.Disable()
         self.__watch(self._interior)
-        if operating_system.isMac():
+        if operating_system.is_mac():
             self.place()
         # At its final size: the first frame shows the tabs and the
         # page, not an empty window waiting for AGW's queued layout
@@ -3361,12 +3443,12 @@ class Preferences(widgets.NotebookDialog):
         self.__shown = self.__values()
         self.__update_buttons()
 
-    def addPages(self):
+    def add_pages(self):
         # The first size; at most 80% of the screen, the pages scroll
         self._interior.SetMinSize((1250, 650))
         for page_name in self.all_page_names:
-            page = self.createPage(page_name)
-            self._interior.AddPage(page, page.pageTitle, page.pageIcon)
+            page = self.create_page(page_name)
+            self._interior.AddPage(page, page.page_title, page.page_icon)
 
-    def createPage(self, page_name):
+    def create_page(self, page_name):
         return self.pages[page_name](parent=self._interior)

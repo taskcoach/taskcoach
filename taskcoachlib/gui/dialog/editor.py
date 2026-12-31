@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -52,7 +50,8 @@ import wx
 
 # --- System Theme Resolution Helpers ---
 # Single point for converting domain symbolic constants to wx values.
-# Domain SSOT methods return these constants; UI uses these helpers to resolve.
+# Domain SSOT methods return these constants; UI uses these helpers to
+# resolve.
 
 
 def resolve_color(value):
@@ -114,8 +113,8 @@ def resolve_font(value):
 def _end_subscriptions(page):
     """A page's subscriptions end with it, its field syncs' too
     (docs/PUBLISHER_OBSERVER.md, Signaling System Cleanup)."""
-    page.removeInstance()
-    for each in list(vars(page).values()):
+    page.remove_instance()
+    for each in vars(page).values():
         if isinstance(each, attributesync.AttributeSync):
             patterns.Publisher().remove_observers_of(each)
 
@@ -126,7 +125,7 @@ def _focus_and_select(the_entry):
     select their value when focused, lists hold no text."""
     the_entry.SetFocus()
     if isinstance(the_entry, widgets.MultiLineTextCtrl):
-        if operating_system.isWindows():
+        if operating_system.is_windows():
             the_entry.SetInsertionPoint(0)  # Scroll to the left first
         the_entry.SelectAll()
 
@@ -194,21 +193,23 @@ class Page(patterns.Observer, widgets.BookPage):
         # destroy, app exit), so none can outlive the page. See
         # docs/PUBLISHER_OBSERVER.md, Signaling System Cleanup.
         self.Bind(wx.EVT_WINDOW_DESTROY, self.__on_destroy)
-        self.addEntries()
+        self.add_entries()
         self.fit()
 
     def selected(self):
-        """Called when this page is selected. Override in subclasses for lazy initialization."""
+        """Called when this page is selected. Override in subclasses for
+        lazy initialization."""
         pass
 
-    def addEntries(self):
+    def add_entries(self):
         raise NotImplementedError
 
     def entries(self):
-        """A mapping of names of columns to entries on this editor page."""
+        """A mapping of names of columns to entries on this editor
+        page."""
         return dict()
 
-    def setFocusOnEntry(self, column_name):
+    def set_focus_on_entry(self, column_name):
         try:
             the_entry = self.entries()[column_name]
         except KeyError:
@@ -223,11 +224,12 @@ class Page(patterns.Observer, widgets.BookPage):
         event.Skip()
 
     def close(self):
-        self.removeInstance()
+        self.remove_instance()
 
 
 class ScrolledPage(patterns.Observer, widgets.ScrolledBookPage):
-    """A scrollable page for dialogs with lots of content (e.g., Appearance tab)."""
+    """A scrollable page for dialogs with lots of content (e.g.,
+    Appearance tab)."""
 
     columns = 2
 
@@ -239,20 +241,21 @@ class ScrolledPage(patterns.Observer, widgets.ScrolledBookPage):
         # destroy, app exit), so none can outlive the page. See
         # docs/PUBLISHER_OBSERVER.md, Signaling System Cleanup.
         self.Bind(wx.EVT_WINDOW_DESTROY, self.__on_destroy)
-        self.addEntries()
+        self.add_entries()
         self.fit()
 
     def selected(self):
         pass
 
-    def addEntries(self):
+    def add_entries(self):
         raise NotImplementedError
 
     def entries(self):
-        """A mapping of names of columns to entries on this editor page."""
+        """A mapping of names of columns to entries on this editor
+        page."""
         return dict()
 
-    def setFocusOnEntry(self, column_name):
+    def set_focus_on_entry(self, column_name):
         try:
             the_entry = self.entries()[column_name]
         except KeyError:
@@ -267,47 +270,45 @@ class ScrolledPage(patterns.Observer, widgets.ScrolledBookPage):
         event.Skip()
 
     def close(self):
-        self.removeInstance()
+        self.remove_instance()
 
 
 class SubjectPage(Page):
-    pageName = "subject"
-    pageTitle = _("Description")
-    pageIcon = "nuvola_actions_draw-freehand"
+    page_name = "subject"
+    page_title = _("Description")
+    page_icon = "nuvola_actions_draw-freehand"
 
-    def addEntries(self):
+    def add_entries(self):
         self.add_subject_entry()
         self.add_description_entry()
         self.add_creation_date_time_entry()
         self.add_modification_date_time_entry()
 
     def add_subject_entry(self):
-        # pylint: disable=W0201
         current_subject = (
             self.items[0].subject()
             if len(self.items) == 1
             else _("Edit to change all subjects")
         )
-        self._subjectEntry = widgets.single_line_text_ctrl(
+        self._subject_entry = widgets.single_line_text_ctrl(
             self, current_subject
         )
-        self._subjectSync = attributesync.AttributeSync(
+        self._subject_sync = attributesync.AttributeSync(
             "subject",
-            self._subjectEntry,
+            self._subject_entry,
             current_subject,
             self.items,
             command.EditSubjectCommand,
             wx.EVT_KILL_FOCUS,
-            self.items[0].subjectChangedEventType(),
+            self.items[0].subject_changed_event_type(),
         )
         self.add_entry(
             _("Subject"),
-            self._subjectEntry,
+            self._subject_entry,
             flags=[None, wx.ALL | wx.EXPAND],
         )
 
     def add_description_entry(self):
-        # pylint: disable=W0201
         def combined_description(items):
             return "[%s]\n\n" % _(
                 "Edit to change all descriptions"
@@ -318,36 +319,36 @@ class SubjectPage(Page):
             if len(self.items) == 1
             else combined_description(self.items)
         )
-        self._descriptionEntry = widgets.MultiLineTextCtrl(
+        self._description_entry = widgets.MultiLineTextCtrl(
             self, current_description
         )
-        self._descriptionSync = attributesync.AttributeSync(
+        self._description_sync = attributesync.AttributeSync(
             "description",
-            self._descriptionEntry,
+            self._description_entry,
             current_description,
             self.items,
             command.EditDescriptionCommand,
             wx.EVT_KILL_FOCUS,
-            self.items[0].descriptionChangedEventType(),
+            self.items[0].description_changed_event_type(),
         )
         label, self._preview_button = _description_label(self)
-        self._descriptionEntry.Bind(
+        self._description_entry.Bind(
             widgets.EVT_PREVIEW_TOGGLED, self.on_preview_toggled
         )
         self.add_entry(
             label,
-            self._descriptionEntry,
+            self._description_entry,
             growable=True,
             flags=[None, wx.ALL | wx.EXPAND],
         )
         if len(self.items) == 1 and self.items[0].is_preview_shown():
-            self._descriptionEntry.set_preview(True)
+            self._description_entry.set_preview(True)
             _label_preview_button(self._preview_button, True)
 
-    def on_preview_toggle(self, event):  # pylint: disable=W0613
-        show = not self._descriptionEntry.is_preview()
+    def on_preview_toggle(self, event):
+        show = not self._description_entry.is_preview()
         _label_preview_button(self._preview_button, show)
-        self._descriptionEntry.set_preview(show)
+        self._description_entry.set_preview(show)
         if len(self.items) == 1:
             self.items[0].show_preview(show)
 
@@ -360,71 +361,71 @@ class SubjectPage(Page):
             self.items[0].show_preview(show)
 
     def add_creation_date_time_entry(self):
-        creation_datetimes = [item.creationDateTime() for item in self.items]
+        creation_datetimes = [item.creation_date_time() for item in self.items]
         min_creation_datetime = min(creation_datetimes)
         max_creation_datetime = max(creation_datetimes)
-        creation_text = render.dateTime(
+        creation_text = render.date_time(
             min_creation_datetime, human_readable=True
         )
         if max_creation_datetime - min_creation_datetime > date.ONE_MINUTE:
-            creation_text += " - %s" % render.dateTime(
+            creation_text += " - %s" % render.date_time(
                 max_creation_datetime, human_readable=True
             )
         self.add_entry(_("Creation date"), creation_text)
 
     def add_modification_date_time_entry(self):
-        self._modificationTextEntry = wx.StaticText(
+        self._modification_text_entry = wx.StaticText(
             self, label=self.__modification_text()
         )
-        self.add_entry(_("Modification date"), self._modificationTextEntry)
+        self.add_entry(_("Modification date"), self._modification_text_entry)
         for item in self.items:
-            patterns.Publisher().registerObserver(
+            patterns.Publisher().register_observer(
                 self.on_modification_datetime_changed,
-                eventType=item.modification_datetime_changed_event_type(),
-                eventSource=item,
+                event_type=item.modification_datetime_changed_event_type(),
+                event_source=item,
             )
 
     def __modification_text(self):
         modification_datetimes = [
-            item.modificationDateTime() for item in self.items
+            item.modification_date_time() for item in self.items
         ]
         min_modification_datetime = min(modification_datetimes)
         max_modification_datetime = max(modification_datetimes)
-        modification_text = render.dateTime(
+        modification_text = render.date_time(
             min_modification_datetime, human_readable=True
         )
         if (
             max_modification_datetime - min_modification_datetime
             > date.ONE_MINUTE
         ):
-            modification_text += " - %s" % render.dateTime(
+            modification_text += " - %s" % render.date_time(
                 max_modification_datetime, human_readable=True
             )
         return modification_text
 
     def on_modification_datetime_changed(self, event):
-        self._modificationTextEntry.SetLabel(self.__modification_text())
+        self._modification_text_entry.SetLabel(self.__modification_text())
 
     def close(self):
         super().close()
-        patterns.Publisher().removeObserver(
+        patterns.Publisher().remove_observer(
             self.on_modification_datetime_changed
         )
 
     def entries(self):
-        return dict(
-            firstEntry=self._subjectEntry,
-            subject=self._subjectEntry,
-            description=self._descriptionEntry,
-            creationDateTime=self._subjectEntry,
-            modificationDateTime=self._subjectEntry,
-        )
+        return {
+            "firstEntry": self._subject_entry,
+            "subject": self._subject_entry,
+            "description": self._description_entry,
+            "creationDateTime": self._subject_entry,
+            "modificationDateTime": self._subject_entry,
+        }
 
 
 class TaskSubjectPage(SubjectPage):
-    def addEntries(self):
-        # Override to insert a priority entry between the description and the
-        # creation date/time entry
+    def add_entries(self):
+        # Override to insert a priority entry between the description
+        # and the creation date/time entry
         self.add_subject_entry()
         self.add_description_entry()
         self.add_priority_entry()
@@ -432,32 +433,31 @@ class TaskSubjectPage(SubjectPage):
         self.add_modification_date_time_entry()
 
     def add_priority_entry(self):
-        # pylint: disable=W0201
         current_priority = (
             self.items[0].priority() if len(self.items) == 1 else 0
         )
-        self._priorityEntry = widgets.SpinCtrl(
+        self._priority_entry = widgets.SpinCtrl(
             self, size=(100, -1), value=current_priority
         )
-        self._prioritySync = attributesync.AttributeSync(
+        self._priority_sync = attributesync.AttributeSync(
             "priority",
-            self._priorityEntry,
+            self._priority_entry,
             current_priority,
             self.items,
             command.EditPriorityCommand,
             wx.EVT_SPINCTRL,
-            self.items[0].priorityChangedEventType(),
+            self.items[0].priority_changed_event_type(),
         )
-        self.add_entry(_("Priority"), self._priorityEntry)
+        self.add_entry(_("Priority"), self._priority_entry)
 
     def entries(self):
         entries = super().entries()
-        entries["priority"] = self._priorityEntry
+        entries["priority"] = self._priority_entry
         return entries
 
 
 class CategorySubjectPage(SubjectPage):
-    def addEntries(self):
+    def add_entries(self):
         # Override to insert an exclusive subcategories entry
         # between the description and the creation date/time entry
         self.add_subject_entry()
@@ -468,18 +468,19 @@ class CategorySubjectPage(SubjectPage):
         self.add_modification_date_time_entry()
 
     def add_exclusive_subcategories_entry(self):
-        # pylint: disable=W0201
         current_exclusivity = (
-            self.items[0].hasExclusiveSubcategories()
+            self.items[0].has_exclusive_subcategories()
             if len(self.items) == 1
             else False
         )
         panel = wx.Panel(self)
         panel_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self._exclusiveSubcategoriesCheckBox = wx.CheckBox(panel)
-        self._exclusiveSubcategoriesCheckBox.SetValue(current_exclusivity)
+        self._exclusive_subcategories_check_box = wx.CheckBox(panel)
+        self._exclusive_subcategories_check_box.SetValue(current_exclusivity)
         panel_sizer.Add(
-            self._exclusiveSubcategoriesCheckBox, 0, wx.ALIGN_CENTER_VERTICAL
+            self._exclusive_subcategories_check_box,
+            0,
+            wx.ALIGN_CENTER_VERTICAL,
         )
         hint_text = wx.StaticText(
             panel, label=_("Subcategories are mutually exclusive")
@@ -489,35 +490,34 @@ class CategorySubjectPage(SubjectPage):
         )
         panel_sizer.Add(hint_text, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 5)
         panel.SetSizer(panel_sizer)
-        self._exclusiveSubcategoriesSync = attributesync.AttributeSync(
-            "hasExclusiveSubcategories",
-            self._exclusiveSubcategoriesCheckBox,
+        self._exclusive_subcategories_sync = attributesync.AttributeSync(
+            "has_exclusive_subcategories",
+            self._exclusive_subcategories_check_box,
             current_exclusivity,
             self.items,
             command.EditExclusiveSubcategoriesCommand,
             wx.EVT_CHECKBOX,
-            self.items[0].exclusiveSubcategoriesChangedEventType(),
+            self.items[0].exclusive_subcategories_changed_event_type(),
         )
         self.add_entry(_("Mutually exclusive"), panel)
 
     def add_style_priority_entry(self):
-        # pylint: disable=W0201
         current_priority = (
-            self.items[0].stylePriority() if len(self.items) == 1 else 0
+            self.items[0].style_priority() if len(self.items) == 1 else 0
         )
-        self._stylePriorityEntry = widgets.SpinCtrl(
+        self._style_priority_entry = widgets.SpinCtrl(
             self, size=(100, -1), value=current_priority, min=-999, max=999
         )
-        self._stylePrioritySync = attributesync.AttributeSync(
-            "stylePriority",
-            self._stylePriorityEntry,
+        self._style_priority_sync = attributesync.AttributeSync(
+            "style_priority",
+            self._style_priority_entry,
             current_priority,
             self.items,
             command.EditStylePriorityCommand,
             wx.EVT_SPINCTRL,
-            self.items[0].stylePriorityChangedEventType(),
+            self.items[0].style_priority_changed_event_type(),
         )
-        self.add_entry(_("Style priority"), self._stylePriorityEntry)
+        self.add_entry(_("Style priority"), self._style_priority_entry)
 
 
 class AttachmentSubjectPage(SubjectPage):
@@ -530,7 +530,7 @@ class AttachmentSubjectPage(SubjectPage):
         "unknown": (_("Unknown"), None),
     }
 
-    def _isFolderUri(self, item):
+    def _is_folder_uri(self, item):
         """Check if a URI attachment points to a local folder."""
         if item.type_ != "uri":
             return False
@@ -546,7 +546,7 @@ class AttachmentSubjectPage(SubjectPage):
                 return False
         return False
 
-    def addEntries(self):
+    def add_entries(self):
         # Override to insert type and location entries
         self.add_subject_entry()
         self.add_type_entry()
@@ -569,8 +569,7 @@ class AttachmentSubjectPage(SubjectPage):
 
     def add_subject_entry(self):
         if self.__has_mail():
-            # pylint: disable=W0201
-            self._subjectEntry = self.__add_read_only_entry(
+            self._subject_entry = self.__add_read_only_entry(
                 _("Subject"),
                 self.items[0].subject() if len(self.items) == 1 else "",
             )
@@ -579,7 +578,6 @@ class AttachmentSubjectPage(SubjectPage):
 
     def add_mail_entries(self):
         mail = self.items[0]
-        # pylint: disable=W0201
         self._from_name_entry = self.__add_read_only_entry(
             _("From"), mail.from_name()
         )
@@ -588,15 +586,15 @@ class AttachmentSubjectPage(SubjectPage):
         )
         self.add_entry(
             _("Sent"),
-            render.dateTime(mail.sent_datetime(), human_readable=True),
+            render.date_time(mail.sent_datetime(), human_readable=True),
         )
 
     def entries(self):
         entries = super().entries()
         if self.__has_mail():
             # The only field the user can change takes the focus
-            return {name: self._descriptionEntry for name in entries}
-        entries["location"] = self._locationEntry
+            return {name: self._description_entry for name in entries}
+        entries["location"] = self._location_entry
         return entries
 
     def add_type_entry(self):
@@ -605,7 +603,7 @@ class AttachmentSubjectPage(SubjectPage):
 
         if len(self.items) == 1:
             item = self.items[0]
-            if self._isFolderUri(item):
+            if self._is_folder_uri(item):
                 type_name, icon_id = self.TYPE_INFO.get("folder")
             else:
                 item_type = item.type_
@@ -647,60 +645,58 @@ class AttachmentSubjectPage(SubjectPage):
 
     def add_location_entry(self):
         if self.__has_mail():
-            # pylint: disable=W0201
-            self._locationEntry = self.__add_read_only_entry(
+            self._location_entry = self.__add_read_only_entry(
                 _("Location"),
                 self.items[0].location() if len(self.items) == 1 else "",
             )
             return
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.HORIZONTAL)
-        # pylint: disable=W0201
         current_location = (
             self.items[0].location()
             if len(self.items) == 1
             else _("Edit to change location of all attachments")
         )
-        self._locationEntry = widgets.single_line_text_ctrl(
+        self._location_entry = widgets.single_line_text_ctrl(
             panel,
             current_location,
             spell_check=False,  # File paths/URLs shouldn't be spell checked
         )
-        self._locationSync = attributesync.AttributeSync(
+        self._location_sync = attributesync.AttributeSync(
             "location",
-            self._locationEntry,
+            self._location_entry,
             current_location,
             self.items,
             command.EditAttachmentLocationCommand,
             wx.EVT_KILL_FOCUS,
-            self.items[0].locationChangedEventType(),
+            self.items[0].location_changed_event_type(),
         )
-        sizer.Add(self._locationEntry, 1, wx.EXPAND)
+        sizer.Add(self._location_entry, 1, wx.EXPAND)
         if all(item.type_ == "file" for item in self.items):
             button = wx.Button(panel, wx.ID_ANY, _("Browse"))
             sizer.Add(button, 0, wx.LEFT, 5)
-            button.Bind(wx.EVT_BUTTON, self.onSelectLocation)
+            button.Bind(wx.EVT_BUTTON, self.on_select_location)
         panel.SetSizer(sizer)
         self.add_entry(_("Location"), panel, flags=[None, wx.EXPAND])
 
-    def onSelectLocation(self, event):  # pylint: disable=W0613
+    def on_select_location(self, event):
         # Here: iocontroller imports the dialogs
         from taskcoachlib.gui import iocontroller
 
-        filename = widgets.AttachmentSelector(
+        filename = widgets.attachment_selector(
             default_path=iocontroller.attachment_folder()
         )
 
         if filename:
             iocontroller.remember_attachment_folder(filename)
             if settings.file.attachmentbase:
-                filename = attachment.getRelativePath(
+                filename = attachment.get_relative_path(
                     filename, settings.file.attachmentbase
                 )
-            self._subjectEntry.SetValue(os.path.split(filename)[-1])
-            self._locationEntry.SetValue(filename)
-            self._subjectSync.onAttributeEdited(event)
-            self._locationSync.onAttributeEdited(event)
+            self._subject_entry.SetValue(os.path.split(filename)[-1])
+            self._location_entry.SetValue(filename)
+            self._subject_sync.on_attribute_edited(event)
+            self._location_sync.on_attribute_edited(event)
 
 
 class _DisplayPanel(wx.Panel):
@@ -720,17 +716,18 @@ class _DisplayPanel(wx.Panel):
 
 
 class TaskAppearancePage(ScrolledPage):
-    """Appearance tab with scrollbar support for all domain object types."""
+    """Appearance tab with scrollbar support for all domain object
+    types."""
 
-    pageName = "appearance"
-    pageTitle = _("Appearance")
-    pageIcon = "nuvola_apps_kcoloredit"
+    page_name = "appearance"
+    page_title = _("Appearance")
+    page_icon = "nuvola_apps_kcoloredit"
     columns = 3  # Label, Control, Source
     _vgap = 2
     _hgap = 5
     _border_width = 2
 
-    def addEntries(self):
+    def add_entries(self):
         self.add_calculated_section()
         # Show "Override values" header for all single-item edits
         if len(self.items) == 1:
@@ -745,7 +742,8 @@ class TaskAppearancePage(ScrolledPage):
             self._update_derived_values()
 
     def add_section_header(self, title, source_label=None):
-        """Add a bold section header spanning columns 0-1, optional label in column 2."""
+        """Add a bold section header spanning columns 0-1, optional
+        label in column 2."""
         header = wx.StaticText(self, label=title)
         header.SetFont(header.GetFont().Bold())
         flag = wx.ALL | wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_LEFT
@@ -789,7 +787,8 @@ class TaskAppearancePage(ScrolledPage):
             wx.ALL | wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_LEFT,  # Source
         ]
 
-        # Icon - panel with both bitmap and "N/A" text (show one or the other)
+        # Icon - panel with both bitmap and "N/A" text (show one or the
+        # other)
         self._derived_icon_panel = _DisplayPanel(self, style=0)
         icon_sizer = wx.BoxSizer(wx.HORIZONTAL)
         self._derived_icon_display = wx.StaticBitmap(self._derived_icon_panel)
@@ -865,20 +864,20 @@ class TaskAppearancePage(ScrolledPage):
             flags=entry_flags,
         )
 
-        # addEntries() calls _update_derived_values() at its end, once
+        # add_entries() calls _update_derived_values() at its end, once
         # every widget exists
 
         # Subscribe to SSOT derived change events for automatic updates
         for event_type in (
-            item.derivedFgColorChangedEventType(),
-            item.derivedBgColorChangedEventType(),
-            item.derivedIconChangedEventType(),
-            item.derivedFontChangedEventType(),
+            item.derived_fg_color_changed_event_type(),
+            item.derived_bg_color_changed_event_type(),
+            item.derived_icon_changed_event_type(),
+            item.derived_font_changed_event_type(),
         ):
-            self.registerObserver(
+            self.register_observer(
                 self._on_derived_appearance_changed,
-                eventType=event_type,
-                eventSource=item,
+                event_type=event_type,
+                event_source=item,
             )
 
     def _on_derived_appearance_changed(self, event):
@@ -886,10 +885,11 @@ class TaskAppearancePage(ScrolledPage):
         self._update_derived_values()
 
     def _update_derived_values(self):
-        """Refresh the derived icon and color displays (pre-override values).
+        """Refresh the derived icon and color displays (pre-override
+        values).
 
-        Unified display logic for all item types. Always shows pickers with
-        system theme colors as fallback. No N/A, no hiding.
+        Unified display logic for all item types. Always shows pickers
+        with system theme colors as fallback. No N/A, no hiding.
         """
         if len(self.items) != 1:
             return
@@ -927,42 +927,37 @@ class TaskAppearancePage(ScrolledPage):
         Returns: (icon_value, icon_source, fg_value, fg_source,
         bg_value, bg_source, font_value, font_source)
 
-        Uses separate derivedXxx() and derivedXxxSource() accessors.
+        Uses separate derived_xxx() and derived_xxx_source() accessors.
         """
         # Get derived values and sources using separate accessors
-        icon_actual = item.derivedIcon()
-        icon_source = item.derivedIconSource()
-        fg_actual = item.derivedFgColor()
-        fg_source = item.derivedFgColorSource()
-        bg_actual = item.derivedBgColor()
-        bg_source = item.derivedBgColorSource()
-        font_actual = item.derivedFont()
-        font_source = item.derivedFontSource()
+        icon_actual = item.derived_icon()
+        icon_source = item.derived_icon_source()
+        fg_actual = item.derived_fg_color()
+        fg_source = item.derived_fg_color_source()
+        bg_actual = item.derived_bg_color()
+        bg_source = item.derived_bg_color_source()
+        font_actual = item.derived_font()
+        font_source = item.derived_font_source()
 
         # Get defaults for fallback
-        icon_default = (
-            item.effectiveIconDefault()
-            if hasattr(item, "effectiveIconDefault")
-            else ""
-        )
         fg_default = (
-            item.effectiveFgColorDefault()
-            if hasattr(item, "effectiveFgColorDefault")
+            item.effective_fg_color_default()
+            if hasattr(item, "effective_fg_color_default")
             else base.SYSTEM_FG_COLOR
         )
         bg_default = (
-            item.effectiveBgColorDefault()
-            if hasattr(item, "effectiveBgColorDefault")
+            item.effective_bg_color_default()
+            if hasattr(item, "effective_bg_color_default")
             else base.SYSTEM_BG_COLOR
         )
         font_default = (
-            item.effectiveFontDefault()
-            if hasattr(item, "effectiveFontDefault")
+            item.effective_font_default()
+            if hasattr(item, "effective_font_default")
             else base.SYSTEM_FONT
         )
 
         # Resolve to wx values: use actual if set, otherwise default
-        icon_value = icon_actual if icon_actual else icon_default
+        icon_value = icon_actual or ""
         fg_value = resolve_color(fg_actual if fg_actual else fg_default)
         bg_value = resolve_color(bg_actual if bg_actual else bg_default)
         font_value = resolve_font(font_actual if font_actual else font_default)
@@ -991,18 +986,20 @@ class TaskAppearancePage(ScrolledPage):
     ):
         """Display derived values in the UI.
 
-        Domain SSOT methods (derivedXxx) return:
+        Domain SSOT methods (derived_xxx) return:
         - Actual value + source when inherited from parent
-        - Symbolic constant (e.g., base.SYSTEM_FG_COLOR) + "System Theme" when no parent
+        - Symbolic constant (e.g., base.SYSTEM_FG_COLOR) + "System
+          Theme" when no parent
 
         This method uses resolve_color/resolve_font helpers to convert
         symbolic constants to actual wx values. No fallback logic here -
         domain is the single source of truth.
 
-        Icons are special: no system theme exists, so empty icon shows "N/A".
-        """
+        Icons are special: no system theme exists, so empty icon shows
+        "N/A"."""
         # --- Icon ---
-        # Icons have no system theme - show "N/A" when no inherited value
+        # Icons have no system theme - show "N/A" when no inherited
+        # value
         if icon_value:
             from taskcoachlib.gui.icons.icon_library import icon_catalog
 
@@ -1051,7 +1048,7 @@ class TaskAppearancePage(ScrolledPage):
 
         # Update font picker demo colors to match derived colors
         self._derived_font_picker.SetSelectedColour(derived_fg_colour)
-        self._derived_font_picker.SetSelectedBgColour(derived_bg_colour)
+        self._derived_font_picker.set_selected_bg_colour(derived_bg_colour)
 
         # Note: override entries now track effective values, not derived
         # (updated in _update_effective_values)
@@ -1062,25 +1059,25 @@ class TaskAppearancePage(ScrolledPage):
 
     def add_color_entry(self, label_text, color_type, default_color):
         current_color = (
-            getattr(self.items[0], "%sColor" % color_type)()
+            getattr(self.items[0], "%s_color" % color_type)()
             if len(self.items) == 1
             else None
         )
         color_entry = entry.ColorEntry(self, current_color, default_color)
-        setattr(self, "_%sColorEntry" % color_type, color_entry)
+        setattr(self, "_%s_color_entry" % color_type, color_entry)
         command_class = getattr(
             command, "Edit%sColorCommand" % color_type.capitalize()
         )
         color_sync = attributesync.AttributeSync(
-            "%sColor" % color_type,
+            "%s_color" % color_type,
             color_entry,
             current_color,
             self.items,
             command_class,
             entry.EVT_COLORENTRY,
-            self.items[0].appearanceChangedEventType(),
+            self.items[0].appearance_changed_event_type(),
         )
-        setattr(self, "_%sColorSync" % color_type, color_sync)
+        setattr(self, "_%s_color_sync" % color_type, color_sync)
         self.add_entry(
             label_text,
             color_entry,
@@ -1088,47 +1085,47 @@ class TaskAppearancePage(ScrolledPage):
         )
 
     def add_font_entry(self):
-        # pylint: disable=W0201,E1101
         current_font = self.items[0].font() if len(self.items) == 1 else None
         # The override colours if set, else the effective ones
-        override_fg_color = self._foregroundColorEntry.GetValue()
-        override_bg_color = self._backgroundColorEntry.GetValue()
+        override_fg_color = self._foreground_color_entry.GetValue()
+        override_bg_color = self._background_color_entry.GetValue()
         if len(self.items) == 1:
             item = self.items[0]
-            current_color = override_fg_color or item.effectiveFgColor()
-            current_bg_color = override_bg_color or item.effectiveBgColor()
+            current_color = override_fg_color or item.effective_fg_color()
+            current_bg_color = override_bg_color or item.effective_bg_color()
         else:
             current_color = override_fg_color
             current_bg_color = override_bg_color
-        # Convert to wx.Colour using generic resolve helper (handles tuples and symbolic constants)
+        # Convert to wx.Colour using generic resolve helper (handles
+        # tuples and symbolic constants)
         current_color = resolve_color(current_color) if current_color else None
         current_bg_color = (
             resolve_color(current_bg_color) if current_bg_color else None
         )
-        self._fontEntry = entry.FontEntry(
+        self._font_entry = entry.FontEntry(
             self, current_font, current_color, current_bg_color
         )
-        self._fontSync = attributesync.AttributeSync(
+        self._font_sync = attributesync.AttributeSync(
             "font",
-            self._fontEntry,
+            self._font_entry,
             current_font,
             self.items,
             command.EditFontCommand,
             entry.EVT_FONTENTRY,
-            self.items[0].appearanceChangedEventType(),
+            self.items[0].appearance_changed_event_type(),
         )
-        self._fontColorSync = attributesync.FontColorSync(
-            "foregroundColor",
-            self._fontEntry,
+        self._font_color_sync = attributesync.FontColorSync(
+            "foreground_color",
+            self._font_entry,
             current_color,
             self.items,
             command.EditForegroundColorCommand,
             entry.EVT_FONTENTRY,
-            self.items[0].appearanceChangedEventType(),
+            self.items[0].appearance_changed_event_type(),
         )
         self.add_entry(
             _("Font"),
-            self._fontEntry,
+            self._font_entry,
             flags=[None, wx.ALL | wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_LEFT],
         )
 
@@ -1136,7 +1133,7 @@ class TaskAppearancePage(ScrolledPage):
         """Add read-only display of effective/final appearance values.
 
         Layout: 3 columns - Label, Control, Source
-        - Tasks/Categories: have effectiveXxx() SSOT methods
+        - Tasks/Categories: have effective_xxx() SSOT methods
         - Notes: effective = override or parent (recursive lookup)
         - Attachments: effective = override or System Theme
         """
@@ -1152,7 +1149,8 @@ class TaskAppearancePage(ScrolledPage):
             wx.ALL | wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_LEFT,  # Source
         ]
 
-        # Icon - panel with bitmap and "N/A" text (show one or the other)
+        # Icon - panel with bitmap and "N/A" text (show one or the
+        # other)
         self._effective_icon_panel = _DisplayPanel(self, style=0)
         icon_sizer = wx.BoxSizer(wx.HORIZONTAL)
         self._effective_icon_display = wx.StaticBitmap(
@@ -1239,17 +1237,18 @@ class TaskAppearancePage(ScrolledPage):
         # Initial update
         self._update_effective_values()
 
-        # Subscribe to SSOT effective change events for automatic updates
+        # Subscribe to SSOT effective change events for automatic
+        # updates
         for event_type in (
-            item.effectiveFgColorChangedEventType(),
-            item.effectiveBgColorChangedEventType(),
-            item.effectiveIconChangedEventType(),
-            item.effectiveFontChangedEventType(),
+            item.effective_fg_color_changed_event_type(),
+            item.effective_bg_color_changed_event_type(),
+            item.effective_icon_changed_event_type(),
+            item.effective_font_changed_event_type(),
         ):
-            self.registerObserver(
+            self.register_observer(
                 self._on_effective_appearance_changed,
-                eventType=event_type,
-                eventSource=item,
+                event_type=event_type,
+                event_source=item,
             )
 
     def _on_effective_appearance_changed(self, event):
@@ -1257,11 +1256,13 @@ class TaskAppearancePage(ScrolledPage):
         self._update_font_demo_colors()
 
     def _update_effective_values(self):
-        """Refresh the effective appearance display from item's effective fields.
+        """Refresh the effective appearance display from item's
+        effective fields.
 
-        All domain objects (Task, Category, Note, Attachment) use the same SSOT
-        accessor pattern: effectiveXxx(), effectiveXxxSource(), and effectiveXxxDefault()
-        (except icon which has no default).
+        All domain objects (Task, Category, Note, Attachment) use the
+        same SSOT accessor pattern: effective_xxx(),
+        effective_xxx_source(), and effective_xxx_default() (except icon
+        which has no default).
         """
         if len(self.items) != 1:
             return
@@ -1270,8 +1271,8 @@ class TaskAppearancePage(ScrolledPage):
         item = self.items[0]
 
         # --- Icon ---
-        icon_actual = item.effectiveIcon()
-        icon_source = item.effectiveIconSource()
+        icon_actual = item.effective_icon()
+        icon_source = item.effective_icon_source()
         # Icons have no system default - use empty string if no value
         icon_value = icon_actual if icon_actual else ""
         if icon_value:
@@ -1304,9 +1305,9 @@ class TaskAppearancePage(ScrolledPage):
         self._effective_icon_panel.Layout()
 
         # --- Foreground Color ---
-        fg_actual = item.effectiveFgColor()
-        fg_default = item.effectiveFgColorDefault()
-        fg_source = item.effectiveFgColorSource()
+        fg_actual = item.effective_fg_color()
+        fg_default = item.effective_fg_color_default()
+        fg_source = item.effective_fg_color_source()
         effective_fg_colour = resolve_color(
             fg_actual if fg_actual else fg_default
         )
@@ -1314,9 +1315,9 @@ class TaskAppearancePage(ScrolledPage):
         self._effective_fg_source.SetLabel(fg_source or _("Initializing..."))
 
         # --- Background Color ---
-        bg_actual = item.effectiveBgColor()
-        bg_default = item.effectiveBgColorDefault()
-        bg_source = item.effectiveBgColorSource()
+        bg_actual = item.effective_bg_color()
+        bg_default = item.effective_bg_color_default()
+        bg_source = item.effective_bg_color_source()
         effective_bg_colour = resolve_color(
             bg_actual if bg_actual else bg_default
         )
@@ -1324,9 +1325,9 @@ class TaskAppearancePage(ScrolledPage):
         self._effective_bg_source.SetLabel(bg_source or _("Initializing..."))
 
         # --- Font ---
-        font_actual = item.effectiveFont()
-        font_default = item.effectiveFontDefault()
-        font_source = item.effectiveFontSource()
+        font_actual = item.effective_font()
+        font_default = item.effective_font_default()
+        font_source = item.effective_font_source()
         self._effective_font_picker.SetSelectedFont(
             resolve_font(font_actual if font_actual else font_default)
         )
@@ -1336,70 +1337,74 @@ class TaskAppearancePage(ScrolledPage):
 
         # Update font picker demo colors
         self._effective_font_picker.SetSelectedColour(effective_fg_colour)
-        self._effective_font_picker.SetSelectedBgColour(effective_bg_colour)
+        self._effective_font_picker.set_selected_bg_colour(effective_bg_colour)
 
         # Update override entries to track effective values
-        # (shown when override checkbox is unchecked; always for colors on font picker)
+        # (shown when override checkbox is unchecked; always for colors
+        # on font picker)
         effective_font = resolve_font(
             font_actual if font_actual else font_default
         )
-        if hasattr(self, "_foregroundColorEntry"):
-            self._foregroundColorEntry.set_effective_color(effective_fg_colour)
-        if hasattr(self, "_backgroundColorEntry"):
-            self._backgroundColorEntry.set_effective_color(effective_bg_colour)
-        if hasattr(self, "_fontEntry"):
-            self._fontEntry.set_effective_font(effective_font)
+        if hasattr(self, "_foreground_color_entry"):
+            self._foreground_color_entry.set_effective_color(
+                effective_fg_colour
+            )
+        if hasattr(self, "_background_color_entry"):
+            self._background_color_entry.set_effective_color(
+                effective_bg_colour
+            )
+        if hasattr(self, "_font_entry"):
+            self._font_entry.set_effective_font(effective_font)
 
     def _update_font_demo_colors(self):
         if len(self.items) != 1:
             return
         item = self.items[0]
-        self._fontEntry.SetColor(
+        self._font_entry.set_color(
             resolve_color(
-                item.effectiveFgColor() or item.effectiveFgColorDefault()
+                item.effective_fg_color() or item.effective_fg_color_default()
             )
         )
-        self._fontEntry.SetBgColor(
+        self._font_entry.set_bg_color(
             resolve_color(
-                item.effectiveBgColor() or item.effectiveBgColorDefault()
+                item.effective_bg_color() or item.effective_bg_color_default()
             )
         )
 
     def add_icon_entry(self):
-        # pylint: disable=W0201,E1101
         current_icon_id = (
             self.items[0].icon_id() if len(self.items) == 1 else ""
         )
 
-        self._iconEntry = entry.IconEntry(
+        self._icon_entry = entry.IconEntry(
             self, current_icon_id, exclude="status"
         )
-        self._iconSync = attributesync.AttributeSync(
+        self._icon_sync = attributesync.AttributeSync(
             "icon_id",
-            self._iconEntry,
+            self._icon_entry,
             current_icon_id,
             self.items,
             command.EditIconCommand,
             entry.EVT_ICONENTRY,
-            self.items[0].appearanceChangedEventType(),
+            self.items[0].appearance_changed_event_type(),
         )
         self.add_entry(
             _("Icon"),
-            self._iconEntry,
+            self._icon_entry,
             flags=[None, wx.ALL | wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_LEFT],
         )
 
     def entries(self):
-        return dict(firstEntry=self._iconEntry)  # pylint: disable=E1101
+        return {"firstEntry": self._icon_entry}
 
     def close(self):
         super().close()
 
 
 class DatesPage(ScrolledPage):
-    pageName = "dates"
-    pageTitle = _("Dates")
-    pageIcon = "nuvola_apps_date"
+    page_name = "dates"
+    page_title = _("Dates")
+    page_icon = "nuvola_apps_date"
     columns = 3  # label, datetime row, rest
 
     def __init__(self, the_task, parent, items_are_new, *args, **kwargs):
@@ -1407,13 +1412,13 @@ class DatesPage(ScrolledPage):
         super().__init__(the_task, parent, *args, **kwargs)
 
     def close(self):
-        if len(self.items) == 1 and hasattr(self, "_statusLabel"):
-            self.removeObserver(self._on_status_changed)
+        if len(self.items) == 1 and hasattr(self, "_status_label"):
+            self.remove_observer(self._on_status_changed)
         if len(self.items) == 1:
-            patterns.Publisher().removeObserver(
+            patterns.Publisher().remove_observer(
                 self._on_domain_planned_duration_mode_changed
             )
-            patterns.Publisher().removeObserver(
+            patterns.Publisher().remove_observer(
                 self.__on_task_duration_domain_changed
             )
         super().close()
@@ -1430,31 +1435,32 @@ class DatesPage(ScrolledPage):
         """The user's edit runs the logic flow; a change from elsewhere
         (undo, another window) only shows, the fields' states
         following (docs/DURATION_CALCULATIONS.md, 0.5)."""
-        if not hasattr(self, "_currentPlannedDurationMode"):
+        if not hasattr(self, "_current_planned_duration_mode"):
             return
         if edited:
-            self.__syncTaskState(sourceField=source_field)
+            self.__sync_task_state(source_field=source_field)
         else:
-            self.__updateFieldStates()
+            self.__update_field_states()
 
     def _on_domain_planned_duration_mode_changed(self, event):
-        """Layer 2: Domain plannedDurationMode changed externally."""
-        mode = self.items[0].plannedDurationMode()
-        if mode == getattr(self, "_currentPlannedDurationMode", None):
+        """Layer 2: Domain planned_duration_mode changed externally."""
+        mode = self.items[0].planned_duration_mode()
+        if mode == getattr(self, "_current_planned_duration_mode", None):
             return  # This editor's own change: its logic flow runs
-        self._currentPlannedDurationMode = mode
-        self.__updateDurationModeDropdown()
-        self.__updateFieldStates()
+        self._current_planned_duration_mode = mode
+        self.__update_duration_mode_dropdown()
+        self.__update_field_states()
 
     def __on_planned_duration_sync_callback(self, value, edited):
-        """AttributeSync callback: duration committed or changed externally."""
+        """AttributeSync callback: duration committed or changed
+        externally."""
         self.__task_field_changed("duration", edited)
 
     def __on_task_duration_domain_changed(self, event):
         """Domain duration changed: match the preset dropdown."""
-        self.__updatePresetSelection()
+        self.__update_preset_selection()
 
-    def addEntries(self):
+    def add_entries(self):
         self.add_status_entry()
         self.add_line()
         self.add_date_entries()
@@ -1464,33 +1470,34 @@ class DatesPage(ScrolledPage):
         self.add_recurrence_entry()
 
     def add_status_entry(self):
-        """Add a read-only status display showing icon, color, and status text."""
+        """Add a read-only status display showing icon, color, and
+        status text."""
         if len(self.items) != 1:
             return  # Only show for single task editing
 
         # Read-only display, skipped in tab order
-        self._statusPanel = _DisplayPanel(self)
+        self._status_panel = _DisplayPanel(self)
         sizer = wx.BoxSizer(wx.HORIZONTAL)
 
-        self._statusIcon = wx.StaticBitmap(self._statusPanel)
-        sizer.Add(self._statusIcon, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        self._status_icon = wx.StaticBitmap(self._status_panel)
+        sizer.Add(self._status_icon, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
 
-        self._statusLabel = wx.StaticText(self._statusPanel, label="")
-        sizer.Add(self._statusLabel, 0, wx.ALIGN_CENTER_VERTICAL)
+        self._status_label = wx.StaticText(self._status_panel, label="")
+        sizer.Add(self._status_label, 0, wx.ALIGN_CENTER_VERTICAL)
 
-        self._statusPanel.SetSizer(sizer)
+        self._status_panel.SetSizer(sizer)
 
         # Source explanation (gray text)
-        self._statusSource = wx.StaticText(self, label="")
-        self._statusSource.SetForegroundColour(
+        self._status_source = wx.StaticText(self, label="")
+        self._status_source.SetForegroundColour(
             wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT)
         )
 
         # 3 controls: label + panel + source
         self.add_entry(
             _("Status"),
-            self._statusPanel,
-            self._statusSource,
+            self._status_panel,
+            self._status_source,
             flags=[
                 None,
                 wx.ALL | wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_LEFT,
@@ -1503,21 +1510,22 @@ class DatesPage(ScrolledPage):
 
         # Subscribe to the status change event, fired by
         # compute_stored_status() when the status changes
-        self.registerObserver(
+        self.register_observer(
             self._on_status_changed,
-            eventType=self.items[0].statusChangedEventType(),
-            eventSource=self.items[0],
+            event_type=self.items[0].status_changed_event_type(),
+            event_source=self.items[0],
         )
 
-    def _on_status_changed(self, event):  # pylint: disable=W0613
+    def _on_status_changed(self, event):
         self._update_status_display()
 
     def _update_status_display(self):
-        if not hasattr(self, "_statusLabel"):
+        if not hasattr(self, "_status_label"):
             return
         the_task = self.items[0]
-        # Use centralized computedStatus(explain=True) for status and source
-        task_status, status_source = the_task.computedStatus(explain=True)
+        # Use centralized computed_status(explain=True) for status and
+        # source
+        task_status, status_source = the_task.computed_status(explain=True)
 
         # Update icon: the status's, as the rows show it; none if set so
         icon_id = task_status.icon_id()
@@ -1527,7 +1535,7 @@ class DatesPage(ScrolledPage):
             else wx.NullBitmap
         )
         if bitmap.IsOk() or not icon_id:
-            self._statusIcon.SetBitmap(bitmap)
+            self._status_icon.SetBitmap(bitmap)
 
         # Update text and foreground color only (no background painting)
         status_text = (
@@ -1535,36 +1543,37 @@ class DatesPage(ScrolledPage):
             .replace("tasks", "")
             .strip()
         )
-        self._statusLabel.SetLabel(status_text)
-        self._statusLabel.SetForegroundColour(the_task.statusFgColor())
+        self._status_label.SetLabel(status_text)
+        self._status_label.SetForegroundColour(the_task.status_fg_color())
 
         # Update source explanation
-        if hasattr(self, "_statusSource"):
-            self._statusSource.SetLabel(status_source or _("Initializing..."))
-            self._statusSource.InvalidateBestSize()
+        if hasattr(self, "_status_source"):
+            self._status_source.SetLabel(status_source or _("Initializing..."))
+            self._status_source.InvalidateBestSize()
 
         # Relayout panel and parent to accommodate new text sizes
-        self._statusLabel.InvalidateBestSize()
-        self._statusPanel.Layout()
-        self._statusPanel.Fit()
+        self._status_label.InvalidateBestSize()
+        self._status_panel.Layout()
+        self._status_panel.Fit()
         self.Layout()
 
     def add_date_entries(self):
         # Create panel for planned date section with table layout
         self._add_planned_date_section()
         self.add_line()
-        self._addActualStartDateEntry()
-        self._addCompletionDateEntry()
+        self._add_actual_start_date_entry()
+        self._add_completion_date_entry()
 
         # Now that all date entries exist, set initial enabled state
-        if hasattr(self, "_currentPlannedDurationMode"):
-            self.__syncTaskState()
+        if hasattr(self, "_current_planned_duration_mode"):
+            self.__sync_task_state()
 
     def _add_planned_date_section(self):
-        """Add the planned date section using the main grid (5 columns: label, checkbox, date, time, rest)."""
+        """Add the planned date section using the main grid (5 columns:
+        label, checkbox, date, time, rest)."""
         # Row 1: Planned start date
         planned_start_date_time = (
-            self.items[0].plannedStartDateTime()
+            self.items[0].planned_start_date_time()
             if len(self.items) == 1
             else date.DateTime()
         )
@@ -1576,47 +1585,48 @@ class DatesPage(ScrolledPage):
             else None
         )
 
-        self._plannedStartDateTimeCombo = widgets.DateTimeComboCtrl(
+        self._planned_start_date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=value,
-            suggested_value=task.Task.suggestedPlannedStartDateTime(),
+            suggested_value=task.Task.suggested_planned_start_date_time(),
             hour_choices=get_suggested_hour_choices,
             minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
-        # Sync on EVT_VALUE_CHANGED — fires on checkbox toggle AND date/time edits
-        self._plannedStartDateTimeSync = attributesync.AttributeSync(
-            "plannedStartDateTime",
-            self._plannedStartDateTimeCombo,
+        # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
+        # date/time edits
+        self._planned_start_date_time_sync = attributesync.AttributeSync(
+            "planned_start_date_time",
+            self._planned_start_date_time_combo,
             planned_start_date_time,
             self.items,
             command.EditPlannedStartDateTimeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].plannedStartDateTimeChangedEventType(),
+            self.items[0].planned_start_date_time_changed_event_type(),
             callback=self.__on_planned_start_changed,
         )
         # Rebuild dropdown when focus leaves this field
-        self._plannedStartDateTimeCombo.Bind(
-            wx.EVT_KILL_FOCUS, self.__onDurationFieldKillFocus
+        self._planned_start_date_time_combo.Bind(
+            wx.EVT_KILL_FOCUS, self.__on_duration_field_kill_focus
         )
 
         # Add planned start row: label | datetime row | (empty)
         self.add_entry(
             _("Planned start date"),
-            self._plannedStartDateTimeCombo.CreateRowPanel(self),
+            self._planned_start_date_time_combo.create_row_panel(self),
             wx.StaticText(self, label=""),
         )
 
         # Get due date value early so we can determine the initial mode
         due_date_time = (
-            self.items[0].dueDateTime()
+            self.items[0].due_date_time()
             if len(self.items) == 1
             else date.DateTime()
         )
 
         # Row 2: Planned duration
         planned_duration = (
-            self.items[0].plannedDuration()
+            self.items[0].planned_duration()
             if len(self.items) == 1
             else date.TimeDelta()
         )
@@ -1626,111 +1636,114 @@ class DatesPage(ScrolledPage):
         hours = (total_seconds % 86400) // 3600
         minutes = (total_seconds % 3600) // 60
 
-        self._plannedDurationCtrl = widgets.MaskedDurationCtrl(
+        self._planned_duration_ctrl = widgets.MaskedDurationCtrl(
             self, days=days, hours=hours, minutes=minutes
         )
         # Rebuild dropdown when focus leaves this field
-        self._plannedDurationCtrl.Bind(
-            wx.EVT_KILL_FOCUS, self.__onDurationFieldKillFocus
+        self._planned_duration_ctrl.Bind(
+            wx.EVT_KILL_FOCUS, self.__on_duration_field_kill_focus
         )
 
-        # Layer 2: AttributeSync for duration (user edits → command,
-        # domain changes → widget update). Callback triggers sync cascade.
-        self._plannedDurationSync = attributesync.AttributeSync(
-            "plannedDuration",
-            self._plannedDurationCtrl,
+        # Layer 2: AttributeSync for duration (user edits -> command,
+        # domain changes -> widget update). Callback triggers sync
+        # cascade.
+        self._planned_duration_sync = attributesync.AttributeSync(
+            "planned_duration",
+            self._planned_duration_ctrl,
             planned_duration,
             self.items,
             command.EditPlannedDurationCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].plannedDurationChangedEventType(),
+            self.items[0].planned_duration_changed_event_type(),
             callback=self.__on_planned_duration_sync_callback,
         )
 
-        # Subscribe to domain changes BEFORE __syncTaskState()
+        # Subscribe to domain changes BEFORE __sync_task_state()
         # so that changes during init sync trigger UI updates.
         if len(self.items) == 1:
-            patterns.Publisher().registerObserver(
+            patterns.Publisher().register_observer(
                 self._on_domain_planned_duration_mode_changed,
-                self.items[0].plannedDurationModeChangedEventType(),
-                eventSource=self.items[0],
+                self.items[0].planned_duration_mode_changed_event_type(),
+                event_source=self.items[0],
             )
-            patterns.Publisher().registerObserver(
+            patterns.Publisher().register_observer(
                 self.__on_task_duration_domain_changed,
-                self.items[0].plannedDurationChangedEventType(),
-                eventSource=self.items[0],
+                self.items[0].planned_duration_changed_event_type(),
+                event_source=self.items[0],
             )
 
         # Presets dropdown
-        self._durationPresetsChoice = wx.Choice(self)
-        self.__populateDurationPresets()
-        self._durationPresetsChoice.Bind(
-            wx.EVT_CHOICE, self.__onDurationPresetSelected
+        self._duration_presets_choice = wx.Choice(self)
+        self.__populate_duration_presets()
+        self._duration_presets_choice.Bind(
+            wx.EVT_CHOICE, self.__on_duration_preset_selected
         )
         # Rebuild mode dropdown when focus leaves preset dropdown
-        self._durationPresetsChoice.Bind(
-            wx.EVT_KILL_FOCUS, self.__onDurationFieldKillFocus
+        self._duration_presets_choice.Bind(
+            wx.EVT_KILL_FOCUS, self.__on_duration_field_kill_focus
         )
 
-        self.registerObserver(
-            self.__onPresetsConfigChanged,
-            eventType="feature.task_duration_presets",
+        self.register_observer(
+            self.__on_presets_config_changed,
+            event_type="feature.task_duration_presets",
         )
 
-        # Mode dropdown: Automatic, Implicit, Adjust Due Date, Adjust Start Date
-        self._durationModeChoices = [
+        # Mode dropdown: Automatic, Implicit, Adjust Due Date, Adjust
+        # Start Date
+        self._duration_mode_choices = [
             ("automatic", _("Automatic")),
             ("implicit", _("Implicit")),
             ("adjdue", _("Adjust Due Date")),
             ("adjstart", _("Adjust Start Date")),
         ]
-        self._automaticModeDisabled = False  # Track if Automatic is disabled
-        self._durationModeChoice = wx.Choice(self)
-        for key, label in self._durationModeChoices:
-            self._durationModeChoice.Append(label, key)
-        self._durationModeChoice.Bind(
-            wx.EVT_CHOICE, self.__onDurationModeChanged
+        self._automatic_mode_disabled = False  # Track if Automatic is disabled
+        self._duration_mode_choice = wx.Choice(self)
+        for key, label in self._duration_mode_choices:
+            self._duration_mode_choice.Append(label, key)
+        self._duration_mode_choice.Bind(
+            wx.EVT_CHOICE, self.__on_duration_mode_changed
         )
 
         # Get stored mode from task, default to "automatic"
         stored_mode = (
-            self.items[0].plannedDurationMode()
+            self.items[0].planned_duration_mode()
             if len(self.items) == 1
             else "automatic"
         )
         # Convert old modes if needed (backward compatibility)
         if stored_mode not in ["automatic", "implicit", "adjdue", "adjstart"]:
             stored_mode = "automatic"
-        self._currentPlannedDurationMode = stored_mode
+        self._current_planned_duration_mode = stored_mode
 
         # Set dropdown selection
         mode_index = 0
-        for idx, (key, label) in enumerate(self._durationModeChoices):
+        for idx, (key, label) in enumerate(self._duration_mode_choices):
             if key == stored_mode:
                 mode_index = idx
                 break
-        self._durationModeChoice.SetSelection(mode_index)
+        self._duration_mode_choice.SetSelection(mode_index)
 
         # Create panel for presets + mode in last column
         duration_rest_panel = wx.Panel(self)
         duration_rest_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        self._durationPresetsChoice.Reparent(duration_rest_panel)
-        self._durationModeChoice.Reparent(duration_rest_panel)
+        self._duration_presets_choice.Reparent(duration_rest_panel)
+        self._duration_mode_choice.Reparent(duration_rest_panel)
         duration_rest_sizer.Add(
-            self._durationPresetsChoice,
+            self._duration_presets_choice,
             0,
             wx.ALIGN_CENTER_VERTICAL | wx.RIGHT,
             5,
         )
         duration_rest_sizer.Add(
-            self._durationModeChoice, 0, wx.ALIGN_CENTER_VERTICAL
+            self._duration_mode_choice, 0, wx.ALIGN_CENTER_VERTICAL
         )
         duration_rest_panel.SetSizer(duration_rest_sizer)
 
-        # Add duration row: label | duration | presets+mode (left-aligned)
+        # Add duration row: label | duration | presets+mode
+        # (left-aligned)
         self.add_entry(
             _("Planned duration"),
-            self._plannedDurationCtrl,
+            self._planned_duration_ctrl,
             duration_rest_panel,
             flags=[
                 None,
@@ -1744,46 +1757,48 @@ class DatesPage(ScrolledPage):
         # value=None means no date set, value=datetime means date exists
         value = due_date_time if due_date_time != date.DateTime() else None
 
-        self._dueDateTimeCombo = widgets.DateTimeComboCtrl(
+        self._due_date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=value,
-            suggested_value=task.Task.suggestedDueDateTime(),
+            suggested_value=task.Task.suggested_due_date_time(),
             hour_choices=get_suggested_hour_choices,
             minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
-        # Sync on EVT_VALUE_CHANGED — fires on checkbox toggle AND date/time edits
-        self._dueDateTimeSync = attributesync.AttributeSync(
-            "dueDateTime",
-            self._dueDateTimeCombo,
+        # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
+        # date/time edits
+        self._due_date_time_sync = attributesync.AttributeSync(
+            "due_date_time",
+            self._due_date_time_combo,
             due_date_time,
             self.items,
             command.EditDueDateTimeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].dueDateTimeChangedEventType(),
+            self.items[0].due_date_time_changed_event_type(),
             callback=self.__on_due_date_changed,
         )
         # Rebuild dropdown when focus leaves this field
-        self._dueDateTimeCombo.Bind(
-            wx.EVT_KILL_FOCUS, self.__onDurationFieldKillFocus
+        self._due_date_time_combo.Bind(
+            wx.EVT_KILL_FOCUS, self.__on_duration_field_kill_focus
         )
 
         # Add due date row: label | datetime row | (empty)
         self.add_entry(
             _("Due date"),
-            self._dueDateTimeCombo.CreateRowPanel(self),
+            self._due_date_time_combo.create_row_panel(self),
             wx.StaticText(self, label=""),
         )
 
-        # Update dropdown based on initial checkbox states, then apply mode state
-        self.__updateDurationModeDropdown()
-        self.__syncTaskState()
-        self.__updatePresetSelection()
+        # Update dropdown based on initial checkbox states, then apply
+        # mode state
+        self.__update_duration_mode_dropdown()
+        self.__sync_task_state()
+        self.__update_preset_selection()
 
-    def _addActualStartDateEntry(self):
+    def _add_actual_start_date_entry(self):
         """Add actual start date entry using DateTimeComboCtrl."""
         actual_start_date_time = (
-            self.items[0].actualStartDateTime()
+            self.items[0].actual_start_date_time()
             if len(self.items) == 1
             else date.DateTime()
         )
@@ -1795,35 +1810,37 @@ class DatesPage(ScrolledPage):
             else None
         )
 
-        self._actualStartDateTimeCombo = widgets.DateTimeComboCtrl(
+        self._actual_start_date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=value,
-            suggested_value=task.Task.suggestedActualStartDateTime(),
+            suggested_value=task.Task.suggested_actual_start_date_time(),
             hour_choices=get_suggested_hour_choices,
             minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
-        # Sync on EVT_VALUE_CHANGED — fires on checkbox toggle AND date/time edits
-        self._actualStartDateTimeSync = attributesync.AttributeSync(
-            "actualStartDateTime",
-            self._actualStartDateTimeCombo,
+        # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
+        # date/time edits
+        self._actual_start_date_time_sync = attributesync.AttributeSync(
+            "actual_start_date_time",
+            self._actual_start_date_time_combo,
             actual_start_date_time,
             self.items,
             command.EditActualStartDateTimeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].actualStartDateTimeChangedEventType(),
+            self.items[0].actual_start_date_time_changed_event_type(),
         )
 
         self.add_entry(
             _("Actual start date"),
-            self._actualStartDateTimeCombo.CreateRowPanel(self),
+            self._actual_start_date_time_combo.create_row_panel(self),
             wx.StaticText(self, label=""),
         )
 
-    def _addCompletionDateEntry(self):
-        """Add completion date entry using DateTimeComboCtrl with AttributeSync."""
+    def _add_completion_date_entry(self):
+        """Add completion date entry using DateTimeComboCtrl with
+        AttributeSync."""
         completion_date_time = (
-            self.items[0].completionDateTime()
+            self.items[0].completion_date_time()
             if len(self.items) == 1
             else date.DateTime()
         )
@@ -1835,36 +1852,37 @@ class DatesPage(ScrolledPage):
             else None
         )
 
-        self._completionDateTimeCombo = widgets.DateTimeComboCtrl(
+        self._completion_date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=value,
-            suggested_value=task.Task.suggestedCompletionDateTime(),
+            suggested_value=task.Task.suggested_completion_date_time(),
             hour_choices=get_suggested_hour_choices,
             minute_choices=get_suggested_minute_choices,
         )
 
         # Use AttributeSync for automatic external update handling
-        # Sync on EVT_VALUE_CHANGED — fires on checkbox toggle AND date/time edits
-        self._completionDateTimeSync = attributesync.AttributeSync(
-            "completionDateTime",
-            self._completionDateTimeCombo,
+        # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
+        # date/time edits
+        self._completion_date_time_sync = attributesync.AttributeSync(
+            "completion_date_time",
+            self._completion_date_time_combo,
             completion_date_time,
             self.items,
             command.EditCompletionDateTimeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].completionDateTimeChangedEventType(),
+            self.items[0].completion_date_time_changed_event_type(),
         )
 
         self.add_entry(
             _("Completion date"),
-            self._completionDateTimeCombo.CreateRowPanel(self),
+            self._completion_date_time_combo.create_row_panel(self),
             wx.StaticText(self, label=""),
         )
 
-    def __populateDurationPresets(self):
+    def __populate_duration_presets(self):
         """Populate the duration presets dropdown from settings."""
-        self._durationPresetsChoice.Clear()
-        self._durationPresetsChoice.Append(
+        self._duration_presets_choice.Clear()
+        self._duration_presets_choice.Append(
             _("Presets..."), None
         )  # Placeholder
 
@@ -1880,35 +1898,36 @@ class DatesPage(ScrolledPage):
                     pass
 
             for total_minutes in sorted(presets):
-                label = self.__formatDurationPreset(total_minutes)
-                self._durationPresetsChoice.Append(label, total_minutes)
+                label = self.__format_duration_preset(total_minutes)
+                self._duration_presets_choice.Append(label, total_minutes)
 
-        self._durationPresetsChoice.Append(
+        self._duration_presets_choice.Append(
             _("Reset to zero"), 0
         )  # Reset option (last)
 
-        self._durationPresetsChoice.SetSelection(0)
+        self._duration_presets_choice.SetSelection(0)
 
-    def __updatePresetSelection(self):
+    def __update_preset_selection(self):
         """Update preset dropdown to match current duration value."""
-        if not hasattr(self, "_plannedDurationCtrl"):
+        if not hasattr(self, "_planned_duration_ctrl"):
             return
 
         # Get current duration in total minutes
-        duration = self._plannedDurationCtrl.GetDuration()
+        duration = self._planned_duration_ctrl.get_duration()
         current_minutes = int(duration.total_seconds() // 60)
 
-        # Search for matching preset (start at 1 to skip placeholder, stop before last "Reset to zero")
-        for i in range(1, self._durationPresetsChoice.GetCount() - 1):
-            preset_minutes = self._durationPresetsChoice.GetClientData(i)
+        # Search for matching preset (start at 1 to skip placeholder,
+        # stop before last "Reset to zero")
+        for i in range(1, self._duration_presets_choice.GetCount() - 1):
+            preset_minutes = self._duration_presets_choice.GetClientData(i)
             if preset_minutes == current_minutes:
-                self._durationPresetsChoice.SetSelection(i)
+                self._duration_presets_choice.SetSelection(i)
                 return
 
         # No match - reset to placeholder
-        self._durationPresetsChoice.SetSelection(0)
+        self._duration_presets_choice.SetSelection(0)
 
-    def __formatDurationPreset(self, total_minutes):
+    def __format_duration_preset(self, total_minutes):
         """Format minutes as a readable duration string."""
         days = total_minutes // (24 * 60)
         hours = (total_minutes % (24 * 60)) // 60
@@ -1945,177 +1964,195 @@ class DatesPage(ScrolledPage):
         else:
             return _("%s, %s and %s") % (parts[0], parts[1], parts[2])
 
-    def __onPresetsConfigChanged(self, event=None):
+    def __on_presets_config_changed(self, event=None):
         """Called when duration presets change in preferences."""
-        self.__populateDurationPresets()
+        self.__populate_duration_presets()
 
-    def __onDurationPresetSelected(self, event):
+    def __on_duration_preset_selected(self, event):
         """Handle preset selection from dropdown.
 
-        Presets route through duration change — fire command only,
+        Presets route through duration change - fire command only,
         then the change event handles widget update, preset alignment,
         and sync. Same pattern as effort presets."""
-        selection = self._durationPresetsChoice.GetSelection()
+        selection = self._duration_presets_choice.GetSelection()
         if selection == 0:  # Placeholder selected
             return
 
-        total_minutes = self._durationPresetsChoice.GetClientData(selection)
+        total_minutes = self._duration_presets_choice.GetClientData(selection)
         if total_minutes is None:
             return
 
         new_duration = date.TimeDelta(minutes=total_minutes)
 
-        # SetDuration → EVT_VALUE_CHANGED → AttributeSync → command
-        # → change event → preset update
-        self._plannedDurationCtrl.SetDuration(new_duration)
+        # set_duration -> EVT_VALUE_CHANGED -> AttributeSync -> command
+        # -> change event -> preset update
+        self._planned_duration_ctrl.set_duration(new_duration)
 
-    def __onDurationFieldKillFocus(self, event):
+    def __on_duration_field_kill_focus(self, event):
         """Rebuild mode dropdown on focus loss."""
-        self.__updateDurationModeDropdown()
+        self.__update_duration_mode_dropdown()
         event.Skip()
 
-    # --- Existence checks: read from widgets (domain-synced by Layer 2) ---
+    # --- Existence checks: read from widgets (domain-synced by Layer 2)
+    # ---
 
-    def __syncTaskState(self, sourceField=None, depth=0):
+    def __sync_task_state(self, source_field=None, depth=0):
         """Sync duration state based on Logic Flow.
 
         See docs/DURATION_CALCULATIONS.md "Logic Flow" section.
 
         Args:
-            sourceField: Which field triggered this sync (section 0.1):
-                       - 'start': User explicitly changed Start-Date (0.1.1)
+            source_field: Which field triggered this sync (section 0.1):
+                       - 'start': User explicitly changed Start-Date
+                         (0.1.1)
                        - 'due': User explicitly changed Due-Date (0.1.2)
-                       - 'duration': User explicitly changed Duration (0.1.3)
+                       - 'duration': User explicitly changed Duration
+                         (0.1.3)
                        - None: Init or recursive loop call
             depth: Recursion depth (section 0.3). Starts at 0.
         """
-        # 0.4 Sync-mode guard — flag on domain SSOT, shared across windows
+        # 0.4 Sync-mode guard - flag on domain SSOT, shared across
+        # windows
         task = self.items[0]
-        if getattr(task, "_durationSyncInProgress", False):
+        if getattr(task, "_duration_sync_in_progress", False):
             return
 
         # 0.3 Recursive safety
         # 0.3.4 Depth > 1 should never occur, log error, exit
         if depth > 1:
             log_step(
-                "ERROR: __syncTaskState depth > 1 (%d), exiting" % depth,
+                "ERROR: __sync_task_state depth > 1 (%d), exiting" % depth,
                 prefix="SYNC",
             )
             return
-        # 0.3.3 depth == 1 should never receive a user action, log error, continue
-        if depth == 1 and sourceField is not None:
+        # 0.3.3 depth == 1 should never receive a user action, log
+        # error, continue
+        if depth == 1 and source_field is not None:
             log_step(
-                "ERROR: __syncTaskState depth==1 received "
-                "sourceField=%s, expected None" % sourceField,
+                "ERROR: __sync_task_state depth==1 received "
+                "source_field=%s, expected None" % source_field,
                 prefix="SYNC",
             )
 
-        # Read current widget state once — no step in a single pass
+        # Read current widget state once - no step in a single pass
         # depends on values changed by a prior step in the same pass.
-        mode = self._currentPlannedDurationMode
-        start = self._plannedStartDateTimeCombo.GetDateTime()
-        due = self._dueDateTimeCombo.GetDateTime()
-        duration = self._plannedDurationCtrl.GetDuration()
+        mode = self._current_planned_duration_mode
+        start = self._planned_start_date_time_combo.GetDateTime()
+        due = self._due_date_time_combo.GetDateTime()
+        duration = self._planned_duration_ctrl.get_duration()
 
         if mode == "automatic":
             # 1.1 Note: Mode changes away never come back here
             # 1.2 If Start-Date exists, Then set Adj-Due mode, Loop
             if start is not None:
-                self.__setDurationMode("adjdue")
-                return self.__syncTaskState(None, depth=depth + 1)  # 0.3.2
+                self.__set_duration_mode("adjdue")
+                return self.__sync_task_state(None, depth=depth + 1)  # 0.3.2
             # 1.3 If Due-Date exists, Then set Adj-Start mode, Loop
             if due is not None:
-                self.__setDurationMode("adjstart")
-                return self.__syncTaskState(None, depth=depth + 1)  # 0.3.2
+                self.__set_duration_mode("adjstart")
+                return self.__sync_task_state(None, depth=depth + 1)  # 0.3.2
 
         elif mode == "adjdue":
             # 2.1 Note: Mode changes away never come back here
             # 2.2 Activate Start-Date, If not Unset-Action [Ref2, 0.1.1]
-            if sourceField != "start" and start is None:
-                self._plannedStartDateTimeCombo.ActivateValue()
+            if source_field != "start" and start is None:
+                self._planned_start_date_time_combo.activate_value()
             # 2.3 Activate Due-Date (Read-Only) [Ref2]
-            #     On first entry (sourceField=None), adj if due doesn't exist yet.
+            #     On first entry (source_field=None), adj if due doesn't
+            #     exist yet.
             if due is None and start is not None and duration is not None:
-                self._dueDateTimeCombo.ActivateValue(start + duration)
+                self._due_date_time_combo.activate_value(start + duration)
             # 2.4 Disable Automatic mode option in dropdown [Ref1]
-            #     (handled by __updateDurationModeDropdown on focus loss)
+            #     (handled by __update_duration_mode_dropdown on focus
+            #     loss)
             # 2.5 If Duration changed, Then adj Due-Date
             if (
-                sourceField == "duration"
+                source_field == "duration"
                 and start is not None
                 and duration is not None
             ):
-                self._dueDateTimeCombo.ActivateValue(start + duration)
+                self._due_date_time_combo.activate_value(start + duration)
             # 2.6 If Start-Date Unset-Action, Then
-            if sourceField == "start" and start is None:
+            if source_field == "start" and start is None:
                 # 2.6.1 Set Sync-Mode [0.4]
-                task._durationSyncInProgress = True
+                task._duration_sync_in_progress = True
                 try:
                     # 2.6.2 Deactivate Due-Date
-                    self._dueDateTimeCombo.DeactivateValue()
+                    self._due_date_time_combo.deactivate_value()
                     # 2.6.3 Reactivate Automatic mode option in dropdown
-                    #        (handled by __updateDurationModeDropdown on focus loss)
+                    #        (handled by __update_duration_mode_dropdown
+                    #        on focus loss)
                     # 2.6.4 Set Automatic mode
-                    self.__setDurationMode("automatic")
+                    self.__set_duration_mode("automatic")
                 finally:
                     # 2.6.5 Unset Sync-Mode
-                    task._durationSyncInProgress = False
+                    task._duration_sync_in_progress = False
                 # 2.6.6 Loop
-                return self.__syncTaskState(None, depth=depth + 1)  # 0.3.2
+                return self.__sync_task_state(None, depth=depth + 1)  # 0.3.2
             # 2.7 If Start-Date changed, Then adj Due-Date
             if (
-                sourceField == "start"
+                source_field == "start"
                 and start is not None
                 and duration is not None
             ):
-                self._dueDateTimeCombo.ActivateValue(start + duration)
+                self._due_date_time_combo.activate_value(start + duration)
 
         elif mode == "adjstart":
             # 3.1 Note: Mode changes away never come back here
             # 3.2 Activate Due-Date, If not Unset-Action [Ref2, 0.1.2]
-            if sourceField != "due" and due is None:
-                self._dueDateTimeCombo.ActivateValue()
+            if source_field != "due" and due is None:
+                self._due_date_time_combo.activate_value()
             # 3.3 Activate Start-Date (Read-Only) [Ref2]
-            #     On first entry (sourceField=None), adj if start doesn't exist.
+            #     On first entry (source_field=None), adj if start
+            #     doesn't exist.
             if start is None and due is not None and duration is not None:
-                self._plannedStartDateTimeCombo.ActivateValue(due - duration)
+                self._planned_start_date_time_combo.activate_value(
+                    due - duration
+                )
             # 3.4 Disable Automatic mode option in dropdown [Ref1]
-            #     (handled by __updateDurationModeDropdown on focus loss)
+            #     (handled by __update_duration_mode_dropdown on focus
+            #     loss)
             # 3.5 If Duration changed, Then adj Start-Date
             if (
-                sourceField == "duration"
+                source_field == "duration"
                 and due is not None
                 and duration is not None
             ):
-                self._plannedStartDateTimeCombo.ActivateValue(due - duration)
+                self._planned_start_date_time_combo.activate_value(
+                    due - duration
+                )
             # 3.6 If Due-Date Unset-Action, Then
-            if sourceField == "due" and due is None:
+            if source_field == "due" and due is None:
                 # 3.6.1 Set Sync-Mode [0.4]
-                task._durationSyncInProgress = True
+                task._duration_sync_in_progress = True
                 try:
                     # 3.6.2 Deactivate Start-Date
-                    self._plannedStartDateTimeCombo.DeactivateValue()
+                    self._planned_start_date_time_combo.deactivate_value()
                     # 3.6.3 Reactivate Automatic mode option in dropdown
-                    #        (handled by __updateDurationModeDropdown on focus loss)
+                    #        (handled by __update_duration_mode_dropdown
+                    #        on focus loss)
                     # 3.6.4 Set Automatic mode
-                    self.__setDurationMode("automatic")
+                    self.__set_duration_mode("automatic")
                 finally:
                     # 3.6.5 Unset Sync-Mode
-                    task._durationSyncInProgress = False
+                    task._duration_sync_in_progress = False
                 # 3.6.6 Loop
-                return self.__syncTaskState(None, depth=depth + 1)  # 0.3.2
+                return self.__sync_task_state(None, depth=depth + 1)  # 0.3.2
             # 3.7 If Due-Date changed, Then adj Start-Date
             if (
-                sourceField == "due"
+                source_field == "due"
                 and due is not None
                 and duration is not None
             ):
-                self._plannedStartDateTimeCombo.ActivateValue(due - duration)
+                self._planned_start_date_time_combo.activate_value(
+                    due - duration
+                )
 
         elif mode == "implicit":
             # 4.1 Note: Mode changes away never come back here
             # 4.2 Disable Automatic mode option in dropdown [Ref1]
-            #     (handled by __updateDurationModeDropdown on focus loss)
+            #     (handled by __update_duration_mode_dropdown on focus
+            #     loss)
             # 4.3 If Start-Date exists
             if start is not None:
                 # 4.3.1 If Due-Date exists
@@ -2125,32 +2162,33 @@ class DatesPage(ScrolledPage):
                     new_duration = (
                         due - start
                     )  # 4.3.1.3 Negative Durations permitted
-                    self._plannedDurationCtrl.SetDuration(
+                    self._planned_duration_ctrl.set_duration(
                         date.TimeDelta(
                             days=new_duration.days,
                             seconds=new_duration.seconds,
                         )
                     )
                 # 4.3.2 If Due-Date Unset-Action, Then disable Duration
-                #        -- handled by __updateFieldStates
+                #        -- handled by __update_field_states
             # 4.4 If Start-Date Unset-Action, Then disable Duration
-            #     -- handled by __updateFieldStates
+            #     -- handled by __update_field_states
 
         # 5. Update Field States (See: UI Field States section)
-        self.__updateFieldStates()
+        self.__update_field_states()
 
-    def __updateFieldStates(self):
-        """Set field states per UI Field States table in DURATION_CALCULATIONS.md."""
-        mode = self._currentPlannedDurationMode
-        start = self._plannedStartDateTimeCombo.GetDateTime()
-        due = self._dueDateTimeCombo.GetDateTime()
+    def __update_field_states(self):
+        """Set field states per UI Field States table in
+        DURATION_CALCULATIONS.md."""
+        mode = self._current_planned_duration_mode
+        start = self._planned_start_date_time_combo.GetDateTime()
+        due = self._due_date_time_combo.GetDateTime()
 
         if mode == "automatic":
             # Automatic | Editable | Editable | Editable
-            self._plannedStartDateTimeCombo.SetEditable()
-            self._plannedDurationCtrl.Enable(True)
-            self._plannedDurationCtrl.SetReadOnly(False)
-            self._dueDateTimeCombo.SetEditable()
+            self._planned_start_date_time_combo.SetEditable()
+            self._planned_duration_ctrl.Enable(True)
+            self._planned_duration_ctrl.SetReadOnly(False)
+            self._due_date_time_combo.SetEditable()
 
         elif mode == "adjdue":
             # Adjust Due | Editable | Editable | Read-only
@@ -2164,10 +2202,10 @@ class DatesPage(ScrolledPage):
                     "WARNING: adjdue mode but Due-Date does not exist",
                     prefix="DURATION",
                 )
-            self._plannedStartDateTimeCombo.SetEditable()
-            self._plannedDurationCtrl.Enable(True)
-            self._plannedDurationCtrl.SetReadOnly(False)
-            self._dueDateTimeCombo.SetReadOnly()
+            self._planned_start_date_time_combo.SetEditable()
+            self._planned_duration_ctrl.Enable(True)
+            self._planned_duration_ctrl.SetReadOnly(False)
+            self._due_date_time_combo.SetReadOnly()
 
         elif mode == "adjstart":
             # Adjust Start | Read-only | Editable | Editable
@@ -2181,94 +2219,100 @@ class DatesPage(ScrolledPage):
                     "WARNING: adjstart mode but Due-Date does not exist",
                     prefix="DURATION",
                 )
-            self._plannedStartDateTimeCombo.SetReadOnly()
-            self._plannedDurationCtrl.Enable(True)
-            self._plannedDurationCtrl.SetReadOnly(False)
-            self._dueDateTimeCombo.SetEditable()
+            self._planned_start_date_time_combo.SetReadOnly()
+            self._planned_duration_ctrl.Enable(True)
+            self._planned_duration_ctrl.SetReadOnly(False)
+            self._due_date_time_combo.SetEditable()
 
         elif mode == "implicit":
             # Start and Due always Editable
-            self._plannedStartDateTimeCombo.SetEditable()
-            self._dueDateTimeCombo.SetEditable()
+            self._planned_start_date_time_combo.SetEditable()
+            self._due_date_time_combo.SetEditable()
             if start is not None and due is not None:
                 # Both dates exist: Duration Read-only
-                self._plannedDurationCtrl.Enable(True)
-                self._plannedDurationCtrl.SetReadOnly(True)
+                self._planned_duration_ctrl.Enable(True)
+                self._planned_duration_ctrl.SetReadOnly(True)
             else:
                 # One or both dates missing: Duration Disabled
-                self._plannedDurationCtrl.Enable(False)
+                self._planned_duration_ctrl.Enable(False)
 
-        # Presets enabled in all modes except Implicit (per UI Field States table)
-        self._durationPresetsChoice.Enable(mode != "implicit")
+        # Presets enabled in all modes except Implicit (per UI Field
+        # States table)
+        self._duration_presets_choice.Enable(mode != "implicit")
 
-    def __setDurationMode(self, new_mode):
+    def __set_duration_mode(self, new_mode):
         """Set the duration mode and update dropdown."""
-        if new_mode == self._currentPlannedDurationMode:
+        if new_mode == self._current_planned_duration_mode:
             return
-        self._currentPlannedDurationMode = new_mode
+        self._current_planned_duration_mode = new_mode
         # Update dropdown to reflect available choices and selection
-        self.__updateDurationModeDropdown()
+        self.__update_duration_mode_dropdown()
         # Save mode change
         cmd = command.EditPlannedDurationModeCommand(
-            items=self.items, newValue=new_mode
+            items=self.items, new_value=new_mode
         )
         cmd.do()
 
     def __strikethrough(self, text):
-        """Apply Unicode strikethrough effect using combining character U+0336."""
+        """Apply Unicode strikethrough effect using combining character
+        U+0336."""
         return "".join(char + "\u0336" for char in text)
 
-    def __updateDurationModeDropdown(self):
+    def __update_duration_mode_dropdown(self):
         """Update the duration mode dropdown based on current mode.
 
-        See docs/DURATION_CALCULATIONS.md "Calculation Mode Dropdown Build Logic".
-        Rule: If current mode is Automatic, enable Automatic option; otherwise disable it.
-        """
-        self._automaticModeDisabled = (
-            self._currentPlannedDurationMode != "automatic"
+        See docs/DURATION_CALCULATIONS.md "Calculation Mode Dropdown
+        Build Logic".
+        Rule: If current mode is Automatic, enable Automatic option;
+        otherwise disable it."""
+        self._automatic_mode_disabled = (
+            self._current_planned_duration_mode != "automatic"
         )
 
         # Rebuild dropdown with updated labels
-        self._durationModeChoice.Clear()
-        for key, label in self._durationModeChoices:
-            if key == "automatic" and self._automaticModeDisabled:
+        self._duration_mode_choice.Clear()
+        for key, label in self._duration_mode_choices:
+            if key == "automatic" and self._automatic_mode_disabled:
                 # Show as disabled with strikethrough
                 label = self.__strikethrough(_("Automatic"))
-            self._durationModeChoice.Append(label, key)
+            self._duration_mode_choice.Append(label, key)
 
         # Set selection to current mode
-        for idx, (key, label) in enumerate(self._durationModeChoices):
-            if key == self._currentPlannedDurationMode:
-                self._durationModeChoice.SetSelection(idx)
+        for idx, (key, label) in enumerate(self._duration_mode_choices):
+            if key == self._current_planned_duration_mode:
+                self._duration_mode_choice.SetSelection(idx)
                 return
 
-        self._durationModeChoice.SetSelection(0)
+        self._duration_mode_choice.SetSelection(0)
 
-    def __onDurationModeChanged(self, event):
+    def __on_duration_mode_changed(self, event):
         """Handle manual mode dropdown change."""
-        selection = self._durationModeChoice.GetSelection()
-        new_mode = self._durationModeChoice.GetClientData(selection)
+        selection = self._duration_mode_choice.GetSelection()
+        new_mode = self._duration_mode_choice.GetClientData(selection)
 
         # Prevent selecting disabled Automatic mode (both dates checked)
         if new_mode == "automatic" and getattr(
-            self, "_automaticModeDisabled", False
+            self, "_automatic_mode_disabled", False
         ):
-            self.__updateDurationModeDropdown()  # Revert visual
+            self.__update_duration_mode_dropdown()  # Revert visual
             return
 
-        # Set the mode (if different) - __syncTaskState will handle any forcing
-        if new_mode != self._currentPlannedDurationMode:
-            self._currentPlannedDurationMode = new_mode
+        # Set the mode (if different) - __sync_task_state will handle
+        # any forcing
+        if new_mode != self._current_planned_duration_mode:
+            self._current_planned_duration_mode = new_mode
             cmd = command.EditPlannedDurationModeCommand(
-                items=self.items, newValue=new_mode
+                items=self.items, new_value=new_mode
             )
             cmd.do()
 
-        # Sync state - handles mode forcing per Decision Tree and field states
-        self.__syncTaskState()
+        # Sync state - handles mode forcing per Decision Tree and field
+        # states
+        self.__sync_task_state()
 
-        # Always update dropdown to show actual mode (may differ from selection)
-        self.__updateDurationModeDropdown()
+        # Always update dropdown to show actual mode (may differ from
+        # selection)
+        self.__update_duration_mode_dropdown()
 
     def add_reminder_entry(self):
         """Add reminder entry using DateTimeComboCtrl."""
@@ -2285,47 +2329,49 @@ class DatesPage(ScrolledPage):
             else None
         )
 
-        self._reminderDateTimeCombo = widgets.DateTimeComboCtrl(
+        self._reminder_date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=value,
-            suggested_value=task.Task.suggestedReminderDateTime(),
+            suggested_value=task.Task.suggested_reminder_date_time(),
             hour_choices=get_suggested_hour_choices,
             minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
-        # Sync on EVT_VALUE_CHANGED — fires on checkbox toggle AND date/time edits
-        self._reminderDateTimeSync = attributesync.AttributeSync(
+        # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
+        # date/time edits
+        self._reminder_date_time_sync = attributesync.AttributeSync(
             "reminder",
-            self._reminderDateTimeCombo,
+            self._reminder_date_time_combo,
             reminder_date_time,
             self.items,
             command.EditReminderDateTimeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].reminderChangedEventType(),
+            self.items[0].reminder_changed_event_type(),
         )
 
         self.add_entry(
             _("Reminder"),
-            self._reminderDateTimeCombo.CreateRowPanel(self),
+            self._reminder_date_time_combo.create_row_panel(self),
             wx.StaticText(self, label=""),
         )
 
     def add_recurrence_entry(self):
-        # pylint: disable=W0201
         current_recurrence = (
             self.items[0].recurrence()
             if len(self.items) == 1
             else date.Recurrence()
         )
-        self._recurrenceEntry = entry.RecurrenceEntry(self, current_recurrence)
-        self._recurrenceSync = attributesync.AttributeSync(
+        self._recurrence_entry = entry.RecurrenceEntry(
+            self, current_recurrence
+        )
+        self._recurrence_sync = attributesync.AttributeSync(
             "recurrence",
-            self._recurrenceEntry,
+            self._recurrence_entry,
             current_recurrence,
             self.items,
             command.EditRecurrenceCommand,
             entry.EVT_RECURRENCEENTRY,
-            self.items[0].recurrenceChangedEventType(),
+            self.items[0].recurrence_changed_event_type(),
         )
         # Place each recurrence sub-panel as its own grid row.
         # "Recurrence" label on the first row; empty label on the rest.
@@ -2333,7 +2379,7 @@ class DatesPage(ScrolledPage):
             None,
             wx.ALL | wx.ALIGN_CENTER_VERTICAL | wx.ALIGN_LEFT | wx.EXPAND,
         ]
-        panels = self._recurrenceEntry.getSubPanels()
+        panels = self._recurrence_entry.get_sub_panels()
         for i, panel in enumerate(panels):
             panel.Reparent(self)
             self.add_entry(
@@ -2343,109 +2389,113 @@ class DatesPage(ScrolledPage):
             )
 
     def entries(self):
-        # pylint: disable=E1101
-        # For DateTimeComboCtrl controls, return the date control as the focusable widget
-        return dict(
-            firstEntry=self._plannedStartDateTimeCombo.GetDateCtrl(),
-            plannedStartDateTime=self._plannedStartDateTimeCombo.GetDateCtrl(),
-            dueDateTime=self._dueDateTimeCombo.GetDateCtrl(),
-            actualStartDateTime=self._actualStartDateTimeCombo.GetDateCtrl(),
-            completionDateTime=self._completionDateTimeCombo.GetDateCtrl(),
-            timeLeft=self._dueDateTimeCombo.GetDateCtrl(),
-            reminder=self._reminderDateTimeCombo.GetDateCtrl(),
-            recurrence=self._recurrenceEntry,
-        )
+        # For DateTimeComboCtrl controls, return the date control as the
+        # focusable widget
+        return {
+            "firstEntry": self._planned_start_date_time_combo.get_date_ctrl(),
+            "plannedStartDateTime": (
+                self._planned_start_date_time_combo.get_date_ctrl()
+            ),
+            "dueDateTime": self._due_date_time_combo.get_date_ctrl(),
+            "actualStartDateTime": (
+                self._actual_start_date_time_combo.get_date_ctrl()
+            ),
+            "completionDateTime": (
+                self._completion_date_time_combo.get_date_ctrl()
+            ),
+            "timeLeft": self._due_date_time_combo.get_date_ctrl(),
+            "reminder": self._reminder_date_time_combo.get_date_ctrl(),
+            "recurrence": self._recurrence_entry,
+        }
 
 
 class ProgressPage(Page):
-    pageName = "progress"
-    pageTitle = _("Progress")
-    pageIcon = "nuvola_actions_go-last"
+    page_name = "progress"
+    page_title = _("Progress")
+    page_icon = "nuvola_actions_go-last"
 
-    def addEntries(self):
+    def add_entries(self):
         self.add_progress_entry()
         self.add_behavior_entry()
 
     def add_progress_entry(self):
-        # pylint: disable=W0201
         current_percentage_complete = (
-            self.items[0].percentageComplete()
+            self.items[0].percentage_complete()
             if len(self.items) == 1
-            else self.averagePercentageComplete(self.items)
+            else self.average_percentage_complete(self.items)
         )
-        self._percentageCompleteEntry = entry.PercentageEntry(
+        self._percentage_complete_entry = entry.PercentageEntry(
             self, current_percentage_complete
         )
-        self._percentageCompleteSync = attributesync.AttributeSync(
-            "percentageComplete",
-            self._percentageCompleteEntry,
+        self._percentage_complete_sync = attributesync.AttributeSync(
+            "percentage_complete",
+            self._percentage_complete_entry,
             current_percentage_complete,
             self.items,
             command.EditPercentageCompleteCommand,
             entry.EVT_PERCENTAGEENTRY,
-            self.items[0].percentageCompleteChangedEventType(),
+            self.items[0].percentage_complete_changed_event_type(),
         )
         self.add_entry(
             _("Percentage complete"),
-            self._percentageCompleteEntry,
+            self._percentage_complete_entry,
             flags=[None, wx.EXPAND],
         )
 
     @staticmethod
-    def averagePercentageComplete(items):
+    def average_percentage_complete(items):
         return (
-            sum([item.percentageComplete() for item in items])
+            sum([item.percentage_complete() for item in items])
             // float(len(items))
             if items
             else 0
         )
 
     def add_behavior_entry(self):
-        # pylint: disable=W0201
         choices = [
             (None, _("Use application-wide setting")),
             (False, _("No")),
             (True, _("Yes")),
         ]
         current_choice = (
-            self.items[0].shouldMarkCompletedWhenAllChildrenCompleted()
+            self.items[0].should_mark_completed_when_all_children_completed()
             if len(self.items) == 1
             else None
         )
-        self._shouldMarkCompletedEntry = entry.ChoiceEntry(
+        self._should_mark_completed_entry = entry.ChoiceEntry(
             self, choices, current_choice
         )
-        self._shouldMarkCompletedSync = attributesync.AttributeSync(
-            "shouldMarkCompletedWhenAllChildrenCompleted",
-            self._shouldMarkCompletedEntry,
+        self._should_mark_completed_sync = attributesync.AttributeSync(
+            "should_mark_completed_when_all_children_completed",
+            self._should_mark_completed_entry,
             current_choice,
             self.items,
             command.EditShouldMarkCompletedCommand,
             entry.EVT_CHOICEENTRY,
-            task.Task.shouldMarkCompletedWhenAllChildrenCompletedChangedEventType(),
+            task.Task.should_mark_completed_when_all_children_completed_changed_event_type(),
         )
         self.add_entry(
             _("Mark task completed when all children are completed?"),
-            self._shouldMarkCompletedEntry,
+            self._should_mark_completed_entry,
             flags=[None, wx.EXPAND],
         )
 
     def entries(self):
-        return dict(
-            firstEntry=self._percentageCompleteEntry,
-            percentageComplete=self._percentageCompleteEntry,
-        )
+        return {
+            "firstEntry": self._percentage_complete_entry,
+            "percentageComplete": self._percentage_complete_entry,
+        }
 
 
 class BudgetPage(ScrolledPage):
-    pageName = "budget"
-    pageTitle = _("Budget")
-    pageIcon = "nuvola_apps_accessories-calculator"
+    page_name = "budget"
+    page_title = _("Budget")
+    page_icon = "nuvola_apps_accessories-calculator"
 
     def navigate_book(self, forward):
         self.GetParent().navigate_book(forward)
 
-    def addEntries(self):
+    def add_entries(self):
         self.add_budget_entries()
         self.add_line()
         self.add_revenue_entries()
@@ -2458,7 +2508,6 @@ class BudgetPage(ScrolledPage):
             self.add_budget_left_entry()
 
     def add_budget_entry(self):
-        # pylint: disable=W0201,W0212
         current_budget = (
             self.items[0].budget()
             if len(self.items) == 1
@@ -2467,7 +2516,7 @@ class BudgetPage(ScrolledPage):
         self._budget_entry = widgets.MaskedDurationCtrl(
             self, show_seconds=True
         )
-        self._budget_entry.SetDuration(current_budget)
+        self._budget_entry.set_duration(current_budget)
         self._budget_sync = attributesync.AttributeSync(
             "budget",
             self._budget_entry,
@@ -2475,53 +2524,51 @@ class BudgetPage(ScrolledPage):
             self.items,
             command.EditBudgetCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].budgetChangedEventType(),
+            self.items[0].budget_changed_event_type(),
         )
         self.add_entry(_("Budget"), self._budget_entry, flags=[None, wx.ALL])
 
     def add_time_spent_entry(self):
         assert len(self.items) == 1
-        # pylint: disable=W0201
         self._time_spent_entry = widgets.MaskedDurationCtrl(
             self, show_seconds=True
         )
-        self._time_spent_entry.SetDuration(self.items[0].timeSpent())
+        self._time_spent_entry.set_duration(self.items[0].time_spent())
         self._time_spent_entry.SetReadOnly(True)
         self.add_entry(
             _("Time spent"),
             self._time_spent_entry,
             flags=[None, wx.ALL],
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_time_spent_changed,
-            eventType=self.items[0].timeSpentChangedEventType(),
-            eventSource=self.items[0],
+            event_type=self.items[0].time_spent_changed_event_type(),
+            event_source=self.items[0],
         )
 
-    def on_time_spent_changed(self, event=None):  # pylint: disable=W0613
-        self._time_spent_entry.SetDuration(self.items[0].timeSpent())
+    def on_time_spent_changed(self, event=None):
+        self._time_spent_entry.set_duration(self.items[0].time_spent())
 
     def add_budget_left_entry(self):
         assert len(self.items) == 1
-        # pylint: disable=W0201
         self._budget_left_entry = widgets.MaskedDurationCtrl(
             self, show_seconds=True
         )
-        self._budget_left_entry.SetDuration(self.items[0].budgetLeft())
+        self._budget_left_entry.set_duration(self.items[0].budget_left())
         self._budget_left_entry.SetReadOnly(True)
         self.add_entry(
             _("Budget left"),
             self._budget_left_entry,
             flags=[None, wx.ALL],
         )
-        self.registerObserver(
+        self.register_observer(
             self.on_budget_left_changed,
-            eventType=self.items[0].budgetLeftChangedEventType(),
-            eventSource=self.items[0],
+            event_type=self.items[0].budget_left_changed_event_type(),
+            event_source=self.items[0],
         )
 
-    def on_budget_left_changed(self, event=None):  # pylint: disable=W0613
-        self._budget_left_entry.SetDuration(self.items[0].budgetLeft())
+    def on_budget_left_changed(self, event=None):
+        self._budget_left_entry.set_duration(self.items[0].budget_left())
 
     def add_revenue_entries(self):
         self.add_hourly_fee_entry()
@@ -2530,19 +2577,18 @@ class BudgetPage(ScrolledPage):
             self.add_revenue_entry()
 
     def add_hourly_fee_entry(self):
-        # pylint: disable=W0201,W0212
         current_hourly_fee = (
-            self.items[0].hourlyFee() if len(self.items) == 1 else 0
+            self.items[0].hourly_fee() if len(self.items) == 1 else 0
         )
         self._hourly_fee_entry = entry.AmountEntry(self, current_hourly_fee)
         self._hourly_fee_sync = attributesync.AttributeSync(
-            "hourlyFee",
+            "hourly_fee",
             self._hourly_fee_entry,
             current_hourly_fee,
             self.items,
             command.EditHourlyFeeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].hourlyFeeChangedEventType(),
+            self.items[0].hourly_fee_changed_event_type(),
         )
         self.add_entry(
             _("Hourly fee"),
@@ -2551,19 +2597,18 @@ class BudgetPage(ScrolledPage):
         )
 
     def add_fixed_fee_entry(self):
-        # pylint: disable=W0201,W0212
         current_fixed_fee = (
-            self.items[0].fixedFee() if len(self.items) == 1 else 0
+            self.items[0].fixed_fee() if len(self.items) == 1 else 0
         )
         self._fixed_fee_entry = entry.AmountEntry(self, current_fixed_fee)
         self._fixed_fee_sync = attributesync.AttributeSync(
-            "fixedFee",
+            "fixed_fee",
             self._fixed_fee_entry,
             current_fixed_fee,
             self.items,
             command.EditFixedFeeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].fixedFeeChangedEventType(),
+            self.items[0].fixed_fee_changed_event_type(),
         )
         self.add_entry(
             _("Fixed fee"), self._fixed_fee_entry, flags=[None, wx.ALL]
@@ -2572,17 +2617,15 @@ class BudgetPage(ScrolledPage):
     def add_revenue_entry(self):
         assert len(self.items) == 1
         revenue = self.items[0].revenue()
-        self._revenue_entry = entry.AmountEntry(
-            self, revenue, readonly=True
-        )  # pylint: disable=W0201
+        self._revenue_entry = entry.AmountEntry(self, revenue, readonly=True)
         self.add_entry(_("Revenue"), self._revenue_entry, flags=[None, wx.ALL])
-        self.registerObserver(
+        self.register_observer(
             self.on_revenue_changed,
-            eventType=self.items[0].revenueChangedEventType(),
-            eventSource=self.items[0],
+            event_type=self.items[0].revenue_changed_event_type(),
+            event_source=self.items[0],
         )
 
-    def on_revenue_changed(self, event=None):  # pylint: disable=W0613
+    def on_revenue_changed(self, event=None):
         revenue = self.items[0].revenue()
         if revenue != self._revenue_entry.GetValue():
             self._revenue_entry.SetValue(revenue)
@@ -2591,35 +2634,35 @@ class BudgetPage(ScrolledPage):
         if len(self.items) != 1:
             return
         item = self.items[0]
-        self.registerObserver(
+        self.register_observer(
             self.on_tracking_changed,
-            eventType=item.trackingChangedEventType(),
-            eventSource=item,
+            event_type=item.tracking_changed_event_type(),
+            event_source=item,
         )
         self.on_tracking_changed()
 
-    def on_tracking_changed(self, event=None):  # pylint: disable=W0613
+    def on_tracking_changed(self, event=None):
         # Tracked by any of its efforts: several can run at once
-        if self.items[0].isBeingTracked():
+        if self.items[0].is_being_tracked():
             self._start_clock()
         else:
             self._stop_clock()
 
     def _start_clock(self):
         if not getattr(self, "_clock_running", False):
-            self.registerObserver(
-                self._on_timer_second, eventType="timer.second"
+            self.register_observer(
+                self._on_timer_second, event_type="timer.second"
             )
             self._clock_running = True
 
     def _stop_clock(self):
         if getattr(self, "_clock_running", False):
-            self.removeObserver(
-                self._on_timer_second, eventType="timer.second"
+            self.remove_observer(
+                self._on_timer_second, event_type="timer.second"
             )
             self._clock_running = False
 
-    def _on_timer_second(self, event):  # pylint: disable=W0613
+    def _on_timer_second(self, event):
         """Handle second tick from global timer."""
         self.on_every_second()
 
@@ -2633,12 +2676,12 @@ class BudgetPage(ScrolledPage):
         super().close()
 
     def entries(self):
-        result = dict(
-            firstEntry=self._budget_entry,
-            budget=self._budget_entry,
-            hourlyFee=self._hourly_fee_entry,
-            fixedFee=self._fixed_fee_entry,
-        )
+        result = {
+            "firstEntry": self._budget_entry,
+            "budget": self._budget_entry,
+            "hourlyFee": self._hourly_fee_entry,
+            "fixedFee": self._fixed_fee_entry,
+        }
         if len(self.items) == 1:
             result["budgetLeft"] = self._budget_left_entry
             result["revenue"] = self._revenue_entry
@@ -2655,8 +2698,7 @@ class PageWithViewer(Page):
         self.__settings_section = settings_section
         super().__init__(items, parent, *args, **kwargs)
 
-    def addEntries(self):
-        # pylint: disable=W0201
+    def add_entries(self):
         self.viewer = self.create_viewer(
             self.__task_file, self.__settings_section
         )
@@ -2667,14 +2709,15 @@ class PageWithViewer(Page):
 
     def close(self):
         # Clean up the viewer immediately now that the SearchCtrl timer
-        # cleanup is properly implemented (see PYTHON3_MIGRATION_NOTES.md)
+        # cleanup is properly implemented (see
+        # PYTHON3_MIGRATION_NOTES.md)
         if hasattr(self, "viewer"):
             self.viewer.detach()
             del self.viewer
         super().close()
 
 
-class LocalEffortViewer(viewer.EffortViewer):  # pylint: disable=W0223
+class LocalEffortViewer(viewer.EffortViewer):
     """The editor shows all the efforts of the task and its subtasks,
     as it shows all its notes and attachments: the category filter is
     the main window's (docs/EFFORTS.md, Filters)."""
@@ -2684,33 +2727,33 @@ class LocalEffortViewer(viewer.EffortViewer):  # pylint: disable=W0223
 
 
 class EffortPage(PageWithViewer):
-    pageName = "effort"
-    pageTitle = _("Effort")
-    pageIcon = "nuvola_apps_clock"
+    page_name = "effort"
+    page_title = _("Effort")
+    page_icon = "nuvola_apps_clock"
 
     def create_viewer(self, task_file, settings_section):
         return LocalEffortViewer(
             self,
             task_file,
-            settingsSection=settings_section,
+            settings_section=settings_section,
             use_separate_settings_section=False,
-            tasksToShowEffortFor=task.TaskList(self.items),
+            tasks_to_show_effort_for=task.TaskList(self.items),
         )
 
     def entries(self):
         if hasattr(self, "viewer"):
-            return dict(firstEntry=self.viewer, timeSpent=self.viewer)
+            return {"firstEntry": self.viewer, "timeSpent": self.viewer}
         return dict()
 
 
-class LocalCategoryViewer(viewer.BaseCategoryViewer):  # pylint: disable=W0223
+class LocalCategoryViewer(viewer.BaseCategoryViewer):
     def __init__(self, items, *args, **kwargs):
         self.__items = items
         super().__init__(*args, **kwargs)
-        for item in self.domainObjectsToView():
-            item.expand(context=self.settingsSection(), notify=False)
+        for item in self.domain_objects_to_view():
+            item.expand(context=self.settings_section(), notify=False)
 
-    def get_is_item_checked(self, category):  # pylint: disable=W0621
+    def get_is_item_checked(self, category):
         items_with_category = sum(
             1 for item in self.__items if category in item.categories()
         )
@@ -2721,9 +2764,9 @@ class LocalCategoryViewer(viewer.BaseCategoryViewer):  # pylint: disable=W0223
         else:
             return None  # Mixed state
 
-    def onCheck(self, event, final):
-        """Here we keep track of the items checked by the user so that these
-        items remain checked when refreshing the viewer."""
+    def on_check(self, event, final):
+        """Here we keep track of the items checked by the user so that
+        these items remain checked when refreshing the viewer."""
         if final:
             category = self.widget.GetItemPyData(event.GetItem())
             command.ToggleCategoryCommand(
@@ -2749,158 +2792,163 @@ class LocalCategoryViewer(viewer.BaseCategoryViewer):  # pylint: disable=W0223
         ).do()
         self.widget.refresh_all_check_states()
 
-    def createActionToolBarUICommands(self):
-        """UI commands for check/uncheck all in the edit task categories tab."""
+    def create_action_toolbar_ui_commands(self):
+        """UI commands for check/uncheck all in the edit task categories
+        tab."""
         return (
             uicommand.CategoryCheckAll(viewer=self),
             uicommand.CategoryUncheckAll(viewer=self),
         )
 
-    def createCategoryPopupMenu(self):  # pylint: disable=W0221
-        return super().createCategoryPopupMenu(True)
+    def create_category_popup_menu(self):
+        return super().create_category_popup_menu(True)
 
 
 class CategoriesPage(PageWithViewer):
-    pageName = "categories"
-    pageTitle = _("Categories")
-    pageIcon = "nuvola_places_folder-downloads"
+    page_name = "categories"
+    page_title = _("Categories")
+    page_icon = "nuvola_places_folder-downloads"
 
     def __init__(self, *args, **kwargs):
         self.__realized = False
         super().__init__(*args, **kwargs)
 
-    def addEntries(self):
+    def add_entries(self):
         pass
 
     def selected(self):
         if not self.__realized:
             self.__realized = True
-            super().addEntries()
+            super().add_entries()
             self.fit()
 
     def create_viewer(self, task_file, settings_section):
         for item in self.items:
             for event_type in (
-                item.categoryAddedEventType(),
-                item.categoryRemovedEventType(),
+                item.category_added_event_type(),
+                item.category_removed_event_type(),
             ):
-                self.registerObserver(
-                    self.onCategoryChanged,
-                    eventType=event_type,
-                    eventSource=item,
+                self.register_observer(
+                    self.on_category_changed,
+                    event_type=event_type,
+                    event_source=item,
                 )
         return LocalCategoryViewer(
             self.items,
             self,
             task_file,
-            settingsSection=settings_section,
+            settings_section=settings_section,
             use_separate_settings_section=False,
         )
 
-    def onCategoryChanged(self, event):
-        self.viewer.refreshItems(*list(event.values()))
+    def on_category_changed(self, event):
+        self.viewer.refresh_items(*event.values())
 
     def entries(self):
         # Always include "categories" key so set_focus() can find
         # this page before it's realized. The actual viewer is used
         # if available.
         if self.__realized and hasattr(self, "viewer"):
-            return dict(firstEntry=self.viewer, categories=self.viewer)
-        return dict(firstEntry=self, categories=self)
+            return {"firstEntry": self.viewer, "categories": self.viewer}
+        return {"firstEntry": self, "categories": self}
 
 
-class LocalAttachmentViewer(viewer.AttachmentViewer):  # pylint: disable=W0223
+class LocalAttachmentViewer(viewer.AttachmentViewer):
     def __init__(self, *args, **kwargs):
-        self.attachmentOwner = kwargs.pop("owner")
+        self.attachment_owner = kwargs.pop("owner")
         attachments = attachment.AttachmentList(
-            self.attachmentOwner.attachments()
+            self.attachment_owner.attachments()
         )
-        super().__init__(attachmentsToShow=attachments, *args, **kwargs)
+        super().__init__(attachments_to_show=attachments, *args, **kwargs)
 
-    def newItemCommand(self, *args, **kwargs):
+    def new_item_command(self, *args, **kwargs):
         return command.AddAttachmentCommand(
-            None, [self.attachmentOwner], *args, **kwargs
+            None, [self.attachment_owner], *args, **kwargs
         )
 
-    def deleteItemCommand(self):
+    def delete_item_command(self):
         return command.RemoveAttachmentCommand(
-            None, [self.attachmentOwner], attachments=self.curselection()
+            None, [self.attachment_owner], attachments=self.curselection()
         )
 
-    def cutItemCommand(self):
+    def cut_item_command(self):
         return command.CutAttachmentCommand(
-            None, [self.attachmentOwner], attachments=self.curselection()
+            None, [self.attachment_owner], attachments=self.curselection()
         )
 
-    def pasteItemCommand(self):
-        """Paste attachments from clipboard to this task's attachments."""
+    def paste_item_command(self):
+        """Paste attachments from clipboard to this task's
+        attachments."""
         from taskcoachlib.command.clipboard import Clipboard
 
         return command.AddAttachmentCommand(
             None,
-            [self.attachmentOwner],
+            [self.attachment_owner],
             attachments=Clipboard().items_to_paste(),
         )
 
 
 class AttachmentsPage(PageWithViewer):
-    pageName = "attachments"
-    pageTitle = _("Attachments")
-    pageIcon = "nuvola_status_mail-attachment"
+    page_name = "attachments"
+    page_title = _("Attachments")
+    page_icon = "nuvola_status_mail-attachment"
 
     def create_viewer(self, task_file, settings_section):
         assert len(self.items) == 1
         item = self.items[0]
-        self.registerObserver(
-            self.onAttachmentsChanged,
-            eventType=item.attachmentsChangedEventType(),
-            eventSource=item,
+        self.register_observer(
+            self.on_attachments_changed,
+            event_type=item.attachments_changed_event_type(),
+            event_source=item,
         )
         return LocalAttachmentViewer(
             self,
             task_file,
-            settingsSection=settings_section,
+            settings_section=settings_section,
             use_separate_settings_section=False,
             owner=item,
         )
 
-    def onAttachmentsChanged(self, event):  # pylint: disable=W0613
-        self.viewer.domainObjectsToView().clear()
-        self.viewer.domainObjectsToView().extend(self.items[0].attachments())
+    def on_attachments_changed(self, event):
+        self.viewer.domain_objects_to_view().clear()
+        self.viewer.domain_objects_to_view().extend(
+            self.items[0].attachments()
+        )
 
     def entries(self):
         if hasattr(self, "viewer"):
-            return dict(firstEntry=self.viewer, attachments=self.viewer)
+            return {"firstEntry": self.viewer, "attachments": self.viewer}
         return dict()
 
 
-class LocalNoteViewer(viewer.BaseNoteViewer):  # pylint: disable=W0223
+class LocalNoteViewer(viewer.BaseNoteViewer):
     def __init__(self, *args, **kwargs):
         self.__note_owner = kwargs.pop("owner")
         notes = note.NoteContainer(self.__note_owner.notes())
-        super().__init__(notesToShow=notes, *args, **kwargs)
+        super().__init__(notes_to_show=notes, *args, **kwargs)
 
-    def newItemCommand(self, *args, **kwargs):
+    def new_item_command(self, *args, **kwargs):
         return command.AddNoteCommand(None, [self.__note_owner])
 
-    def newSubItemCommand(self):
+    def new_sub_item_command(self):
         return command.AddSubNoteCommand(
             None, self.curselection(), owner=self.__note_owner
         )
 
-    def deleteItemCommand(self):
+    def delete_item_command(self):
         return command.RemoveNoteCommand(
             None, [self.__note_owner], notes=self.curselection()
         )
 
-    def _expandNoteAndChildren(self, a_note):
-        """Recursively expand a note and all its children in this viewer."""
-        context = self.settingsSection()
+    def _expand_note_and_children(self, a_note):
+        """Recursively expand a note and all its children in this
+        viewer."""
+        context = self.settings_section()
         a_note.expand(True, context=context, notify=False)
         for child in a_note.children():
-            self._expandNoteAndChildren(child)
+            self._expand_note_and_children(child)
 
-    def pasteItemCommand(self):
+    def paste_item_command(self):
         """Paste notes from clipboard to this task's notes as top-level
         notes, even if they come from a nested location (the command
         sets their parent, undoably)."""
@@ -2909,17 +2957,17 @@ class LocalNoteViewer(viewer.BaseNoteViewer):  # pylint: disable=W0223
         pasted = Clipboard().items_to_paste()
         # Expand all pasted notes so children are visible
         for n in pasted:
-            self._expandNoteAndChildren(n)
+            self._expand_note_and_children(n)
         # One owner per note: the command pairs them
         owners = [self.__note_owner] * len(pasted)
         return command.AddNoteCommand(None, owners, notes=pasted)
 
-    def pasteAsSubItemCommand(self):
+    def paste_as_sub_item_command(self):
         """Paste notes as subnotes of the selected note.
 
-        Uses AddSubNoteCommand which properly adds notes as children only,
-        not to the owner's notes list (which would cause duplicates).
-        """
+        Uses AddSubNoteCommand which properly adds notes as children
+        only, not to the owner's notes list (which would cause
+        duplicates)."""
         selected = self.curselection()
         if not selected:
             return None
@@ -2930,9 +2978,9 @@ class LocalNoteViewer(viewer.BaseNoteViewer):  # pylint: disable=W0223
         # The command sets their parent; expand all pasted notes so
         # children are visible
         for n in pasted:
-            self._expandNoteAndChildren(n)
+            self._expand_note_and_children(n)
         # Also expand the parent note so the pasted subnotes are visible
-        parent_note.expand(True, context=self.settingsSection(), notify=False)
+        parent_note.expand(True, context=self.settings_section(), notify=False)
         # One parent per note: AddSubNoteCommand pairs them
         parents = [parent_note] * len(pasted)
         return command.AddSubNoteCommand(
@@ -2941,39 +2989,37 @@ class LocalNoteViewer(viewer.BaseNoteViewer):  # pylint: disable=W0223
 
 
 class NotesPage(PageWithViewer):
-    pageName = "notes"
-    pageTitle = _("Notes")
-    pageIcon = "nuvola_apps_knotes"
+    page_name = "notes"
+    page_title = _("Notes")
+    page_icon = "nuvola_apps_knotes"
 
     def create_viewer(self, task_file, settings_section):
         assert len(self.items) == 1
         item = self.items[0]
-        self.registerObserver(
-            self.onNotesChanged,
-            eventType=item.notesChangedEventType(),
-            eventSource=item,
+        self.register_observer(
+            self.on_notes_changed,
+            event_type=item.notes_changed_event_type(),
+            event_source=item,
         )
         return LocalNoteViewer(
             self,
             task_file,
-            settingsSection=settings_section,
+            settings_section=settings_section,
             use_separate_settings_section=False,
             owner=item,
         )
 
-    def onNotesChanged(self, event):  # pylint: disable=W0613
-        self.viewer.domainObjectsToView().clear()
-        self.viewer.domainObjectsToView().extend(self.items[0].notes())
+    def on_notes_changed(self, event):
+        self.viewer.domain_objects_to_view().clear()
+        self.viewer.domain_objects_to_view().extend(self.items[0].notes())
 
     def entries(self):
         if hasattr(self, "viewer"):
-            return dict(firstEntry=self.viewer, notes=self.viewer)
+            return {"firstEntry": self.viewer, "notes": self.viewer}
         return dict()
 
 
-class LocalPrerequisiteViewer(
-    viewer.CheckableTaskViewer
-):  # pylint: disable=W0223
+class LocalPrerequisiteViewer(viewer.CheckableTaskViewer):
     def __init__(self, items, *args, **kwargs):
         self.__items = items
         super().__init__(*args, **kwargs)
@@ -2981,10 +3027,10 @@ class LocalPrerequisiteViewer(
     def get_is_item_checked(self, item):
         return item in self.__items[0].prerequisites()
 
-    def getIsItemCheckable(self, item):
+    def get_is_item_checkable(self, item):
         return item not in self.__items
 
-    def onCheck(self, event, final):
+    def on_check(self, event, final):
         item = self.widget.GetItemPyData(event.GetItem())
         is_checked = event.GetItem().IsChecked()
         if is_checked != self.get_is_item_checked(item):
@@ -2992,108 +3038,113 @@ class LocalPrerequisiteViewer(
             command.TogglePrerequisiteCommand(
                 None,
                 self.__items,
-                checkedPrerequisites=checked,
-                uncheckedPrerequisites=unchecked,
+                checked_prerequisites=checked,
+                unchecked_prerequisites=unchecked,
             ).do()
 
 
 class PrerequisitesPage(PageWithViewer):
-    pageName = "prerequisites"
-    pageTitle = _("Prerequisites")
-    pageIcon = "nuvola_apps_ksysv"
+    page_name = "prerequisites"
+    page_title = _("Prerequisites")
+    page_icon = "nuvola_apps_ksysv"
 
     def __init__(self, *args, **kwargs):
         self.__realized = False
         super().__init__(*args, **kwargs)
 
-    def addEntries(self):
+    def add_entries(self):
         pass
 
     def selected(self):
         if not self.__realized:
             self.__realized = True
-            super().addEntries()
+            super().add_entries()
             self.fit()
 
     def create_viewer(self, task_file, settings_section):
         assert len(self.items) == 1
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self.on_prerequisites_changed,
-            self.items[0].prerequisitesChangedEventType(),
-            eventSource=self.items[0],
+            self.items[0].prerequisites_changed_event_type(),
+            event_source=self.items[0],
         )
         return LocalPrerequisiteViewer(
             self.items,
             self,
             task_file,
-            settingsSection=settings_section,
+            settings_section=settings_section,
             use_separate_settings_section=False,
         )
 
     def on_prerequisites_changed(self, event):
-        self.viewer.refreshItems(*self.items[0].prerequisites())
+        self.viewer.refresh_items(*self.items[0].prerequisites())
 
     def close(self):
-        patterns.Publisher().removeObserver(self.on_prerequisites_changed)
+        patterns.Publisher().remove_observer(self.on_prerequisites_changed)
         super().close()
 
     def entries(self):
         if self.__realized and hasattr(self, "viewer"):
-            return dict(
-                firstEntry=self.viewer,
-                prerequisites=self.viewer,
-                dependencies=self.viewer,
-            )
+            return {
+                "firstEntry": self.viewer,
+                "prerequisites": self.viewer,
+                "dependencies": self.viewer,
+            }
         return dict()
 
 
 class PathPage(ScrolledPage):
-    """Page that displays the hierarchical path (nesting) of the current object.
+    """Page that displays the hierarchical path (nesting) of the current
+    object.
 
     The path is built only when the tab is selected (lazy loading).
-    It subscribes to ALL modification events to catch any change that might
-    affect the path, and rebuilds when the tab is visible.
+    It subscribes to ALL modification events to catch any change that
+    might affect the path, and rebuilds when the tab is visible.
     """
 
-    pageName = "path"
-    pageTitle = _("Path")
-    pageIcon = "taskcoach_actions_arrow_down_right"
+    page_name = "path"
+    page_title = _("Path")
+    page_icon = "taskcoach_actions_arrow_down_right"
     columns = 1
 
-    def __init__(self, items, parent, taskFile, *args, **kwargs):
-        self._taskFile = taskFile
-        self._pathPanel = None
-        self._pathSizer = None
+    def __init__(self, items, parent, task_file, *args, **kwargs):
+        self._task_file = task_file
+        self._path_panel = None
+        self._path_sizer = None
         self._subscribed = False
         self._realized = False
-        self._iconWidgets = (
+        self._icon_widgets = (
             {}
         )  # Dict of object -> StaticBitmap for icon updates
-        self._iconSubscribed = False
+        self._icon_subscribed = False
         super().__init__(items, parent, *args, **kwargs)
 
-    def addEntries(self):
-        """Create the container panel (content built lazily in selected())."""
-        self._pathPanel = wx.Panel(self)
-        self._pathSizer = wx.BoxSizer(wx.VERTICAL)
-        self._pathPanel.SetSizer(self._pathSizer)
-        self.add_entry(self._pathPanel, growable=True, flags=[wx.EXPAND])
+    def add_entries(self):
+        """Create the container panel (content built lazily in
+        selected())."""
+        self._path_panel = wx.Panel(self)
+        self._path_sizer = wx.BoxSizer(wx.VERTICAL)
+        self._path_panel.SetSizer(self._path_sizer)
+        self.add_entry(self._path_panel, growable=True, flags=[wx.EXPAND])
 
     def selected(self):
-        """Called when this tab is selected. Build/rebuild the path display."""
+        """Called when this tab is selected. Build/rebuild the path
+        display."""
         if not self._realized:
             self._realized = True
             self._subscribe_to_changes()
-        self._rebuildPathDisplay()
+        self._rebuild_path_display()
 
     def _subscribe_to_changes(self):
-        """Subscribe to all modification events that could affect the path."""
+        """Subscribe to all modification events that could affect the
+        path."""
         if self._subscribed:
             return
         self._subscribed = True
 
-        # Subscribe to effective icon changes for individual icon updates
-        self._ensureIconSubscription()
+        # Subscribe to effective icon changes for individual icon
+        # updates
+        self._ensure_icon_subscription()
 
         from taskcoachlib.domain import (
             task,
@@ -3104,92 +3155,94 @@ class PathPage(ScrolledPage):
         )
 
         all_event_types = (
-            task.Task.modificationEventTypes()
-            + category.Category.modificationEventTypes()
-            + note.Note.modificationEventTypes()
-            + effort.Effort.modificationEventTypes()
-            + attachment.FileAttachment.modificationEventTypes()
-            + attachment.URIAttachment.modificationEventTypes()
-            + attachment.MailAttachment.modificationEventTypes()
+            task.Task.modification_event_types()
+            + category.Category.modification_event_types()
+            + note.Note.modification_event_types()
+            + effort.Effort.modification_event_types()
+            + attachment.FileAttachment.modification_event_types()
+            + attachment.URIAttachment.modification_event_types()
+            + attachment.MailAttachment.modification_event_types()
         )
 
         for event_type in all_event_types:
-            patterns.Publisher().registerObserver(
+            patterns.Publisher().register_observer(
                 self._on_any_change,
-                eventType=event_type,
+                event_type=event_type,
             )
 
     def _on_any_change(self, event=None, **kwargs):
         """Called when any domain object changes. Rebuild if visible."""
         if (
             self._realized
-            and self._pathPanel
-            and self._pathPanel.IsShownOnScreen()
+            and self._path_panel
+            and self._path_panel.IsShownOnScreen()
         ):
-            patterns.later.soon(self, self._rebuildPathDisplay)
+            patterns.later.soon(self, self._rebuild_path_display)
 
-    def _rebuildPathDisplay(self):
+    def _rebuild_path_display(self):
         """Rebuild the path display with all sections."""
-        if not self._pathPanel or not self._pathSizer:
+        if not self._path_panel or not self._path_sizer:
             return
 
         # Unsubscribe existing icon handlers before clearing
-        self._unsubscribeIconUpdates()
+        self._unsubscribe_icon_updates()
 
         # Clear existing content
-        self._pathSizer.Clear(True)
+        self._path_sizer.Clear(True)
 
         # Only show sections for single item
         if len(self.items) != 1:
             label = wx.StaticText(
-                self._pathPanel, label=_("Path is only shown for single items")
+                self._path_panel,
+                label=_("Path is only shown for single items"),
             )
-            self._pathSizer.Add(label, 0, wx.EXPAND)
-            self._pathPanel.Layout()
+            self._path_sizer.Add(label, 0, wx.EXPAND)
+            self._path_panel.Layout()
             return
 
         item = self.items[0]
 
         # Section: Path
-        self._buildPathSection(item)
+        self._build_path_section(item)
 
         # Section: Categories (Tasks and Notes only)
         from taskcoachlib.domain import task as task_module, note
 
         if isinstance(item, (task_module.Task, note.Note)):
-            self._buildCategoriesSection(item)
+            self._build_categories_section(item)
 
         # Section: Prerequisites (Tasks only)
         if isinstance(item, task_module.Task):
-            self._buildPrerequisitesSection(item)
+            self._build_prerequisites_section(item)
 
         # Section: Dependants (Tasks only)
         if isinstance(item, task_module.Task):
-            self._buildDependantsSection(item)
+            self._build_dependants_section(item)
 
-        self._pathPanel.Layout()
+        self._path_panel.Layout()
         self.Layout()
         self.SetupScrolling(scroll_x=True, scroll_y=True)
 
-    # -- Section builders --------------------------------------------------
+    # -- Section builders ----------------------------------------------
 
-    def _buildPathSection(self, item):
-        """Build the Path section: header + hierarchical path display."""
-        self._addSectionHeader(_("Path"))
-        path_objects = self._buildPathObjects(item)
+    def _build_path_section(self, item):
+        """Build the Path section: header + hierarchical path
+        display."""
+        self._add_section_header(_("Path"))
+        path_objects = self._build_path_objects(item)
 
         if not path_objects:
             label = wx.StaticText(
-                self._pathPanel, label=_("This item has no parent objects")
+                self._path_panel, label=_("This item has no parent objects")
             )
-            self._pathSizer.Add(label, 0, wx.EXPAND | wx.LEFT, 5)
+            self._path_sizer.Add(label, 0, wx.EXPAND | wx.LEFT, 5)
             return
 
         for index, obj in enumerate(path_objects):
-            obj_type, icon_id = self._getTypeInfo(obj)
+            obj_type, icon_id = self._get_type_info(obj)
             subject = obj.subject()
 
-            item_panel = wx.Panel(self._pathPanel)
+            item_panel = wx.Panel(self._path_panel)
             item_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
             # Add indentation based on depth
@@ -3213,7 +3266,7 @@ class PathPage(ScrolledPage):
                     item_sizer.Add(
                         icon, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5
                     )
-                    self._subscribeIconToObject(obj, icon)
+                    self._subscribe_icon_to_object(obj, icon)
 
             label_text = "[%s] %s" % (obj_type, subject)
             label = wx.StaticText(item_panel, label=label_text)
@@ -3226,15 +3279,16 @@ class PathPage(ScrolledPage):
 
             item_sizer.Add(label, 1, wx.ALIGN_CENTER_VERTICAL)
             item_panel.SetSizer(item_sizer)
-            self._pathSizer.Add(item_panel, 0, wx.EXPAND | wx.ALL, 2)
+            self._path_sizer.Add(item_panel, 0, wx.EXPAND | wx.ALL, 2)
 
-    def _buildCategoriesSection(self, item):
-        """Build the Categories section: separator, header, category list."""
-        self._addSectionSeparator()
-        self._addSectionHeader(_("Categories"))
+    def _build_categories_section(self, item):
+        """Build the Categories section: separator, header, category
+        list."""
+        self._add_section_separator()
+        self._add_section_header(_("Categories"))
         categories = sorted(item.categories(), key=lambda c: c.subject())
         if not categories:
-            self._addNoneLabel()
+            self._add_none_label()
             return
         for cat in categories:
             # Build breadcrumb path: "Parent > Child > Grandchild"
@@ -3244,54 +3298,56 @@ class PathPage(ScrolledPage):
                 display += " > " + cat.subject()
             else:
                 display = cat.subject()
-            self._addItemRow(cat, display_text=display)
+            self._add_item_row(cat, display_text=display)
 
-    def _buildPrerequisitesSection(self, item):
-        """Build the Prerequisites section: separator, header, task list."""
-        self._addSectionSeparator()
-        self._addSectionHeader(_("Prerequisites"))
+    def _build_prerequisites_section(self, item):
+        """Build the Prerequisites section: separator, header, task
+        list."""
+        self._add_section_separator()
+        self._add_section_header(_("Prerequisites"))
         prerequisites = sorted(item.prerequisites(), key=lambda t: t.subject())
         if not prerequisites:
-            self._addNoneLabel()
+            self._add_none_label()
             return
         for prereq in prerequisites:
-            self._addItemRow(prereq)
+            self._add_item_row(prereq)
 
-    def _buildDependantsSection(self, item):
-        """Build the Dependants section: separator, header, task list."""
-        self._addSectionSeparator()
-        self._addSectionHeader(_("Dependants"))
+    def _build_dependants_section(self, item):
+        """Build the Dependants section: separator, header, task
+        list."""
+        self._add_section_separator()
+        self._add_section_header(_("Dependants"))
         dependants = sorted(item.dependencies(), key=lambda t: t.subject())
         if not dependants:
-            self._addNoneLabel()
+            self._add_none_label()
             return
         for dep in dependants:
-            self._addItemRow(dep)
+            self._add_item_row(dep)
 
-    # -- Shared helpers ----------------------------------------------------
+    # -- Shared helpers ------------------------------------------------
 
-    def _addSectionSeparator(self):
+    def _add_section_separator(self):
         """Add a horizontal line separator to the path panel."""
-        line = wx.StaticLine(self._pathPanel)
-        self._pathSizer.Add(line, 0, wx.EXPAND | wx.TOP | wx.BOTTOM, 8)
+        line = wx.StaticLine(self._path_panel)
+        self._path_sizer.Add(line, 0, wx.EXPAND | wx.TOP | wx.BOTTOM, 8)
 
-    def _addSectionHeader(self, title):
+    def _add_section_header(self, title):
         """Add a bold section header to the path panel."""
-        header = wx.StaticText(self._pathPanel, label=title)
+        header = wx.StaticText(self._path_panel, label=title)
         font = header.GetFont()
         font.SetWeight(wx.FONTWEIGHT_BOLD)
         header.SetFont(font)
-        self._pathSizer.Add(header, 0, wx.EXPAND | wx.BOTTOM, 4)
+        self._path_sizer.Add(header, 0, wx.EXPAND | wx.BOTTOM, 4)
 
-    def _addNoneLabel(self):
+    def _add_none_label(self):
         """Add a '(none)' label for empty sections."""
-        label = wx.StaticText(self._pathPanel, label=_("(none)"))
-        self._pathSizer.Add(label, 0, wx.LEFT, 20)
+        label = wx.StaticText(self._path_panel, label=_("(none)"))
+        self._path_sizer.Add(label, 0, wx.LEFT, 20)
 
-    def _addItemRow(self, obj, display_text=None):
+    def _add_item_row(self, obj, display_text=None):
         """Add an item row with icon and label to the path panel."""
-        obj_type, icon_id = self._getTypeInfo(obj)
-        item_panel = wx.Panel(self._pathPanel)
+        obj_type, icon_id = self._get_type_info(obj)
+        item_panel = wx.Panel(self._path_panel)
         item_sizer = wx.BoxSizer(wx.HORIZONTAL)
 
         # Add type icon if available
@@ -3300,37 +3356,39 @@ class PathPage(ScrolledPage):
             if bitmap.IsOk():
                 icon = wx.StaticBitmap(item_panel, bitmap=bitmap)
                 item_sizer.Add(icon, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-                self._subscribeIconToObject(obj, icon)
+                self._subscribe_icon_to_object(obj, icon)
 
         label_text = display_text or ("[%s] %s" % (obj_type, obj.subject()))
         label = wx.StaticText(item_panel, label=label_text)
         item_sizer.Add(label, 1, wx.ALIGN_CENTER_VERTICAL)
 
         item_panel.SetSizer(item_sizer)
-        self._pathSizer.Add(item_panel, 0, wx.EXPAND | wx.ALL, 2)
+        self._path_sizer.Add(item_panel, 0, wx.EXPAND | wx.ALL, 2)
 
-    def _subscribeIconToObject(self, obj, bitmap):
-        """Register a StaticBitmap for updates when object's effective icon changes."""
-        if not hasattr(obj, "effectiveIconChangedEventType"):
+    def _subscribe_icon_to_object(self, obj, bitmap):
+        """Register a StaticBitmap for updates when object's effective
+        icon changes."""
+        if not hasattr(obj, "effective_icon_changed_event_type"):
             return
-        self._iconWidgets[id(obj)] = (obj, bitmap)
+        self._icon_widgets[id(obj)] = (obj, bitmap)
 
-    def _ensureIconSubscription(self):
+    def _ensure_icon_subscription(self):
         """Subscribe to effective icon changes (once per rebuild)."""
-        if self._iconSubscribed:
+        if self._icon_subscribed:
             return
-        self._iconSubscribed = True
-        self.registerObserver(
-            self._on_effective_icon_changed, eventType="effective.icon"
+        self._icon_subscribed = True
+        self.register_observer(
+            self._on_effective_icon_changed, event_type="effective.icon"
         )
 
     def _on_effective_icon_changed(self, event):
-        """Handle effective icon changes - update only the matching icon widget."""
+        """Handle effective icon changes - update only the matching icon
+        widget."""
         for source in event.sources():
             obj_id = id(source)
-            if obj_id in self._iconWidgets:
-                obj, bitmap = self._iconWidgets[obj_id]
-                _, icon_id = self._getTypeInfo(obj)
+            if obj_id in self._icon_widgets:
+                obj, bitmap = self._icon_widgets[obj_id]
+                _, icon_id = self._get_type_info(obj)
                 if icon_id:
                     new_bitmap = icon_catalog.get_bitmap(
                         icon_id, LIST_ICON_SIZE
@@ -3339,11 +3397,12 @@ class PathPage(ScrolledPage):
                         bitmap.SetBitmap(new_bitmap)
                         bitmap.Refresh()
 
-    def _unsubscribeIconUpdates(self):
-        """Clear icon widget tracking (subscription cleaned up on page close)."""
-        self._iconWidgets = {}
+    def _unsubscribe_icon_updates(self):
+        """Clear icon widget tracking (subscription cleaned up on page
+        close)."""
+        self._icon_widgets = {}
 
-    def _buildPathObjects(self, item):
+    def _build_path_objects(self, item):
         """Build the path from root to current item.
 
         Returns a list of actual objects for display.
@@ -3351,9 +3410,9 @@ class PathPage(ScrolledPage):
         path = []
 
         # Find owner for notes and attachments
-        owner = self._findOwner(item)
+        owner = self._find_owner(item)
         if owner:
-            owner_path = self._buildPathObjects(owner)
+            owner_path = self._build_path_objects(owner)
             path.extend(owner_path)
 
         # Add ancestors for composite objects
@@ -3367,40 +3426,41 @@ class PathPage(ScrolledPage):
     def close(self):
         """Clean up observers when the page is closed."""
         # Unsubscribe icon-specific handlers
-        self._unsubscribeIconUpdates()
+        self._unsubscribe_icon_updates()
 
         if self._subscribed:
-            patterns.Publisher().removeObserver(self._on_any_change)
+            patterns.Publisher().remove_observer(self._on_any_change)
         super().close()
 
-    def _getTypeInfo(self, obj):
+    def _get_type_info(self, obj):
         """Get the type name and effective icon for an object."""
         from taskcoachlib.domain import task as task_module
         from taskcoachlib.domain import category, note, attachment, effort
 
         if isinstance(obj, task_module.Task):
-            return (_("Task"), obj.effectiveIcon())
+            return (_("Task"), obj.effective_icon())
         elif isinstance(obj, category.Category):
-            return (_("Category"), obj.effectiveIcon())
+            return (_("Category"), obj.effective_icon())
         elif isinstance(obj, note.Note):
-            return (_("Note"), obj.effectiveIcon())
+            return (_("Note"), obj.effective_icon())
         elif isinstance(obj, attachment.Attachment):
-            return (_("Attachment"), obj.effectiveIcon())
+            return (_("Attachment"), obj.effective_icon())
         elif isinstance(obj, effort.Effort):
             return (_("Effort"), "nuvola_apps_clock")
         else:
             return (_("Item"), None)
 
-    def _findOwner(self, item):
+    def _find_owner(self, item):
         """Find the immediate owner of a note or attachment.
 
-        Notes can be owned by: tasks, categories, attachments, or other notes (parent)
+        Notes can be owned by: tasks, categories, attachments, or other
+        notes (parent)
         Attachments can be owned by: tasks, categories, or notes
         Efforts are owned by their task
 
-        For notes with a parent note, returns None (ancestors() handles the hierarchy).
-        For root-level notes, finds the task/category/attachment that owns it.
-        """
+        For notes with a parent note, returns None (ancestors() handles
+        the hierarchy). For root-level notes, finds the
+        task/category/attachment that owns it."""
         from taskcoachlib.domain import note, attachment, effort
 
         # Efforts have a task() method that returns their owner
@@ -3410,74 +3470,81 @@ class PathPage(ScrolledPage):
         if not isinstance(item, (note.Note, attachment.Attachment)):
             return None
 
-        # For notes with a parent note, the parent relationship is handled by ancestors()
-        # But we still need to find the owner of the ROOT note in the hierarchy
+        # For notes with a parent note, the parent relationship is
+        # handled by ancestors()
+        # But we still need to find the owner of the ROOT note in the
+        # hierarchy
         if isinstance(item, note.Note) and item.parent():
             # Get the root note (the one without a parent)
             root_note = item
             while root_note.parent():
                 root_note = root_note.parent()
             # Find owner of root note
-            return self._findNoteOwner(root_note)
+            return self._find_note_owner(root_note)
 
         # For root-level notes
         if isinstance(item, note.Note):
-            return self._findNoteOwner(item)
+            return self._find_note_owner(item)
 
         # For attachments
-        return self._findAttachmentOwner(item)
+        return self._find_attachment_owner(item)
 
-    def _findNoteOwner(self, target_note):
-        """Find the owner of a root-level note (task, category, or attachment)."""
+    def _find_note_owner(self, target_note):
+        """Find the owner of a root-level note (task, category, or
+        attachment)."""
         # Check tasks
-        for t in self._taskFile.tasks():
+        for t in self._task_file.tasks():
             if target_note in t.notes(recursive=False):
                 return t
 
         # Check categories
-        for c in self._taskFile.categories():
+        for c in self._task_file.categories():
             if target_note in c.notes(recursive=False):
                 return c
 
         # Check all attachments (they can own notes too)
         # This requires searching through all attachments in the system
-        owner = self._findNoteOwnerInAttachments(target_note)
+        owner = self._find_note_owner_in_attachments(target_note)
         if owner:
             return owner
 
         return None
 
-    def _findNoteOwnerInAttachments(self, target_note):
-        """Search for a note's owner among all attachments in the system."""
-        # We need to search ALL attachments, including deeply nested ones
-        # Attachments can be owned by tasks, categories, notes, and notes owned by attachments...
+    def _find_note_owner_in_attachments(self, target_note):
+        """Search for a note's owner among all attachments in the
+        system."""
+        # We need to search ALL attachments, including deeply nested
+        # ones
+        # Attachments can be owned by tasks, categories, notes, and
+        # notes owned by attachments...
 
         visited = set()
         attachments_to_check = []
 
         # Collect all "root" attachments from tasks and categories
-        for t in self._taskFile.tasks():
+        for t in self._task_file.tasks():
             attachments_to_check.extend(t.attachments())
-        for c in self._taskFile.categories():
+        for c in self._task_file.categories():
             attachments_to_check.extend(c.attachments())
 
         # Also from global notes and their children
-        for n in self._taskFile.notes():
+        for n in self._task_file.notes():
             attachments_to_check.extend(n.attachments())
             for child in n.children(recursive=True):
                 attachments_to_check.extend(child.attachments())
 
         # From task notes
-        for t in self._taskFile.tasks():
+        for t in self._task_file.tasks():
             for n in t.notes(recursive=True):
                 attachments_to_check.extend(n.attachments())
 
         # From category notes
-        for c in self._taskFile.categories():
+        for c in self._task_file.categories():
             for n in c.notes(recursive=True):
                 attachments_to_check.extend(n.attachments())
 
-        # Now search through all attachments, including their nested notes' attachments
+        # Now search through all attachments, including their nested
+        # notes' attachments
         while attachments_to_check:
             att = attachments_to_check.pop()
             att_id = att.id()
@@ -3495,51 +3562,53 @@ class PathPage(ScrolledPage):
 
         return None
 
-    def _findAttachmentOwner(self, target_attachment):
+    def _find_attachment_owner(self, target_attachment):
         """Find the owner of an attachment (task, category, or note)."""
         # Check tasks
-        for t in self._taskFile.tasks():
+        for t in self._task_file.tasks():
             if target_attachment in t.attachments():
                 return t
 
         # Check categories
-        for c in self._taskFile.categories():
+        for c in self._task_file.categories():
             if target_attachment in c.attachments():
                 return c
 
         # Check all notes (including deeply nested ones)
-        owner = self._findAttachmentOwnerInNotes(target_attachment)
+        owner = self._find_attachment_owner_in_notes(target_attachment)
         if owner:
             return owner
 
         return None
 
-    def _findAttachmentOwnerInNotes(self, target_attachment):
-        """Search for an attachment's owner among all notes in the system."""
+    def _find_attachment_owner_in_notes(self, target_attachment):
+        """Search for an attachment's owner among all notes in the
+        system."""
         visited = set()
         notes_to_check = []
 
         # Collect all "root" notes from tasks and categories
-        for t in self._taskFile.tasks():
+        for t in self._task_file.tasks():
             notes_to_check.extend(t.notes(recursive=True))
-        for c in self._taskFile.categories():
+        for c in self._task_file.categories():
             notes_to_check.extend(c.notes(recursive=True))
 
         # Global notes
-        for n in self._taskFile.notes():
+        for n in self._task_file.notes():
             notes_to_check.append(n)
             notes_to_check.extend(n.children(recursive=True))
 
         # Now we also need to check notes owned by attachments
-        # First, collect all attachments from tasks, categories, and notes
+        # First, collect all attachments from tasks, categories, and
+        # notes
         attachments_checked = set()
         attachments_to_check = []
-        for t in self._taskFile.tasks():
+        for t in self._task_file.tasks():
             attachments_to_check.extend(t.attachments())
-        for c in self._taskFile.categories():
+        for c in self._task_file.categories():
             attachments_to_check.extend(c.attachments())
         # Also from global notes
-        for n in self._taskFile.notes():
+        for n in self._task_file.notes():
             attachments_to_check.extend(n.attachments())
             for child in n.children(recursive=True):
                 attachments_to_check.extend(child.attachments())
@@ -3580,12 +3649,12 @@ class PathPage(ScrolledPage):
         return None
 
     def entries(self):
-        return dict(firstEntry=self, path=self)
+        return {"firstEntry": self, "path": self}
 
 
 class EditBook(widgets.Notebook):
     all_page_names = ["subclass responsibility"]
-    domainObject = "subclass responsibility"
+    domain_object = "subclass responsibility"
 
     def __init__(self, parent, items, task_file, items_are_new):
         self.items = items
@@ -3603,12 +3672,12 @@ class EditBook(widgets.Notebook):
         page_names = self.options.pages
         for page_name in page_names:
             page = self.create_page(page_name, task_file, items_are_new)
-            self.AddPage(page, page.pageTitle, page.pageIcon)
+            self.AddPage(page, page.page_title, page.page_icon)
 
     def on_page_changed(self, event):
         self.GetPage(event.Selection).selected()
         event.Skip()
-        if operating_system.isMac():
+        if operating_system.is_mac():
             # The dialog loses focus sometimes...
             wx.GetTopLevelParent(self).Raise()
 
@@ -3620,7 +3689,7 @@ class EditBook(widgets.Notebook):
 
     def get_page_index(self, page_name):
         for index in range(self.GetPageCount()):
-            if page_name == self[index].pageName:
+            if page_name == self[index].page_name:
                 return index
         return None
 
@@ -3640,8 +3709,8 @@ class EditBook(widgets.Notebook):
 
     @staticmethod
     def __page_supports_mass_editing(page_name):
-        """Return whether the_module page supports editing multiple items
-        at once."""
+        """Return whether the_module page supports editing multiple
+        items at once."""
         return page_name in (
             "subject",
             "dates",
@@ -3662,7 +3731,7 @@ class EditBook(widgets.Notebook):
                 self,
                 task_file,
                 settings_section="prerequisiteviewerin%seditor"
-                % self.domainObject,
+                % self.domain_object,
             )
         elif page_name == "progress":
             return ProgressPage(self.items, self)
@@ -3672,7 +3741,7 @@ class EditBook(widgets.Notebook):
                 self,
                 task_file,
                 settings_section="categoryviewerin%seditor"
-                % self.domainObject,
+                % self.domain_object,
             )
         elif page_name == "budget":
             return BudgetPage(self.items, self)
@@ -3681,14 +3750,14 @@ class EditBook(widgets.Notebook):
                 self.items,
                 self,
                 task_file,
-                settings_section="effortviewerin%seditor" % self.domainObject,
+                settings_section="effortviewerin%seditor" % self.domain_object,
             )
         elif page_name == "notes":
             return NotesPage(
                 self.items,
                 self,
                 task_file,
-                settings_section="noteviewerin%seditor" % self.domainObject,
+                settings_section="noteviewerin%seditor" % self.domain_object,
             )
         elif page_name == "attachments":
             return AttachmentsPage(
@@ -3696,7 +3765,7 @@ class EditBook(widgets.Notebook):
                 self,
                 task_file,
                 settings_section="attachmentviewerin%seditor"
-                % self.domainObject,
+                % self.domain_object,
             )
         elif page_name == "appearance":
             return TaskAppearancePage(self.items, self)
@@ -3707,23 +3776,23 @@ class EditBook(widgets.Notebook):
         return SubjectPage(self.items, self)
 
     def set_focus(self, column_name):
-        """Select the correct page of the editor and correct control on a page
-        based on the column that the user double clicked."""
+        """Select the correct page of the editor and correct control on
+        a page based on the column that the user double clicked."""
         page = 0
         for page_index in range(self.GetPageCount()):
             if column_name in self[page_index].entries():
                 page = page_index
                 break
         self.SetSelection(page)
-        self[page].setFocusOnEntry(column_name)
+        self[page].set_focus_on_entry(column_name)
 
     def perspective(self):
         """Return the perspective for the notebook."""
         return self.options.perspective
 
     def __load_perspective(self, items_are_new=False):
-        """Load the perspective (layout) for the current combination of visible
-        pages from the settings."""
+        """Load the perspective (layout) for the current combination of
+        visible pages from the settings."""
         perspective = self.perspective()
         if perspective:
             # The tabs as the user moved and split them (P93); disabled
@@ -3736,7 +3805,6 @@ class EditBook(widgets.Notebook):
             if not loaded:
                 # Saved before 2.0.3.1, when nothing read it, or
                 # damaged: the default tabs, saved over it on close
-                # (#487)
                 log_step(
                     "unreadable saved tabs, default used:",
                     perspective,
@@ -3748,9 +3816,10 @@ class EditBook(widgets.Notebook):
                 self.get_page_index("subject") or 0
             )  # For new items, start at the subject page.
         else:
-            # Although the active/current page is written in the perspective
-            # string (a + before the number of the active page), the current
-            # page is not set when restoring the perspective. This does it by
+            # Although the active/current page is written in the
+            # perspective string (a + before the number of the active
+            # page), the current page is not set when restoring the
+            # perspective. This does it by
             # hand:
             try:
                 current_page = int(
@@ -3768,11 +3837,11 @@ class EditBook(widgets.Notebook):
 
     def __save_perspective(self):
         """Save the current perspective of the editor in the settings.
-        Multiple perspectives are supported, for each set of visible pages.
-        This allows different perspectives for e.g. single item editors and
-        multi-item editors."""
+        Multiple perspectives are supported, for each set of visible
+        pages. This allows different perspectives for e.g. single item
+        editors and multi-item editors."""
         page_names = [
-            self[index].pageName for index in range(self.GetPageCount())
+            self[index].page_name for index in range(self.GetPageCount())
         ]
         options = self.options
         options.perspective = self.SavePerspective()
@@ -3787,12 +3856,12 @@ class EditBook(widgets.Notebook):
         return section
 
     def __settings_section_name(self):
-        """Return the section name of this notebook. The name of the section
-        depends on the visible pages so that different variants of the
-        notebook store their settings in different sections."""
+        """Return the section name of this notebook. The name of the
+        section depends on the visible pages so that different variants
+        of the notebook store their settings in different sections."""
         page_names = self.__pages_to_create()
         sorted_page_names = "_".join(sorted(page_names))
-        return "%sdialog_with_%s" % (self.domainObject, sorted_page_names)
+        return "%sdialog_with_%s" % (self.domain_object, sorted_page_names)
 
     def __create_settings_section(self, section):
         """Create the section with the editor window defaults and the
@@ -3807,8 +3876,8 @@ class EditBook(widgets.Notebook):
         return settings.section(self.settings_section())
 
     def close_edit_book(self):
-        """Close all pages in the edit book and save the current layout in
-        the settings."""
+        """Close all pages in the edit book and save the current layout
+        in the settings."""
         for page in self:
             page.close()
         self.__save_perspective()
@@ -3828,7 +3897,7 @@ class TaskEditBook(EditBook):
         "appearance",
         "path",
     ]
-    domainObject = "task"
+    domain_object = "task"
 
     def create_subject_page(self):
         return TaskSubjectPage(self.items, self)
@@ -3836,7 +3905,7 @@ class TaskEditBook(EditBook):
 
 class CategoryEditBook(EditBook):
     all_page_names = ["subject", "notes", "attachments", "appearance", "path"]
-    domainObject = "category"
+    domain_object = "category"
 
     def create_subject_page(self):
         return CategorySubjectPage(self.items, self)
@@ -3850,24 +3919,24 @@ class NoteEditBook(EditBook):
         "appearance",
         "path",
     ]
-    domainObject = "note"
+    domain_object = "note"
 
 
 class AttachmentEditBook(EditBook):
     all_page_names = ["subject", "notes", "appearance", "path"]
-    domainObject = "attachment"
+    domain_object = "attachment"
 
     def create_subject_page(self):
         return AttachmentSubjectPage(self.items, self)
 
 
 class EffortEditBook(Page):
-    domainObject = "effort"
+    domain_object = "effort"
     columns = 3  # Label, DateTime row, Button/Rest (matches DatesPage)
 
     def __init__(
         self, parent, efforts, task_file, items_are_new, *args, **kwargs
-    ):  # pylint: disable=W0613
+    ):
         self._effort_list = task_file.efforts()
         task_list = task_file.tasks()
         self._task_list = task.TaskList(task_list)
@@ -3878,25 +3947,25 @@ class EffortEditBook(Page):
                 if effort.task() not in task_list
             ]
         )
-        self._taskFile = task_file
+        self._task_file = task_file
         super().__init__(efforts, parent, *args, **kwargs)
 
-    def get_page(self, page_name):  # pylint: disable=W0613
+    def get_page(self, page_name):
         return None  # An EffortEditBook is not really a notebook...
 
     def settings_section(self):
         """Return the settings section for the effort dialog."""
-        # Since the effort dialog has no tabs, the settings section does not
-        # depend on the visible tabs.
+        # Since the effort dialog has no tabs, the settings section does
+        # not depend on the visible tabs.
         return "effortdialog"
 
     def perspective(self):
         """Return the perspective for the effort dialog."""
-        # Since the effort dialog has no tabs, the perspective is always the
-        # same and the value does not matter.
+        # Since the effort dialog has no tabs, the perspective is always
+        # the same and the value does not matter.
         return "effort dialog perspective"
 
-    def addEntries(self):
+    def add_entries(self):
         self.__add_task_entry()
         self.__add_start_and_stop_entries()
         self.add_description_entry()
@@ -3904,12 +3973,11 @@ class EffortEditBook(Page):
     def __add_task_entry(self):
         """Add an entry for changing the task that this effort record
         belongs to."""
-        # pylint: disable=W0201,W0212
         panel = wx.Panel(self)
         current_task = self.items[0].task()
         self._task_entry = entry.TaskEntry(
             panel,
-            root_tasks=self._task_list.rootItems(),
+            root_tasks=self._task_list.root_items(),
             selected_task=current_task,
         )
         self._task_sync = attributesync.AttributeSync(
@@ -3919,7 +3987,7 @@ class EffortEditBook(Page):
             self.items,
             command.EditTaskCommand,
             entry.EVT_TASKENTRY,
-            self.items[0].taskChangedEventType(),
+            self.items[0].task_changed_event_type(),
         )
         edit_task_button = wx.Button(panel, label=_("Edit task"))
         edit_task_button.Bind(wx.EVT_BUTTON, self.on_edit_task)
@@ -3937,13 +4005,13 @@ class EffortEditBook(Page):
         self.add_entry(_("Task"), panel, flags=[None, wx.ALL | wx.EXPAND])
 
     def __add_start_and_stop_entries(self):
-        # pylint: disable=W0201
-        # Using 3 columns: Label, DateTime row, Button/Rest (matches DatesPage)
+        # Using 3 columns: Label, DateTime row, Button/Rest (matches
+        # DatesPage)
 
         # Entry mode tracking (dropdown created in Duration row)
         # Load from effort object, default to standard
         stored_mode = (
-            self.items[0].entryMode() if len(self.items) == 1 else "standard"
+            self.items[0].entry_mode() if len(self.items) == 1 else "standard"
         )
         self._effort_entry_mode = {
             "standard": 0,
@@ -3951,8 +4019,9 @@ class EffortEditBook(Page):
             "implicit": 2,
         }.get(stored_mode, 0)
 
-        # --- Start row: Label, DateTime row (checkbox hidden), Button ---
-        current_start_date_time = self.items[0].getStart()
+        # --- Start row: Label, DateTime row (checkbox hidden), Button
+        # ---
+        current_start_date_time = self.items[0].get_start()
         self._start_date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=current_start_date_time,
@@ -3962,16 +4031,16 @@ class EffortEditBook(Page):
             second_choices=get_suggested_second_choices,
         )
         # Hide checkbox - start is always required
-        self._start_date_time_combo.HideCheckBox()
+        self._start_date_time_combo.hide_check_box()
 
         self._start_date_time_sync = attributesync.AttributeSync(
-            "getStart",
+            "get_start",
             self._start_date_time_combo,
             current_start_date_time,
             self.items,
             command.EditEffortStartDateTimeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].startChangedEventType(),
+            self.items[0].start_changed_event_type(),
             callback=self.__on_effort_start_changed,
         )
 
@@ -3981,7 +4050,7 @@ class EffortEditBook(Page):
 
         self.add_entry(
             _("Start"),
-            self._start_date_time_combo.CreateRowPanel(self),
+            self._start_date_time_combo.create_row_panel(self),
             self._start_from_last_effort_button,
             flags=[
                 wx.ALL | wx.ALIGN_LEFT | wx.ALIGN_CENTER_VERTICAL,
@@ -3991,8 +4060,9 @@ class EffortEditBook(Page):
         )
 
         # --- Time Spent row (display only) ---
-        # Get stop time early - needed for timer decision and duration calculation
-        current_stop_date_time = self.items[0].getStop()
+        # Get stop time early - needed for timer decision and duration
+        # calculation
+        current_stop_date_time = self.items[0].get_stop()
 
         # Calculate initial time spent
         if current_stop_date_time is not None:
@@ -4067,7 +4137,8 @@ class EffortEditBook(Page):
         )
         # Standard mode: duration always active (start always exists)
         # Retroactive mode: duration inactive only if stop is inactive
-        # Initial mode is Standard (0), so duration is always enabled at init
+        # Initial mode is Standard (0), so duration is always enabled at
+        # init
         current_duration = (
             (current_stop_date_time - current_start_date_time)
             if current_stop_date_time is not None
@@ -4080,7 +4151,7 @@ class EffortEditBook(Page):
             self.items,
             command.EditEffortDurationCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].durationChangedEventType(),
+            self.items[0].duration_changed_event_type(),
             callback=self.__on_effort_duration_changed,
         )
 
@@ -4090,18 +4161,19 @@ class EffortEditBook(Page):
             wx.EVT_CHOICE, self.__on_effort_duration_preset_selected
         )
 
-        self.registerObserver(
+        self.register_observer(
             self.__on_effort_presets_config_changed,
-            eventType="feature.effort_duration_presets",
+            event_type="feature.effort_duration_presets",
         )
         if len(self.items) == 1:
-            self.registerObserver(
+            self.register_observer(
                 self.__on_effort_duration_domain_changed,
-                eventType=self.items[0].durationChangedEventType(),
-                eventSource=self.items[0],
+                event_type=self.items[0].duration_changed_event_type(),
+                event_source=self.items[0],
             )
 
-        # Entry mode dropdown (Standard / Retroactive) - placed next to presets
+        # Entry mode dropdown (Standard / Retroactive) - placed next to
+        # presets
         self._effort_entry_mode_choice = wx.Choice(
             self, choices=[_("Standard"), _("Retroactive"), _("Implicit")]
         )
@@ -4126,7 +4198,8 @@ class EffortEditBook(Page):
         )
         presets_and_mode_panel.SetSizer(presets_and_mode_sizer)
 
-        # Duration row: label, duration (right-aligned), presets+mode (left-aligned)
+        # Duration row: label, duration (right-aligned), presets+mode
+        # (left-aligned)
         self.add_entry(
             _("Duration"),
             self._effort_duration_ctrl,
@@ -4149,20 +4222,20 @@ class EffortEditBook(Page):
         )
 
         self._stop_date_time_sync = attributesync.AttributeSync(
-            "getStop",
+            "get_stop",
             self._stop_date_time_combo,
             current_stop_date_time,
             self.items,
             command.EditEffortStopDateTimeCommand,
             widgets.EVT_VALUE_CHANGED,
-            self.items[0].stopChangedEventType(),
+            self.items[0].stop_changed_event_type(),
             callback=self.__on_effort_stop_changed,
         )
         self._stop_now_button = self.__create_stop_now_button()
 
         self.add_entry(
             _("Stop"),
-            self._stop_date_time_combo.CreateRowPanel(self),
+            self._stop_date_time_combo.create_row_panel(self),
             self._stop_now_button,
             flags=[
                 wx.ALL | wx.ALIGN_LEFT | wx.ALIGN_CENTER_VERTICAL,
@@ -4180,21 +4253,22 @@ class EffortEditBook(Page):
             ],
         )
 
-        # Apply initial entry mode state (after all controls are created)
+        # Apply initial entry mode state (after all controls are
+        # created)
         self.__apply_effort_entry_mode()
 
-        # Layer 2: Subscribe to domain entryMode and duration changes
+        # Layer 2: Subscribe to domain entry_mode and duration changes
         if len(self.items) == 1:
-            patterns.Publisher().registerObserver(
+            patterns.Publisher().register_observer(
                 self._on_domain_entry_mode_changed,
-                self.items[0].entryModeChangedEventType(),
-                eventSource=self.items[0],
+                self.items[0].entry_mode_changed_event_type(),
+                event_source=self.items[0],
             )
 
     def _on_domain_entry_mode_changed(self, event):
-        """Layer 2: Domain entryMode changed externally."""
+        """Layer 2: Domain entry_mode changed externally."""
         mode_index = {"standard": 0, "retroactive": 1, "implicit": 2}.get(
-            self.items[0].entryMode(), 0
+            self.items[0].entry_mode(), 0
         )
         if mode_index == self._effort_entry_mode:
             return  # This editor's own change: its logic flow runs
@@ -4203,7 +4277,8 @@ class EffortEditBook(Page):
         self.__show_effort_change()
 
     def __on_effort_duration_changed(self, value, edited):
-        """AttributeSync callback: effort duration committed or changed externally."""
+        """AttributeSync callback: effort duration committed or changed
+        externally."""
         self.__effort_field_changed("duration", edited)
 
     def __on_effort_start_changed(self, value, edited):
@@ -4223,59 +4298,66 @@ class EffortEditBook(Page):
             self.__show_effort_change()
 
     def __on_effort_entry_mode_changed(self, event):
-        """Handle switching between Standard and Retroactive entry modes."""
+        """Handle switching between Standard and Retroactive entry
+        modes."""
         self._effort_entry_mode = self._effort_entry_mode_choice.GetSelection()
         new_mode = {0: "standard", 1: "retroactive", 2: "implicit"}.get(
             self._effort_entry_mode, "standard"
         )
         command.EditEffortEntryModeCommand(
-            items=self.items, newValue=new_mode
+            items=self.items, new_value=new_mode
         ).do()
         self.__apply_effort_entry_mode()
 
     def __apply_effort_entry_mode(self):
-        """Apply the current entry mode to control states and recalculate values."""
+        """Apply the current entry mode to control states and
+        recalculate values."""
         self.__sync_effort_state(source_field="mode")
 
     # --- Effort helpers (mirroring task pattern) ---
 
     def __set_effort_entry_mode(self, new_mode):
         """Set entry mode, update dropdown, write through command.
-        Mirrors __setDurationMode for tasks."""
+        Mirrors __set_duration_mode for tasks."""
         mode_index = {"standard": 0, "retroactive": 1, "implicit": 2}[new_mode]
         if mode_index == self._effort_entry_mode:
             return
         self._effort_entry_mode = mode_index
         self._effort_entry_mode_choice.SetSelection(mode_index)
         command.EditEffortEntryModeCommand(
-            items=self.items, newValue=new_mode
+            items=self.items, new_value=new_mode
         ).do()
 
     def __sync_effort_state(self, source_field=None, depth=0):
         """Central sync function implementing the Effort Logic Flow.
 
-        The logic flow is triggered by ONE user-initiated change at a time.
-        The flow processes (including explicit loops) until it stabilizes.
+        The logic flow is triggered by ONE user-initiated change at a
+        time. The flow processes (including explicit loops) until it
+        stabilizes.
 
         See docs/DURATION_CALCULATIONS.md "Edit Effort Window" section.
         Implements: __sync_effort_state()
-        Called on: Every change of Start-Date, Stop-Date, Duration, or Mode dropdown.
+        Called on: Every change of Start-Date, Stop-Date, Duration, or
+        Mode dropdown.
 
         Sync-mode guard [0.4] is set inline around multi-adjustment
         sequences (e.g. 1.8.1) to prevent re-entry from callbacks.
-        Flag lives on the domain effort instance (SSOT), shared across windows.
+        Flag lives on the domain effort instance (SSOT), shared across
+        windows.
 
         Args:
             source_field: Which field triggered this sync:
-                         'start', 'stop', 'duration', 'mode', or None (depth>0 loop).
-                         Only the user's edits call it (doc 0.5).
+                         'start', 'stop', 'duration', 'mode', or None
+                         (depth>0 loop). Only the user's edits call it
+                         (doc 0.5).
             depth: Recursive depth counter (doc 0.3).
                    0 = initial call from handler (default).
                    1 = explicit Loop call (source_field=None, reads
                        widget state).
                    >1 = error, exit immediately.
         """
-        # 0.4 Sync-mode guard — flag on domain SSOT, shared across windows
+        # 0.4 Sync-mode guard - flag on domain SSOT, shared across
+        # windows
         effort = self.items[0]
         if getattr(effort, "_effort_sync_in_progress", False):
             return
@@ -4297,11 +4379,11 @@ class EffortEditBook(Page):
                 prefix="EFFORT",
             )
 
-        # Read current widget state once — no step in a single pass
+        # Read current widget state once - no step in a single pass
         # depends on values changed by a prior step in the same pass.
         start = self._start_date_time_combo.GetDateTime()
         stop = self._stop_date_time_combo.GetDateTime()
-        duration = self._effort_duration_ctrl.GetTimeDelta()
+        duration = self._effort_duration_ctrl.get_time_delta()
         total_seconds = int(duration.total_seconds()) if duration else 0
 
         if self._effort_entry_mode == 0:  # 1. If Mode Standard
@@ -4312,11 +4394,11 @@ class EffortEditBook(Page):
 
             # 1.5 If Duration Unset-Action, Then disable Stop-Date
             if source_field == "duration" and total_seconds == 0:
-                self._stop_date_time_combo.DeactivateValue()
+                self._stop_date_time_combo.deactivate_value()
 
             # 1.6 If Stop-Date Unset-Action, Then set Duration = 0
             elif source_field == "stop" and stop is None:
-                self._effort_duration_ctrl.SetDuration(date.TimeDelta())
+                self._effort_duration_ctrl.set_duration(date.TimeDelta())
 
             # 1.7 If Stop-Date Set-Action
             elif (
@@ -4337,7 +4419,7 @@ class EffortEditBook(Page):
                     try:
                         # 1.8.1.2 Adj Stop-Date (start + duration)
                         if start is not None and duration is not None:
-                            self._stop_date_time_combo.ActivateValue(
+                            self._stop_date_time_combo.activate_value(
                                 start + duration
                             )
                     finally:
@@ -4351,10 +4433,10 @@ class EffortEditBook(Page):
                 if total_seconds > 0:
                     # 1.9.1.1 Enable Stop-Date
                     if stop is None:
-                        self._stop_date_time_combo.ActivateValue()
+                        self._stop_date_time_combo.activate_value()
                     # 1.9.1.2 Adj Stop-Date (stop = start + duration)
                     if start is not None and duration is not None:
-                        self._stop_date_time_combo.ActivateValue(
+                        self._stop_date_time_combo.activate_value(
                             start + duration
                         )
                 # 1.9.2 If Duration = 0, Then disable Stop-Date
@@ -4364,7 +4446,7 @@ class EffortEditBook(Page):
             # (stop - start)
             elif source_field == "stop":
                 if start is not None and stop is not None:
-                    self._effort_duration_ctrl.SetDuration(stop - start)
+                    self._effort_duration_ctrl.set_duration(stop - start)
 
             # 1.11 If Duration = 0, Then Autoheal, Thus
             if total_seconds == 0:
@@ -4375,14 +4457,14 @@ class EffortEditBook(Page):
             elif total_seconds > 0:
                 # 1.12.1 Enable Stop-Date [0.1, 0.2]
                 if source_field != "stop" and stop is None:
-                    self._stop_date_time_combo.ActivateValue()
+                    self._stop_date_time_combo.activate_value()
                 # 1.12.2 Adj Stop-Date [0.1, 0.2] (start + duration)
                 if (
                     source_field != "stop"
                     and start is not None
                     and duration is not None
                 ):
-                    self._stop_date_time_combo.ActivateValue(start + duration)
+                    self._stop_date_time_combo.activate_value(start + duration)
             # 1.13 If Duration < 0, Then Negative Durations permitted
 
         elif self._effort_entry_mode == 1:  # 2. If Mode Retroactive
@@ -4393,17 +4475,17 @@ class EffortEditBook(Page):
 
             # 2.5 If Duration Unset-Action, Then disable Stop-Date
             if source_field == "duration" and total_seconds == 0:
-                self._stop_date_time_combo.DeactivateValue()
+                self._stop_date_time_combo.deactivate_value()
 
             # 2.6 If Stop-Date Unset-Action, Then set Duration = 0
             elif source_field == "stop" and stop is None:
-                self._effort_duration_ctrl.SetDuration(date.TimeDelta())
+                self._effort_duration_ctrl.set_duration(date.TimeDelta())
 
             # 2.7 If Stop-Date changed and exists, Then adj Start-Date
             # (stop - duration)
             elif source_field == "stop":
                 if stop is not None and duration is not None:
-                    self._start_date_time_combo.ActivateValue(stop - duration)
+                    self._start_date_time_combo.activate_value(stop - duration)
 
             # 2.8 If Duration changed and exists
             elif source_field == "duration":
@@ -4411,10 +4493,10 @@ class EffortEditBook(Page):
                 if total_seconds > 0:
                     # 2.8.1.1 Enable Stop-Date
                     if stop is None:
-                        self._stop_date_time_combo.ActivateValue()
+                        self._stop_date_time_combo.activate_value()
                     # 2.8.1.2 Adj Start-Date (start = stop - duration)
                     if stop is not None and duration is not None:
-                        self._start_date_time_combo.ActivateValue(
+                        self._start_date_time_combo.activate_value(
                             stop - duration
                         )
                 # 2.8.2 If Duration = 0, Then disable Stop-Date
@@ -4428,14 +4510,14 @@ class EffortEditBook(Page):
             elif total_seconds > 0:
                 # 2.10.1 Enable Stop-Date [0.1, 0.2]
                 if source_field != "stop" and stop is None:
-                    self._stop_date_time_combo.ActivateValue()
+                    self._stop_date_time_combo.activate_value()
                 # 2.10.2 Adj Start-Date [0.1, 0.2] (stop - duration)
                 if (
                     source_field != "start"
                     and stop is not None
                     and duration is not None
                 ):
-                    self._start_date_time_combo.ActivateValue(stop - duration)
+                    self._start_date_time_combo.activate_value(stop - duration)
             # 2.11 If Duration < 0, Then Negative Durations permitted
 
         elif self._effort_entry_mode == 2:  # 3. If Mode Implicit
@@ -4447,14 +4529,14 @@ class EffortEditBook(Page):
 
             # 3.4 If Stop-Date does not exist, Disable Duration
             if stop is None:
-                self._effort_duration_ctrl.SetDuration(date.TimeDelta())
+                self._effort_duration_ctrl.set_duration(date.TimeDelta())
 
             # 3.5 If Stop-Date exists
             elif stop is not None:
                 # 3.5.2 Adj Duration (duration = stop - start)
                 # 3.5.3 Negative Durations permitted
                 if start is not None and stop is not None:
-                    self._effort_duration_ctrl.SetDuration(stop - start)
+                    self._effort_duration_ctrl.set_duration(stop - start)
 
         self.__update_invalid_period_message()
         self.__update_field_states()
@@ -4469,7 +4551,7 @@ class EffortEditBook(Page):
         else:
             self._start_date_time_combo.SetEditable()
             self._start_from_last_effort_button.Enable(
-                self._effort_list.maxDateTime() is not None
+                self._effort_list.max_date_time() is not None
             )
         if mode != 2:
             self._effort_duration_ctrl.Enable(True)
@@ -4502,7 +4584,8 @@ class EffortEditBook(Page):
         self.__update_time_spent_display()
 
     def __populate_effort_duration_presets(self):
-        """Populate the effort duration presets dropdown from settings."""
+        """Populate the effort duration presets dropdown from
+        settings."""
         self._effort_duration_presets_choice.Clear()
         self._effort_duration_presets_choice.Append(
             _("Presets..."), None
@@ -4532,7 +4615,8 @@ class EffortEditBook(Page):
         self._effort_duration_presets_choice.SetSelection(0)
 
     def __format_effort_duration_preset(self, total_seconds):
-        """Format seconds as a readable duration string for effort presets."""
+        """Format seconds as a readable duration string for effort
+        presets."""
         hours = total_seconds // 3600
         minutes = (total_seconds % 3600) // 60
         seconds = total_seconds % 60
@@ -4558,9 +4642,7 @@ class EffortEditBook(Page):
             return _("0 secs")
         return " ".join(parts)
 
-    def __on_effort_duration_domain_changed(
-        self, event
-    ):  # pylint: disable=W0613
+    def __on_effort_duration_domain_changed(self, event):
         """Domain duration changed: match the preset dropdown."""
         self.__update_effort_preset_selection()
 
@@ -4569,10 +4651,11 @@ class EffortEditBook(Page):
         if not hasattr(self, "_effort_duration_ctrl"):
             return
 
-        duration = self._effort_duration_ctrl.GetDuration()
+        duration = self._effort_duration_ctrl.get_duration()
         current_seconds = int(duration.total_seconds())
 
-        # Search for matching preset (start at 1 to skip placeholder, stop before last "Reset to zero")
+        # Search for matching preset (start at 1 to skip placeholder,
+        # stop before last "Reset to zero")
         for i in range(1, self._effort_duration_presets_choice.GetCount() - 1):
             preset_seconds = (
                 self._effort_duration_presets_choice.GetClientData(i)
@@ -4587,8 +4670,9 @@ class EffortEditBook(Page):
     def __on_effort_duration_preset_selected(self, event):
         """Handle selection of a duration preset.
 
-        Presets route through duration change — set duration via command,
-        then let __sync_effort_state handle all derived adjustments.
+        Presets route through duration change - set duration via
+        command, then let __sync_effort_state handle all derived
+        adjustments.
         """
         idx = self._effort_duration_presets_choice.GetSelection()
         if idx == 0:  # Placeholder selected
@@ -4598,9 +4682,9 @@ class EffortEditBook(Page):
         if total_seconds is None:
             return
 
-        # SetDuration → EVT_VALUE_CHANGED → AttributeSync → command
-        # → change event → preset update
-        self._effort_duration_ctrl.SetDuration(
+        # set_duration -> EVT_VALUE_CHANGED -> AttributeSync -> command
+        # -> change event -> preset update
+        self._effort_duration_ctrl.set_duration(
             date.TimeDelta(seconds=total_seconds)
         )
 
@@ -4642,7 +4726,7 @@ class EffortEditBook(Page):
 
         start = self._start_date_time_combo.GetDateTime()
         if start is None:
-            self._time_spent_ctrl.SetDuration(datetime.timedelta(seconds=0))
+            self._time_spent_ctrl.set_duration(datetime.timedelta(seconds=0))
             return
 
         stop = self._stop_date_time_combo.GetDateTime()
@@ -4650,11 +4734,11 @@ class EffortEditBook(Page):
             stop = date.DateTime.now()
 
         total_seconds = int((stop - start).total_seconds())
-        self._time_spent_ctrl.SetDuration(
+        self._time_spent_ctrl.set_duration(
             datetime.timedelta(seconds=total_seconds)
         )
 
-    def __on_time_spent_tick(self, event):  # pylint: disable=W0613
+    def __on_time_spent_tick(self, event):
         """GlobalTimer tick: refresh the value only."""
         self.__refresh_time_spent_value()
 
@@ -4663,20 +4747,20 @@ class EffortEditBook(Page):
 
         This can run after close_edit_book(), when a start time commit
         queued by the dialog's own focus loss is processed after the
-        close handler. The page's destroy handler (removeInstance)
+        close handler. The page's destroy handler (remove_instance)
         removes the subscription, so it cannot outlive the page.
         """
         if not self._time_spent_clock_running:
-            self.registerObserver(
-                self.__on_time_spent_tick, eventType="timer.second"
+            self.register_observer(
+                self.__on_time_spent_tick, event_type="timer.second"
             )
             self._time_spent_clock_running = True
 
     def __stop_time_spent_clock(self):
         """Unsubscribe from the GlobalTimer tick."""
         if self._time_spent_clock_running:
-            self.removeObserver(
-                self.__on_time_spent_tick, eventType="timer.second"
+            self.remove_observer(
+                self.__on_time_spent_tick, event_type="timer.second"
             )
             self._time_spent_clock_running = False
 
@@ -4687,7 +4771,7 @@ class EffortEditBook(Page):
             parent, label=_("Start tracking from last stop time")
         )
         self.Bind(wx.EVT_BUTTON, self.on_start_from_last_effort, button)
-        if self._effort_list.maxDateTime() is None:
+        if self._effort_list.max_date_time() is None:
             button.Disable()
         return button
 
@@ -4706,14 +4790,15 @@ class EffortEditBook(Page):
         text.SetForegroundColour(wx.RED)
         return text
 
-    def on_start_from_last_effort(self, event):  # pylint: disable=W0613
-        max_date_time = self._effort_list.maxDateTime()
+    def on_start_from_last_effort(self, event):
+        max_date_time = self._effort_list.max_date_time()
         if max_date_time is not None:
-            self._start_date_time_combo.ActivateValue(max_date_time)
+            self._start_date_time_combo.activate_value(max_date_time)
 
     def on_stop_now(self, event):
-        # Stop only the specific effort(s) being edited, not all efforts for the task
-        self._stop_date_time_combo.ActivateValue(date.Now())
+        # Stop only the specific effort(s) being edited, not all efforts
+        # for the task
+        self._stop_date_time_combo.activate_value(date.Now())
 
     def __update_invalid_period_message(self):
         warnings = []
@@ -4741,17 +4826,16 @@ class EffortEditBook(Page):
             pass  # Entries not created yet
         self._invalid_period_message.SetLabel("  ".join(warnings))
 
-    def on_edit_task(self, event):  # pylint: disable=W0613
+    def on_edit_task(self, event):
         task_to_edit = self._task_entry.GetValue()
         TaskEditor(
             None,
             [task_to_edit],
-            self._taskFile.tasks(),
-            self._taskFile,
+            self._task_file.tasks(),
+            self._task_file,
         ).Show()
 
     def add_description_entry(self):
-        # pylint: disable=W0201
         def combined_description(items):
             distinct_descriptions = set(item.description() for item in items)
             if len(distinct_descriptions) == 1 and distinct_descriptions.pop():
@@ -4767,44 +4851,45 @@ class EffortEditBook(Page):
             if len(self.items) == 1
             else combined_description(self.items)
         )
-        self._descriptionEntry = widgets.MultiLineTextCtrl(
+        self._description_entry = widgets.MultiLineTextCtrl(
             self, current_description
         )
-        self._descriptionEntry.SetSizeHints(300, 150)
-        self._descriptionSync = attributesync.AttributeSync(
+        self._description_entry.SetSizeHints(300, 150)
+        self._description_sync = attributesync.AttributeSync(
             "description",
-            self._descriptionEntry,
+            self._description_entry,
             current_description,
             self.items,
             command.EditDescriptionCommand,
             wx.EVT_KILL_FOCUS,
-            self.items[0].descriptionChangedEventType(),
+            self.items[0].description_changed_event_type(),
         )
-        # Description text box spans full width - label not needed as purpose is obvious
+        # Description text box spans full width - label not needed as
+        # purpose is obvious
         self.add_entry(
-            self._descriptionEntry, flags=[wx.ALL | wx.EXPAND], growable=True
+            self._description_entry, flags=[wx.ALL | wx.EXPAND], growable=True
         )
         if len(self.items) == 1 and self.items[0].is_preview_shown():
-            self._descriptionEntry.set_preview(True)
+            self._description_entry.set_preview(True)
 
     def set_focus(self, column_name):
-        self.setFocusOnEntry(column_name)
+        self.set_focus_on_entry(column_name)
 
     def entries(self):
-        return dict(
-            firstEntry=self._start_date_time_combo,
-            task=self._task_entry,
-            period=self._stop_date_time_combo,
-            description=self._descriptionEntry,
-            timeSpent=self._stop_date_time_combo,
-            revenue=self._task_entry,
-        )
+        return {
+            "firstEntry": self._start_date_time_combo,
+            "task": self._task_entry,
+            "period": self._stop_date_time_combo,
+            "description": self._description_entry,
+            "timeSpent": self._stop_date_time_combo,
+            "revenue": self._task_entry,
+        }
 
     def close_edit_book(self):
         """Cleanup method called when dialog closes."""
         if len(self.items) == 1:
-            self.removeObserver(self.__on_effort_duration_domain_changed)
-            patterns.Publisher().removeObserver(
+            self.remove_observer(self.__on_effort_duration_domain_changed)
+            patterns.Publisher().remove_observer(
                 self._on_domain_entry_mode_changed
             )
         # Stop the Time Spent clock
@@ -4812,9 +4897,8 @@ class EffortEditBook(Page):
 
 
 class Editor(BalloonTipManager, widgets.Dialog):
-    EditBookClass = lambda *args: "Subclass responsibility"
+    edit_book_class = None  # Each editor names its own
     singular_title = "Subclass responsibility %s"
-    plural_title = "Subclass responsibility"
     item_type_plural = "Items"
 
     def __init__(self, parent, items, container, task_file, *args, **kwargs):
@@ -4827,7 +4911,7 @@ class Editor(BalloonTipManager, widgets.Dialog):
     def __close_half_built(self):
         """An editor that fails while it is built stayed hidden, its
         half-made pages subscribed to the items, and the user saw
-        nothing (#487): closed at once, and the error shown."""
+        nothing: closed at once, and the error shown."""
         error = traceback.format_exc()
         log_step("could not open:", error, prefix="EDITOR")
         try:
@@ -4853,18 +4937,18 @@ class Editor(BalloonTipManager, widgets.Dialog):
 
     def __build(self, parent, items, container, task_file, *args, **kwargs):
         self._items = items
-        self._taskFile = task_file
+        self._task_file = task_file
         # The items the file holds as the editor opens; it closes when
         # one leaves the file (docs/UNDO_REDO.md, Windows)
         self.__held = [item for item in items if task_file.holds(item)]
         self.__items_are_new = kwargs.pop("items_are_new", False)
-        column_name = kwargs.pop("columnName", "")
+        column_name = kwargs.pop("column_name", "")
         # A partial adds no frame, so the log names the real caller
         self.__call_after = kwargs.get(
             "call_after", functools.partial(patterns.later.soon, self)
         )
         super().__init__(
-            parent, self.__title(), buttonTypes=wx.ID_CLOSE, *args, **kwargs
+            parent, self.__title(), button_types=wx.ID_CLOSE, *args, **kwargs
         )
         if not column_name:
             if self._interior.perspective() and hasattr(
@@ -4872,36 +4956,38 @@ class Editor(BalloonTipManager, widgets.Dialog):
             ):
                 column_name = self._interior[
                     self._interior.GetSelection()
-                ].pageName
+                ].page_name
             else:
                 column_name = "subject"
         if column_name:
             self._interior.set_focus(column_name)
 
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self.on_item_removed,
-            eventType=container.removeItemEventType(),
-            eventSource=container,
+            event_type=container.remove_item_event_type(),
+            event_source=container,
         )
-        patterns.Publisher().registerObserver(
-            self.on_item_removed, eventType="commandhistory.changed"
+        patterns.Publisher().register_observer(
+            self.on_item_removed, event_type="commandhistory.changed"
         )
         if len(self._items) == 1:
-            patterns.Publisher().registerObserver(
+            patterns.Publisher().register_observer(
                 self.on_subject_changed,
-                eventType=self._items[0].subjectChangedEventType(),
-                eventSource=self._items[0],
+                event_type=self._items[0].subject_changed_event_type(),
+                event_source=self._items[0],
             )
         self.Bind(wx.EVT_CLOSE, self.on_close_editor)
 
-        # Note: We intentionally do NOT freeze viewers while the dialog is open.
-        # Updates should propagate immediately so other windows stay in sync.
-        # Controls fire EVT_VALUE_CHANGED on blur (user edits) and from
-        # programmatic setters — AttributeSync commits immediately.
+        # Note: We intentionally do NOT freeze viewers while the dialog
+        # is open. Updates should propagate immediately so other windows
+        # stay in sync. Controls fire EVT_VALUE_CHANGED on blur (user
+        # edits) and from programmatic setters - AttributeSync commits
+        # immediately.
 
         # Position and size handling is done by WindowGeometryTracker
         # which will center on parent if no saved position exists, or
-        # restore the last saved position (must be on same monitor as parent)
+        # restore the last saved position (must be on same monitor as
+        # parent)
         self.__create_ui_commands()
         self.__dimensions_tracker = (
             windowdimensionstracker.WindowGeometryTracker(
@@ -4921,10 +5007,9 @@ class Editor(BalloonTipManager, widgets.Dialog):
         wxhelper.centre(self)
 
     def __create_ui_commands(self):
-        # FIXME: keyboard shortcuts are hardcoded here, but they can be
-        # changed in the translations
-        # FIXME: there are more keyboard shortcuts that don't work in dialogs
-        # at the moment, like DELETE
+        # Fixed keys, though a translation can show another in the menu
+        # (docs/MASTER_SCHEDULER_REFACTOR.md, P109). The lists in an
+        # editor have their own (Viewer.create_toolbar_ui_commands()).
         self.__new_effort_id = IdProvider.get()
         self.__next_tab_id = IdProvider.get()
         self.__prev_tab_id = IdProvider.get()
@@ -4949,15 +5034,14 @@ class Editor(BalloonTipManager, widgets.Dialog):
         self._interior.Bind(
             wx.EVT_MENU, self.__on_prev_tab, id=self.__prev_tab_id
         )
-        # pylint: disable=W0201
         self.__undo_command = uicommand.EditUndo()
         self.__redo_command = uicommand.EditRedo()
         effort_page = self._interior.get_page("effort")
         effort_viewer = effort_page.viewer if effort_page else None
         self.__new_effort_command = uicommand.EffortNew(
             viewer=effort_viewer,
-            taskList=self._taskFile.tasks(),
-            effortList=self._taskFile.efforts(),
+            task_list=self._task_file.tasks(),
+            effort_list=self._task_file.efforts(),
         )
         self.__undo_command.bind(self._interior, wx.ID_UNDO)
         self.__redo_command.bind(self._interior, wx.ID_REDO)
@@ -4971,11 +5055,11 @@ class Editor(BalloonTipManager, widgets.Dialog):
         """Handle Ctrl+Shift+Tab to move to previous tab."""
         self._interior.advance_selection_backward()
 
-    def createInterior(self):
-        book = self.EditBookClass(
+    def create_interior(self):
+        book = self.edit_book_class(
             self._panel,
             self._items,
-            self._taskFile,
+            self._task_file,
             self.__items_are_new,
         )
         if isinstance(book, EditBook):
@@ -4986,31 +5070,31 @@ class Editor(BalloonTipManager, widgets.Dialog):
         return book
 
     def on_close_editor(self, event):
-        # DO NOT call event.Skip() — we call Destroy() explicitly below.
+        # DO NOT call event.Skip() - we call Destroy() explicitly below.
         # Calling both is an anti-pattern: the default EVT_CLOSE handler
         # would run after Destroy(), accessing the dead dialog.
         self.Unbind(wx.EVT_CLOSE)
         self.__dimensions_tracker.save()
         self._interior.close_edit_book()
-        patterns.Publisher().removeObserver(self.on_item_removed)
-        patterns.Publisher().removeObserver(self.on_subject_changed)
+        patterns.Publisher().remove_observer(self.on_item_removed)
+        patterns.Publisher().remove_observer(self.on_subject_changed)
         # On Mac OS X, the text control does not lose focus when
         # destroyed...
-        if operating_system.isMac():
+        if operating_system.is_mac():
             self._interior.SetFocusIgnoringChildren()
         # Clean up UICommands created in __create_ui_commands()
         self.__undo_command.unbind(self._interior, wx.ID_UNDO)
-        self.__undo_command.removeInstance()
+        self.__undo_command.remove_instance()
         self.__redo_command.unbind(self._interior, wx.ID_REDO)
-        self.__redo_command.removeInstance()
+        self.__redo_command.remove_instance()
         self.__new_effort_command.unbind(self._interior, self.__new_effort_id)
-        self.__new_effort_command.removeInstance()
+        self.__new_effort_command.remove_instance()
         IdProvider.put(self.__new_effort_id)
         IdProvider.put(self.__next_tab_id)
         IdProvider.put(self.__prev_tab_id)
         # Close any child Editor dialogs BEFORE Destroy(). Without
         # this, Destroy() cascades to children without sending
-        # EVT_CLOSE, so their on_close_editor never runs — leaving
+        # EVT_CLOSE, so their on_close_editor never runs - leaving
         # dangling observers and UICommands
         # that cause C++ segfaults.
         for child in list(self.GetChildren()):
@@ -5037,7 +5121,7 @@ class Editor(BalloonTipManager, widgets.Dialog):
                 prefix="DEAD-OBJ",
             )
 
-    def on_item_removed(self, event):  # pylint: disable=W0613
+    def on_item_removed(self, event):
         """An item left a list, or the file changed (an action, undo,
         redo): the editor checks it still has what it edits."""
         if self:  # Prevent _wxPyDeadObject TypeError
@@ -5054,10 +5138,10 @@ class Editor(BalloonTipManager, widgets.Dialog):
                 prefix="DEAD-OBJ",
             )
             return
-        if not all(self._taskFile.holds(item) for item in self.__held):
+        if not all(self._task_file.holds(item) for item in self.__held):
             self.Close()
 
-    def on_subject_changed(self, event):  # pylint: disable=W0613
+    def on_subject_changed(self, event):
         self.SetTitle(self.__title())
 
     def __title(self):
@@ -5071,48 +5155,43 @@ class Editor(BalloonTipManager, widgets.Dialog):
 
 
 class TaskEditor(Editor):
-    plural_title = _("Multiple tasks")
     singular_title = _("%s (Task)")
     item_type_plural = _("Tasks")
-    EditBookClass = TaskEditBook
+    edit_book_class = TaskEditBook
 
 
 class CategoryEditor(Editor):
-    plural_title = _("Multiple categories")
     singular_title = _("%s (Category)")
     item_type_plural = _("Categories")
-    EditBookClass = CategoryEditBook
+    edit_book_class = CategoryEditBook
 
 
 class NoteEditor(Editor):
-    plural_title = _("Multiple notes")
     singular_title = _("%s (Note)")
     item_type_plural = _("Notes")
-    EditBookClass = NoteEditBook
+    edit_book_class = NoteEditBook
 
 
 class AttachmentEditor(Editor):
-    plural_title = _("Multiple attachments")
     singular_title = _("%s (Attachment)")
     item_type_plural = _("Attachments")
-    EditBookClass = AttachmentEditBook
+    edit_book_class = AttachmentEditBook
 
 
 class EffortEditor(Editor):
-    plural_title = _("Multiple efforts")
     singular_title = _("%s (Effort)")
     item_type_plural = _("Efforts")
-    EditBookClass = EffortEditBook
+    edit_book_class = EffortEditBook
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._align_preview_button()
 
-    def createButtons(self):
+    def create_buttons(self):
         """The Preview toggle bottom left in the Close button's row
         (docs/MARKDOWN.md): the effort editor has no Description label
         to hang it under."""
-        buttons = super().createButtons()
+        buttons = super().create_buttons()
         close = wxhelper.get_dialog_button(buttons, wx.ID_OK)
         self._preview_button = _preview_toggle_button(
             close.GetParent(), self.on_preview_toggle
@@ -5152,7 +5231,7 @@ class EffortEditor(Editor):
             row.SetBorder(row.GetBorder() + overshoot)
             self.Layout()
 
-    def on_preview_toggle(self, event):  # pylint: disable=W0613
+    def on_preview_toggle(self, event):
         description = self._interior.entries()["description"]
         show = not description.is_preview()
         _label_preview_button(self._preview_button, show)

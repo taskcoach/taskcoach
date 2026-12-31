@@ -376,7 +376,7 @@ if operating_system.isWindows():
 ### TODO: Right-Aligned Toolbar Icon Jitter During Sash Drag
 
 **Date Identified:** December 2025
-**Status:** Investigation complete, fix deferred to separate branch
+**Status:** Will not do, **ruled by designer 2026-10-06** (D23 in [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#low-priority-deferred))
 
 #### Root Cause
 
@@ -422,10 +422,11 @@ A minimal test app exists at `docs/scripts/aui_toolbar_jitter_demo.py` that repr
 
 ### Areas for Investigation
 
-1. **AuiNotebook Perspective Management**
-   - Consider removing perspective persistence entirely
-   - Or implement perspective validation before restoring
-   - Current solution: Perspective disabled for editor dialogs
+To keep or strike: P104 in [MASTER_SCHEDULER_REFACTOR.md](MASTER_SCHEDULER_REFACTOR.md#pre-existing-issues).
+
+1. ~~**AuiNotebook Perspective Management**~~: done in 2.0.3.1, the
+   editors restore their tabs as the user left them; an unreadable
+   layout gives the default tabs.
 
 2. **Size Constraint Architecture**
    - Review all uses of `SetSizerAndFit()` in codebase
@@ -579,9 +580,9 @@ Locale/Language Info:
 
 Task Coach uses a custom translation system:
 
-1. **`po2dict.py`** converts `.po` files to Python dict modules (based on `msgfmt.py`)
-2. **`Translator` class** looks up translations in these Python dicts
-3. Translation modules stored as `.py` files in `taskcoachlib/i18n/`
+1. **`po2dict.parse()`** reads the language's `.po` file into a dict at startup ([Part 5](PYTHON3_MIGRATION_5.md#translation-system-simplification))
+2. **`Translator` class** looks up translations in this dict
+3. The `.po` files are in `taskcoachlib/i18n/locales/`
 4. Custom `translate()` function instead of standard `wx.GetTranslation`
 
 **No documented reason exists for this custom approach.** It appears to be legacy from the early Python 2 era.
@@ -612,7 +613,7 @@ Modern wxPython applications use:
 3. Set `_ = wx.GetTranslation` in builtins
 4. Use `wx.Locale.AddCatalog()` for translation catalogs
 5. Adopt standard `locale/<lang>/LC_MESSAGES/` directory structure
-6. Remove `po2dict.py` and generated Python translation modules
+6. Remove `po2dict.py`
 
 ### References
 

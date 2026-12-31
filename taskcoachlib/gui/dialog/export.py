@@ -28,8 +28,8 @@ from taskcoachlib.config import settings
 
 
 class ExportDialog(sized_controls.SizedDialog):
-    """Base class for all export dialogs. Use control classes below to add
-    features."""
+    """Base class for all export dialogs. Use control classes below to
+    add features."""
 
     title = "Override in subclass"
     section = "export"
@@ -44,11 +44,11 @@ class ExportDialog(sized_controls.SizedDialog):
         )
         pane = self.GetContentsPane()
         pane.SetSizerType("vertical")
-        self.components = self.createInterior(pane)
+        self.components = self.create_interior(pane)
         button_sizer = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
         self.SetButtonSizer(button_sizer)
         wxhelper.get_dialog_button(button_sizer, wx.ID_OK).Bind(
-            wx.EVT_BUTTON, self.onOk
+            wx.EVT_BUTTON, self.on_ok
         )
         self.Fit()
         # Set starting size to 600x700 for better usability
@@ -56,7 +56,7 @@ class ExportDialog(sized_controls.SizedDialog):
         self.SetMinSize((500, 400))
         wxhelper.centre_on_parent(self)
 
-    def createInterior(self, pane):
+    def create_interior(self, pane):
         raise NotImplementedError
 
     def options(self):
@@ -65,10 +65,10 @@ class ExportDialog(sized_controls.SizedDialog):
             result.update(component.options())
         return result
 
-    def onOk(self, event):
+    def on_ok(self, event):
         event.Skip()
         for component in self.components:
-            component.saveSettings()
+            component.save_settings()
 
 
 # Controls for adding behavior to the base export dialog:
@@ -77,18 +77,19 @@ ViewerPickedEvent, EVT_VIEWERPICKED = wx.lib.newevent.NewEvent()
 
 
 class ColumnPicker(sized_controls.SizedPanel):
-    """Control that lets the user select which columns should be used for
-    exporting. Uses HyperTreeList with checkboxes for consistent UI."""
+    """Control that lets the user select which columns should be used
+    for exporting. Uses HyperTreeList with checkboxes for consistent
+    UI."""
 
     def __init__(self, parent, viewer):
         super().__init__(parent)
         self.SetSizerType("vertical")
         self.SetSizerProps(expand=True, proportion=1)
-        self._columnMap = {}  # Maps tree item to Column object
-        self.createColumnPicker()
-        self.populateFromViewer(viewer)
+        self._column_map = {}  # Maps tree item to Column object
+        self.create_column_picker()
+        self.populate_from_viewer(viewer)
 
-    def createColumnPicker(self):
+    def create_column_picker(self):
         label = wx.StaticText(self, label=_("Columns to export:"))
         label.SetSizerProps(valign="top")
 
@@ -104,8 +105,8 @@ class ColumnPicker(sized_controls.SizedPanel):
         self.tree.AddColumn(_("Field"))
 
     # Indicator-only columns excluded from export per object type.
-    # These columns only show icons (e.g. paperclip, note icon) and render
-    # as empty strings — they have no meaningful data to export.
+    # These columns only show icons (e.g. paperclip, note icon) and
+    # render as empty strings - they have no meaningful data to export.
     EXCLUDED_EXPORT_COLUMNS = {
         "tasks": {
             "ordering",
@@ -120,7 +121,7 @@ class ColumnPicker(sized_controls.SizedPanel):
         "attachments": {"notes"},
     }
 
-    def populateFromViewer(self, viewer, check_all=False):
+    def populate_from_viewer(self, viewer, check_all=False):
         """Populate columns from a viewer.
 
         Args:
@@ -129,26 +130,26 @@ class ColumnPicker(sized_controls.SizedPanel):
                      If False, only check currently visible columns.
         """
         self.tree.DeleteAllItems()
-        self._columnMap.clear()
-        if viewer is None or not viewer.hasHideableColumns():
+        self._column_map.clear()
+        if viewer is None or not viewer.has_hideable_columns():
             self.tree.SetColumnWidth(0, 150)
             return
         root = self.tree.AddRoot("")
-        visible_columns = viewer.visibleColumns()
-        object_type = getattr(viewer, "coreObjectType", "")
+        visible_columns = viewer.visible_columns()
+        object_type = getattr(viewer, "core_object_type", "")
         excluded = self.EXCLUDED_EXPORT_COLUMNS.get(object_type, set())
         headers = []
         for column in viewer.selectable_columns():
             if column.name() in excluded:
                 continue
             item = self.tree.AppendItem(root, column.header(), ct_type=1)
-            self._columnMap[id(item)] = column
+            self._column_map[id(item)] = column
             headers.append(column.header())
             if check_all or column in visible_columns:
                 self.tree.CheckItem(item, True)
-        self._sizeColumnsFromContent(headers)
+        self._size_columns_from_content(headers)
 
-    def selectedColumns(self):
+    def selected_columns(self):
         columns = []
         root = self.tree.GetRootItem()
         if not root or not root.IsOk():
@@ -156,14 +157,15 @@ class ColumnPicker(sized_controls.SizedPanel):
         item, cookie = self.tree.GetFirstChild(root)
         while item and item.IsOk():
             if self.tree.IsItemChecked(item):
-                col = self._columnMap.get(id(item))
+                col = self._column_map.get(id(item))
                 if col:
                     columns.append(col)
             item, cookie = self.tree.GetNextChild(root, cookie)
         return columns
 
-    def _sizeColumnsFromContent(self, headers):
-        """Calculate column width from header text using DC text measurement."""
+    def _size_columns_from_content(self, headers):
+        """Calculate column width from header text using DC text
+        measurement."""
         dc = wx.ScreenDC()
         dc.SetFont(self.tree.GetMainWindow().GetFont())
         checkbox_pad = 24
@@ -177,15 +179,15 @@ class ColumnPicker(sized_controls.SizedPanel):
         )
 
     def options(self):
-        return dict(columns=self.selectedColumns())
+        return dict(columns=self.selected_columns())
 
-    def saveSettings(self):
+    def save_settings(self):
         pass  # No settings to save
 
 
 class SeparateDateAndTimeColumnsCheckBox(wx.CheckBox):
-    """Control that lets the user decide whether dates and times should be
-    separated or kept together."""
+    """Control that lets the user decide whether dates and times should
+    be separated or kept together."""
 
     def __init__(self, parent, section, setting):
         super().__init__(
@@ -193,15 +195,15 @@ class SeparateDateAndTimeColumnsCheckBox(wx.CheckBox):
         )
         self.section = section
         self.setting = setting
-        self.initializeCheckBox()
+        self.initialize_check_box()
 
-    def initializeCheckBox(self):
+    def initialize_check_box(self):
         self.SetValue(settings.get(self.section, self.setting))
 
     def options(self):
-        return dict(separateDateAndTimeColumns=self.GetValue())
+        return dict(separate_date_and_time_columns=self.GetValue())
 
-    def saveSettings(self):
+    def save_settings(self):
         settings.set(self.section, self.setting, self.GetValue())
 
 
@@ -214,48 +216,48 @@ class SeparateCSSCheckBox(sized_controls.SizedPanel):
         self.SetSizerProps(expand=True)
         self.section = section
         self.setting = setting
-        self.createCheckBox()
-        self.createHelpInformation()
+        self.create_check_box()
+        self.create_help_information()
 
-    def createCheckBox(self):
-        self.separateCSSCheckBox = wx.CheckBox(
-            self,  # pylint: disable=W0201
+    def create_check_box(self):
+        self.separate_css_check_box = wx.CheckBox(
+            self,
             label=_("Write style information to a separate CSS file"),
         )
-        self.separateCSSCheckBox.SetValue(
+        self.separate_css_check_box.SetValue(
             settings.get(self.section, self.setting)
         )
 
-    def createHelpInformation(self):
-        self._helpText = (
+    def create_help_information(self):
+        self._help_text = (
             _(
                 "If a CSS file exists for the exported file, %(name)s "
                 "will not overwrite it. This allows you to change the "
                 "style information without losing your changes on the "
                 "next export."
             )
-            % meta.metaDict
+            % meta.meta_dict
         )
-        self.infoText = wx.StaticText(self, label=self._helpText)
-        self.infoText.SetSizerProps(expand=True)
-        self.infoText.Wrap(380)
-        self.Bind(wx.EVT_SIZE, self.onSize)
+        self.info_text = wx.StaticText(self, label=self._help_text)
+        self.info_text.SetSizerProps(expand=True)
+        self.info_text.Wrap(380)
+        self.Bind(wx.EVT_SIZE, self.on_size)
 
-    def onSize(self, event):
+    def on_size(self, event):
         event.Skip()
-        if hasattr(self, "infoText") and hasattr(self, "_helpText"):
+        if hasattr(self, "info_text") and hasattr(self, "_help_text"):
             width = self.GetClientSize().GetWidth()
             if width > 50:
-                self.infoText.SetLabel(self._helpText)
-                self.infoText.Wrap(width - 10)
+                self.info_text.SetLabel(self._help_text)
+                self.info_text.Wrap(width - 10)
                 self.Layout()
 
     def options(self):
-        return dict(separateCSS=self.separateCSSCheckBox.GetValue())
+        return dict(separate_css=self.separate_css_check_box.GetValue())
 
-    def saveSettings(self):
+    def save_settings(self):
         settings.set(
-            self.section, self.setting, self.separateCSSCheckBox.GetValue()
+            self.section, self.setting, self.separate_css_check_box.GetValue()
         )
 
 
@@ -268,14 +270,14 @@ class ExportAsCSVDialog(ExportDialog):
     title = _("Export as CSV")
 
     def __init__(self, *args, **kwargs):
-        self._exportCallback = kwargs.pop("exportCallback", None)
+        self._export_callback = kwargs.pop("export_callback", None)
         super().__init__(*args, **kwargs)
-        self.Bind(wx.EVT_CLOSE, self.onClose)
+        self.Bind(wx.EVT_CLOSE, self.on_close)
         cancel_btn = self.FindWindowById(wx.ID_CANCEL)
         if cancel_btn:
-            cancel_btn.Bind(wx.EVT_BUTTON, self.onCancel)
+            cancel_btn.Bind(wx.EVT_BUTTON, self.on_cancel)
 
-    def createInterior(self, pane):
+    def create_interior(self, pane):
         from taskcoachlib.gui.viewer import (
             TaskViewer,
             EffortViewer,
@@ -284,10 +286,10 @@ class ExportAsCSVDialog(ExportDialog):
             AttachmentViewer,
         )
 
-        self._hiddenViewers = {}
-        self._hiddenPanel = None
+        self._hidden_viewers = {}
+        self._hidden_panel = None
 
-        self.viewerPicker = EnhancedViewerPicker(
+        self.viewer_picker = EnhancedViewerPicker(
             pane,
             self.window,
             supported_types=[
@@ -298,63 +300,64 @@ class ExportAsCSVDialog(ExportDialog):
                 AttachmentViewer,
             ],
         )
-        self.viewerPicker.Bind(EVT_VIEWERPICKED, self.onViewerChanged)
+        self.viewer_picker.Bind(EVT_VIEWERPICKED, self.on_viewer_changed)
 
-        self.columnPicker = ColumnPicker(pane, None)
-        self.separateDateAndTimeColumnsCheckBox = (
+        self.column_picker = ColumnPicker(pane, None)
+        self.separate_date_and_time_columns_check_box = (
             SeparateDateAndTimeColumnsCheckBox(
                 pane,
                 self.section,
                 "csv_separatedateandtimecolumns",
             )
         )
-        self._updateColumnPickerState()
+        self._update_column_picker_state()
 
         return (
-            self.viewerPicker,
-            self.columnPicker,
-            self.separateDateAndTimeColumnsCheckBox,
+            self.viewer_picker,
+            self.column_picker,
+            self.separate_date_and_time_columns_check_box,
         )
 
-    def _getViewerForColumns(self, viewerClass):
+    def _get_viewer_for_columns(self, viewer_class):
         """Get a viewer for column definitions. Fallback chain:
-        1. Find an existing open viewer matching coreObjectType
+        1. Find an existing open viewer matching core_object_type
         2. Use cached hidden viewer
         3. Create a new hidden viewer instance
         """
-        object_type = viewerClass.coreObjectType
+        object_type = viewer_class.core_object_type
 
-        # 1. Search open viewers by coreObjectType
+        # 1. Search open viewers by core_object_type
         for v in self.window.viewer:
             if (
-                getattr(v, "coreObjectType", None) == object_type
-                and v.hasHideableColumns()
+                getattr(v, "core_object_type", None) == object_type
+                and v.has_hideable_columns()
             ):
                 return v
 
         # 2. Check cached hidden viewers
-        if viewerClass in self._hiddenViewers:
-            return self._hiddenViewers[viewerClass]
+        if viewer_class in self._hidden_viewers:
+            return self._hidden_viewers[viewer_class]
 
         # 3. Create a hidden viewer
-        if self._hiddenPanel is None:
-            self._hiddenPanel = wx.Panel(self)
-            self._hiddenPanel.Hide()
+        if self._hidden_panel is None:
+            self._hidden_panel = wx.Panel(self)
+            self._hidden_panel.Hide()
         kwargs = {}
         if object_type == "attachments":
             from taskcoachlib.domain.attachment import AttachmentList
 
-            kwargs["attachmentsToShow"] = AttachmentList()
-        hidden_viewer = viewerClass(
-            self._hiddenPanel, self.window.taskFile, **kwargs
+            kwargs["attachments_to_show"] = AttachmentList()
+        hidden_viewer = viewer_class(
+            self._hidden_panel, self.window.task_file, **kwargs
         )
         hidden_viewer.Hide()
-        self._hiddenViewers[viewerClass] = hidden_viewer
+        self._hidden_viewers[viewer_class] = hidden_viewer
         return hidden_viewer
 
-    def _destroyHiddenViewers(self):
-        """Clean up any hidden viewers created for column definitions."""
-        for viewer in self._hiddenViewers.values():
+    def _destroy_hidden_viewers(self):
+        """Clean up any hidden viewers created for column
+        definitions."""
+        for viewer in self._hidden_viewers.values():
             try:
                 viewer.detach()
             except Exception:
@@ -363,65 +366,66 @@ class ExportAsCSVDialog(ExportDialog):
                 viewer.Destroy()
             except Exception:
                 pass
-        self._hiddenViewers.clear()
-        if self._hiddenPanel is not None:
+        self._hidden_viewers.clear()
+        if self._hidden_panel is not None:
             try:
-                self._hiddenPanel.Destroy()
+                self._hidden_panel.Destroy()
             except Exception:
                 pass
-            self._hiddenPanel = None
+            self._hidden_panel = None
 
-    def _updateColumnPickerState(self):
-        """Update column picker and options based on viewer selection."""
-        selected = self.viewerPicker.selectedViewer()
-        viewer_class = self.viewerPicker.selectedViewerClass()
+    def _update_column_picker_state(self):
+        """Update column picker and options based on viewer
+        selection."""
+        selected = self.viewer_picker.selected_viewer()
+        viewer_class = self.viewer_picker.selected_viewer_class()
 
-        if self.viewerPicker.isAllSelected():
+        if self.viewer_picker.is_all_selected():
             viewer = None
             if viewer_class:
-                viewer = self._getViewerForColumns(viewer_class)
-            self.columnPicker.populateFromViewer(viewer, check_all=True)
+                viewer = self._get_viewer_for_columns(viewer_class)
+            self.column_picker.populate_from_viewer(viewer, check_all=True)
         else:
-            self.columnPicker.populateFromViewer(selected, check_all=False)
+            self.column_picker.populate_from_viewer(selected, check_all=False)
 
         # Separate date/time only relevant for tasks and efforts
         has_datetime = (
             viewer_class is not None
-            and viewer_class.coreObjectType in ("tasks", "efforts")
+            and viewer_class.core_object_type in ("tasks", "efforts")
         )
-        self.separateDateAndTimeColumnsCheckBox.Enable(has_datetime)
+        self.separate_date_and_time_columns_check_box.Enable(has_datetime)
 
-    def onViewerChanged(self, event):
+    def on_viewer_changed(self, event):
         event.Skip()
-        self._updateColumnPickerState()
+        self._update_column_picker_state()
 
-    def onOk(self, event):
+    def on_ok(self, event):
         for component in self.components:
-            component.saveSettings()
+            component.save_settings()
 
-        if self._exportCallback:
+        if self._export_callback:
             export_options = self.options()
-            selected_viewer = export_options.pop("selectedViewer")
-            export_options["selectionOnly"] = (
-                not self.viewerPicker.isAllSelected()
+            selected_viewer = export_options.pop("selected_viewer")
+            export_options["selection_only"] = (
+                not self.viewer_picker.is_all_selected()
             )
 
             date_str = datetime.date.today().strftime("%Y%m%d")
             export_options["default_filename"] = "%s-%s" % (
-                self.viewerPicker.selectedTypeName(),
+                self.viewer_picker.selected_type_name(),
                 date_str,
             )
-            self._exportCallback(selected_viewer, **export_options)
+            self._export_callback(selected_viewer, **export_options)
 
-        self._destroyHiddenViewers()
+        self._destroy_hidden_viewers()
         self.Destroy()
 
-    def onCancel(self, event):
-        self._destroyHiddenViewers()
+    def on_cancel(self, event):
+        self._destroy_hidden_viewers()
         self.Destroy()
 
-    def onClose(self, event):
-        self._destroyHiddenViewers()
+    def on_close(self, event):
+        self._destroy_hidden_viewers()
         self.Destroy()
 
 
@@ -439,72 +443,76 @@ class EnhancedViewerPicker(sized_controls.SizedPanel):
 
         Args:
             parent: Parent window
-            mainWindow: Main application window (for accessing viewers and taskFile)
-            supportedTypes: List of viewer classes declaring what object types
-                          this export format supports.
+            main_window: Main application window (for accessing viewers
+                and task_file)
+            supportedTypes: List of viewer classes declaring what object
+                          types this export format supports.
                           Example: [TaskViewer, EffortViewer]
-                          Labels derived from cls.defaultTitle.
-                          Markers derived from cls.coreObjectType.
+                          Labels derived from cls.default_title.
+                          Markers derived from cls.core_object_type.
         """
         super().__init__(parent)
-        self.mainWindow = main_window
-        self._supportedTypes = supported_types
+        self.main_window = main_window
+        self._supported_types = supported_types
         self.SetSizerType("horizontal")
         # Maps display string to viewer or allMarker string
-        self._viewerMap = {}
-        self.createPicker()
-        self.populatePicker()
+        self._viewer_map = {}
+        self.create_picker()
+        self.populate_picker()
         self._subscribe_to_selection_changes()
         top_level = self.GetTopLevelParent()
         if top_level:
-            top_level.Bind(wx.EVT_ACTIVATE, self._onDialogActivate)
+            top_level.Bind(wx.EVT_ACTIVATE, self._on_dialog_activate)
 
-    def createPicker(self):
+    def create_picker(self):
         label = wx.StaticText(self, label=_("Export items from:"))
         label.SetSizerProps(valign="center")
-        self.viewerComboBox = wx.Choice(self)
-        self.viewerComboBox.Bind(wx.EVT_CHOICE, self.onViewerChanged)
+        self.viewer_combo_box = wx.Choice(self)
+        self.viewer_combo_box.Bind(wx.EVT_CHOICE, self.on_viewer_changed)
 
-    def _findOpenViewers(self):
-        """Find open viewers matching each supported type using coreObjectType."""
-        viewers = list(self.mainWindow.viewer)
+    def _find_open_viewers(self):
+        """Find open viewers matching each supported type using
+        core_object_type."""
+        viewers = list(self.main_window.viewer)
         grouped = {}
-        for viewer_class in self._supportedTypes:
-            object_type = viewer_class.coreObjectType
+        for viewer_class in self._supported_types:
+            object_type = viewer_class.core_object_type
             grouped[object_type] = [
                 v
                 for v in viewers
-                if getattr(v, "coreObjectType", None) == object_type
-                and v.hasHideableColumns()
+                if getattr(v, "core_object_type", None) == object_type
+                and v.has_hideable_columns()
             ]
         return grouped
 
-    def _getSelectionCount(self, viewer):
+    def _get_selection_count(self, viewer):
         """Get selection count for a viewer."""
         try:
             return len(viewer.curselection())
         except (RuntimeError, AttributeError):
             return 0
 
-    def _buildEntries(self, grouped_viewers):
-        """Build dropdown entries from supported types and open viewers."""
+    def _build_entries(self, grouped_viewers):
+        """Build dropdown entries from supported types and open
+        viewers."""
         entries = []
 
-        # Section 1: "All" entries - one per supported type, sorted by label
+        # Section 1: "All" entries - one per supported type, sorted by
+        # label
         all_entries = []
-        for viewer_class in self._supportedTypes:
-            label = _("%s (All)") % viewer_class.defaultTitle
-            marker = "ALL_" + viewer_class.coreObjectType.upper()
+        for viewer_class in self._supported_types:
+            label = _("%s (All)") % viewer_class.default_title
+            marker = "ALL_" + viewer_class.core_object_type.upper()
             all_entries.append((label, marker))
         all_entries.sort(key=lambda x: x[0])
         entries.extend(all_entries)
 
         # Section 2: Open viewers matching supported types
         viewer_entries = []
-        for viewer_class in self._supportedTypes:
-            object_type = viewer_class.coreObjectType
+        for viewer_class in self._supported_types:
+            object_type = viewer_class.core_object_type
             for viewer in grouped_viewers.get(object_type, []):
-                count = self._getSelectionCount(viewer)
+                count = self._get_selection_count(viewer)
                 title = viewer.title()
                 display_text = _("%s (%d selected)") % (title, count)
                 viewer_entries.append((title, -count, display_text, viewer))
@@ -517,114 +525,118 @@ class EnhancedViewerPicker(sized_controls.SizedPanel):
 
         return entries
 
-    def populatePicker(self):
-        """Populate the dropdown. Default selection is the first 'All' entry."""
-        self.viewerComboBox.Clear()
-        self._viewerMap.clear()
+    def populate_picker(self):
+        """Populate the dropdown. Default selection is the first 'All'
+        entry."""
+        self.viewer_combo_box.Clear()
+        self._viewer_map.clear()
 
-        grouped_viewers = self._findOpenViewers()
-        entries = self._buildEntries(grouped_viewers)
+        grouped_viewers = self._find_open_viewers()
+        entries = self._build_entries(grouped_viewers)
 
         for display_text, viewer_or_marker in entries:
             if display_text == "---":
-                self.viewerComboBox.Append("─" * 20)
+                self.viewer_combo_box.Append("─" * 20)
             else:
-                self.viewerComboBox.Append(display_text)
-                self._viewerMap[display_text] = viewer_or_marker
+                self.viewer_combo_box.Append(display_text)
+                self._viewer_map[display_text] = viewer_or_marker
 
-        if self.viewerComboBox.GetCount() > 0:
-            self.viewerComboBox.SetSelection(0)
+        if self.viewer_combo_box.GetCount() > 0:
+            self.viewer_combo_box.SetSelection(0)
 
     def _subscribe_to_selection_changes(self):
         """Subscribe to selection change events from all viewers."""
         from taskcoachlib.gui.viewer.container import ViewerContainer
 
-        patterns.Publisher().registerObserver(
+        patterns.Publisher().register_observer(
             self._on_viewer_status_changed,
-            eventType=ViewerContainer.status_event_type(),
+            event_type=ViewerContainer.status_event_type(),
         )
 
-    def _onDialogActivate(self, event):
+    def _on_dialog_activate(self, event):
         """Rebuild dropdown when the export dialog gains focus."""
         event.Skip()
         if event.GetActive():
             self._on_viewer_status_changed()
 
-    def _on_viewer_status_changed(self, event=None):  # pylint: disable=W0613
-        """Handle viewer status changes (including selection changes)."""
-        current_selection = self.viewerComboBox.GetStringSelection()
-        current_viewer = self._viewerMap.get(current_selection)
+    def _on_viewer_status_changed(self, event=None):
+        """Handle viewer status changes (including selection
+        changes)."""
+        current_selection = self.viewer_combo_box.GetStringSelection()
+        current_viewer = self._viewer_map.get(current_selection)
 
-        grouped_viewers = self._findOpenViewers()
-        entries = self._buildEntries(grouped_viewers)
+        grouped_viewers = self._find_open_viewers()
+        entries = self._build_entries(grouped_viewers)
 
-        self.viewerComboBox.Clear()
-        self._viewerMap.clear()
+        self.viewer_combo_box.Clear()
+        self._viewer_map.clear()
 
         new_selection_index = 0
         for display_text, viewer_or_marker in entries:
             if display_text == "---":
-                self.viewerComboBox.Append("─" * 20)
+                self.viewer_combo_box.Append("─" * 20)
             else:
-                self.viewerComboBox.Append(display_text)
-                self._viewerMap[display_text] = viewer_or_marker
+                self.viewer_combo_box.Append(display_text)
+                self._viewer_map[display_text] = viewer_or_marker
                 if viewer_or_marker == current_viewer:
-                    new_selection_index = self.viewerComboBox.GetCount() - 1
+                    new_selection_index = self.viewer_combo_box.GetCount() - 1
 
-        if self.viewerComboBox.GetCount() > 0:
-            self.viewerComboBox.SetSelection(new_selection_index)
+        if self.viewer_combo_box.GetCount() > 0:
+            self.viewer_combo_box.SetSelection(new_selection_index)
 
-    def selectedViewer(self):
-        """Return the selected viewer instance or ALL_* marker string."""
-        display_text = self.viewerComboBox.GetStringSelection()
-        return self._viewerMap.get(display_text)
+    def selected_viewer(self):
+        """Return the selected viewer instance or ALL_* marker
+        string."""
+        display_text = self.viewer_combo_box.GetStringSelection()
+        return self._viewer_map.get(display_text)
 
-    def isAllSelected(self):
+    def is_all_selected(self):
         """Return True if an 'All' option is selected."""
-        selected = self.selectedViewer()
+        selected = self.selected_viewer()
         return isinstance(selected, str)
 
-    def selectedViewerClass(self):
+    def selected_viewer_class(self):
         """Return the viewer class for the current selection."""
-        selected = self.selectedViewer()
-        for viewer_class in self._supportedTypes:
-            marker = "ALL_" + viewer_class.coreObjectType.upper()
+        selected = self.selected_viewer()
+        for viewer_class in self._supported_types:
+            marker = "ALL_" + viewer_class.core_object_type.upper()
             if selected == marker:
                 return viewer_class
             if (
-                hasattr(selected, "coreObjectType")
-                and selected.coreObjectType == viewer_class.coreObjectType
+                hasattr(selected, "core_object_type")
+                and selected.core_object_type == viewer_class.core_object_type
             ):
                 return viewer_class
         return None
 
-    def selectedTypeName(self):
-        """Return the type name for the current selection (for filenames)."""
-        viewer_class = self.selectedViewerClass()
+    def selected_type_name(self):
+        """Return the type name for the current selection (for
+        filenames)."""
+        viewer_class = self.selected_viewer_class()
         if viewer_class:
-            return viewer_class.defaultTitle
+            return viewer_class.default_title
         return "Export"
 
     def options(self):
-        return dict(selectedViewer=self.selectedViewer())
+        return dict(selected_viewer=self.selected_viewer())
 
-    def onViewerChanged(self, event):
+    def on_viewer_changed(self, event):
         event.Skip()
         # Skip separator selections
-        selection = self.viewerComboBox.GetStringSelection()
+        selection = self.viewer_combo_box.GetStringSelection()
         if selection.startswith("─"):
-            idx = self.viewerComboBox.GetSelection()
-            if idx + 1 < self.viewerComboBox.GetCount():
-                self.viewerComboBox.SetSelection(idx + 1)
+            idx = self.viewer_combo_box.GetSelection()
+            if idx + 1 < self.viewer_combo_box.GetCount():
+                self.viewer_combo_box.SetSelection(idx + 1)
             elif idx > 0:
-                self.viewerComboBox.SetSelection(idx - 1)
-        wx.PostEvent(self, ViewerPickedEvent(viewer=self.selectedViewer()))
+                self.viewer_combo_box.SetSelection(idx - 1)
+        wx.PostEvent(self, ViewerPickedEvent(viewer=self.selected_viewer()))
 
-    def saveSettings(self):
+    def save_settings(self):
         pass
 
     def Destroy(self):
-        patterns.Publisher().removeObserver(self._on_viewer_status_changed)
+        patterns.Publisher().remove_observer(self._on_viewer_status_changed)
         return super().Destroy()
 
 
@@ -729,13 +741,13 @@ class ICalendarFieldPicker(sized_controls.SizedPanel):
         super().__init__(parent)
         self.SetSizerType("vertical")
         self.SetSizerProps(expand=True, proportion=1)
-        self._forTasks = for_tasks
-        self._checkedFields = set()
-        self._itemMap = {}  # Maps field_key to tree item
-        self.createFieldPicker()
-        self.populateFields()
+        self._for_tasks = for_tasks
+        self._checked_fields = set()
+        self._item_map = {}  # Maps field_key to tree item
+        self.create_field_picker()
+        self.populate_fields()
 
-    def createFieldPicker(self):
+    def create_field_picker(self):
         label = wx.StaticText(self, label=_("Fields to export:"))
         label.SetSizerProps(valign="top")
 
@@ -757,17 +769,18 @@ class ICalendarFieldPicker(sized_controls.SizedPanel):
         self.tree.AddColumn(_("Formatting"))
 
         self.tree.Bind(
-            customtreectrl.EVT_TREE_ITEM_CHECKED, self.onItemChecked
+            customtreectrl.EVT_TREE_ITEM_CHECKED, self.on_item_checked
         )
 
-    def populateFields(self):
-        """Populate the field list based on whether we're exporting tasks or efforts."""
+    def populate_fields(self):
+        """Populate the field list based on whether we're exporting
+        tasks or efforts."""
         self.tree.DeleteAllItems()
-        self._itemMap.clear()
-        self._checkedFields.clear()
+        self._item_map.clear()
+        self._checked_fields.clear()
 
         root = self.tree.AddRoot("")
-        fields = self.TASK_FIELDS if self._forTasks else self.EFFORT_FIELDS
+        fields = self.TASK_FIELDS if self._for_tasks else self.EFFORT_FIELDS
 
         for (
             field_key,
@@ -779,22 +792,23 @@ class ICalendarFieldPicker(sized_controls.SizedPanel):
             item = self.tree.AppendItem(root, tc_label, ct_type=1)
             self.tree.SetItemText(item, ical_field, 1)
             self.tree.SetItemText(item, formatting, 2)
-            self._itemMap[field_key] = item
+            self._item_map[field_key] = item
 
             # Check all items by default
             self.tree.CheckItem(item, True)
-            self._checkedFields.add(field_key)
+            self._checked_fields.add(field_key)
 
             # Disable required fields (greyed out but checked)
             if required:
                 self.tree.EnableItem(item, False)
 
         # Size columns from text content (no deferred sizing needed)
-        self._sizeColumnsFromContent()
+        self._size_columns_from_content()
 
-    def _sizeColumnsFromContent(self):
-        """Calculate column widths from field text using DC text measurement."""
-        fields = self.TASK_FIELDS if self._forTasks else self.EFFORT_FIELDS
+    def _size_columns_from_content(self):
+        """Calculate column widths from field text using DC text
+        measurement."""
+        fields = self.TASK_FIELDS if self._for_tasks else self.EFFORT_FIELDS
         dc = wx.ScreenDC()
         dc.SetFont(self.tree.GetMainWindow().GetFont())
         num_cols = self.tree.GetColumnCount()
@@ -814,33 +828,33 @@ class ICalendarFieldPicker(sized_controls.SizedPanel):
             )
             self.tree.SetColumnWidth(col, max(width, 100))
 
-    def setForTasks(self, for_tasks):
+    def set_for_tasks(self, for_tasks):
         """Switch between task and effort field lists."""
-        if self._forTasks != for_tasks:
-            self._forTasks = for_tasks
-            self.populateFields()
+        if self._for_tasks != for_tasks:
+            self._for_tasks = for_tasks
+            self.populate_fields()
 
-    def onItemChecked(self, event):
+    def on_item_checked(self, event):
         """Handle checkbox changes."""
         item = event.GetItem()
         # Find the field key for this item
-        for field_key, tree_item in self._itemMap.items():
+        for field_key, tree_item in self._item_map.items():
             if tree_item == item:
                 if self.tree.IsItemChecked(item):
-                    self._checkedFields.add(field_key)
+                    self._checked_fields.add(field_key)
                 else:
-                    self._checkedFields.discard(field_key)
+                    self._checked_fields.discard(field_key)
                 break
         event.Skip()
 
-    def selectedFields(self):
+    def selected_fields(self):
         """Return set of selected field keys."""
-        return self._checkedFields.copy()
+        return self._checked_fields.copy()
 
     def options(self):
-        return dict(selectedFields=self.selectedFields())
+        return dict(selected_fields=self.selected_fields())
 
-    def saveSettings(self):
+    def save_settings(self):
         pass
 
 
@@ -853,62 +867,62 @@ class ExportAsICalendarDialog(ExportDialog):
     title = _("Export as iCalendar")
 
     def __init__(self, *args, **kwargs):
-        self._exportCallback = kwargs.pop("exportCallback", None)
+        self._export_callback = kwargs.pop("export_callback", None)
         # Use non-modal style (no DIALOG_MODAL)
         super().__init__(*args, **kwargs)
         # Bind cancel button and close event
-        self.Bind(wx.EVT_CLOSE, self.onClose)
+        self.Bind(wx.EVT_CLOSE, self.on_close)
         cancel_btn = self.FindWindowById(wx.ID_CANCEL)
         if cancel_btn:
-            cancel_btn.Bind(wx.EVT_BUTTON, self.onCancel)
+            cancel_btn.Bind(wx.EVT_BUTTON, self.on_cancel)
 
-    def createInterior(self, pane):
+    def create_interior(self, pane):
         from taskcoachlib.gui.viewer import TaskViewer, EffortViewer
 
-        self.viewerPicker = EnhancedViewerPicker(
+        self.viewer_picker = EnhancedViewerPicker(
             pane, self.window, supported_types=[TaskViewer, EffortViewer]
         )
-        self.viewerPicker.Bind(EVT_VIEWERPICKED, self.onViewerChanged)
+        self.viewer_picker.Bind(EVT_VIEWERPICKED, self.on_viewer_changed)
 
         # Determine initial field type based on active viewer
-        for_tasks = self.viewerPicker.selectedViewerClass() is TaskViewer
-        self.fieldPicker = ICalendarFieldPicker(pane, for_tasks=for_tasks)
+        for_tasks = self.viewer_picker.selected_viewer_class() is TaskViewer
+        self.field_picker = ICalendarFieldPicker(pane, for_tasks=for_tasks)
 
-        return self.viewerPicker, self.fieldPicker
+        return self.viewer_picker, self.field_picker
 
-    def onOk(self, event):
+    def on_ok(self, event):
         """Handle OK button - perform export and close dialog."""
         for component in self.components:
-            component.saveSettings()
+            component.save_settings()
 
-        if self._exportCallback:
+        if self._export_callback:
             export_options = self.options()
-            selected_viewer = export_options.pop("selectedViewer")
-            export_options["selectionOnly"] = (
-                not self.viewerPicker.isAllSelected()
+            selected_viewer = export_options.pop("selected_viewer")
+            export_options["selection_only"] = (
+                not self.viewer_picker.is_all_selected()
             )
 
             date_str = datetime.date.today().strftime("%Y%m%d")
             export_options["default_filename"] = "%s-%s" % (
-                self.viewerPicker.selectedTypeName(),
+                self.viewer_picker.selected_type_name(),
                 date_str,
             )
-            self._exportCallback(selected_viewer, **export_options)
+            self._export_callback(selected_viewer, **export_options)
 
         self.Destroy()
 
-    def onCancel(self, event):
+    def on_cancel(self, event):
         self.Destroy()
 
-    def onClose(self, event):
+    def on_close(self, event):
         self.Destroy()
 
-    def onViewerChanged(self, event):
+    def on_viewer_changed(self, event):
         event.Skip()
         from taskcoachlib.gui.viewer import TaskViewer
 
-        for_tasks = self.viewerPicker.selectedViewerClass() is TaskViewer
-        self.fieldPicker.setForTasks(for_tasks)
+        for_tasks = self.viewer_picker.selected_viewer_class() is TaskViewer
+        self.field_picker.set_for_tasks(for_tasks)
 
 
 class ExportAsHTMLDialog(ExportDialog):
@@ -917,14 +931,14 @@ class ExportAsHTMLDialog(ExportDialog):
     title = _("Export as HTML")
 
     def __init__(self, *args, **kwargs):
-        self._exportCallback = kwargs.pop("exportCallback", None)
+        self._export_callback = kwargs.pop("export_callback", None)
         super().__init__(*args, **kwargs)
-        self.Bind(wx.EVT_CLOSE, self.onClose)
+        self.Bind(wx.EVT_CLOSE, self.on_close)
         cancel_btn = self.FindWindowById(wx.ID_CANCEL)
         if cancel_btn:
-            cancel_btn.Bind(wx.EVT_BUTTON, self.onCancel)
+            cancel_btn.Bind(wx.EVT_BUTTON, self.on_cancel)
 
-    def createInterior(self, pane):
+    def create_interior(self, pane):
         from taskcoachlib.gui.viewer import (
             TaskViewer,
             EffortViewer,
@@ -933,10 +947,10 @@ class ExportAsHTMLDialog(ExportDialog):
             AttachmentViewer,
         )
 
-        self._hiddenViewers = {}
-        self._hiddenPanel = None
+        self._hidden_viewers = {}
+        self._hidden_panel = None
 
-        self.viewerPicker = EnhancedViewerPicker(
+        self.viewer_picker = EnhancedViewerPicker(
             pane,
             self.window,
             supported_types=[
@@ -947,56 +961,57 @@ class ExportAsHTMLDialog(ExportDialog):
                 AttachmentViewer,
             ],
         )
-        self.viewerPicker.Bind(EVT_VIEWERPICKED, self.onViewerChanged)
+        self.viewer_picker.Bind(EVT_VIEWERPICKED, self.on_viewer_changed)
 
-        self.columnPicker = ColumnPicker(pane, None)
+        self.column_picker = ColumnPicker(pane, None)
         separate_css_chooser = SeparateCSSCheckBox(
             pane, self.section, "html_separatecss"
         )
-        self._updateColumnPickerState()
+        self._update_column_picker_state()
 
         return (
-            self.viewerPicker,
-            self.columnPicker,
+            self.viewer_picker,
+            self.column_picker,
             separate_css_chooser,
         )
 
-    def _getViewerForColumns(self, viewerClass):
+    def _get_viewer_for_columns(self, viewer_class):
         """Get a viewer for column definitions. Fallback chain:
-        1. Find an existing open viewer matching coreObjectType
+        1. Find an existing open viewer matching core_object_type
         2. Use cached hidden viewer
         3. Create a new hidden viewer instance
         """
-        object_type = viewerClass.coreObjectType
+        object_type = viewer_class.core_object_type
 
         for v in self.window.viewer:
             if (
-                getattr(v, "coreObjectType", None) == object_type
-                and v.hasHideableColumns()
+                getattr(v, "core_object_type", None) == object_type
+                and v.has_hideable_columns()
             ):
                 return v
 
-        if viewerClass in self._hiddenViewers:
-            return self._hiddenViewers[viewerClass]
+        if viewer_class in self._hidden_viewers:
+            return self._hidden_viewers[viewer_class]
 
-        if self._hiddenPanel is None:
-            self._hiddenPanel = wx.Panel(self)
-            self._hiddenPanel.Hide()
+        if self._hidden_panel is None:
+            self._hidden_panel = wx.Panel(self)
+            self._hidden_panel.Hide()
         kwargs = {}
         if object_type == "attachments":
             from taskcoachlib.domain.attachment import AttachmentList
 
-            kwargs["attachmentsToShow"] = AttachmentList()
-        hidden_viewer = viewerClass(
-            self._hiddenPanel, self.window.taskFile, **kwargs
+            kwargs["attachments_to_show"] = AttachmentList()
+        hidden_viewer = viewer_class(
+            self._hidden_panel, self.window.task_file, **kwargs
         )
         hidden_viewer.Hide()
-        self._hiddenViewers[viewerClass] = hidden_viewer
+        self._hidden_viewers[viewer_class] = hidden_viewer
         return hidden_viewer
 
-    def _destroyHiddenViewers(self):
-        """Clean up any hidden viewers created for column definitions."""
-        for viewer in self._hiddenViewers.values():
+    def _destroy_hidden_viewers(self):
+        """Clean up any hidden viewers created for column
+        definitions."""
+        for viewer in self._hidden_viewers.values():
             try:
                 viewer.detach()
             except Exception:
@@ -1005,56 +1020,56 @@ class ExportAsHTMLDialog(ExportDialog):
                 viewer.Destroy()
             except Exception:
                 pass
-        self._hiddenViewers.clear()
-        if self._hiddenPanel is not None:
+        self._hidden_viewers.clear()
+        if self._hidden_panel is not None:
             try:
-                self._hiddenPanel.Destroy()
+                self._hidden_panel.Destroy()
             except Exception:
                 pass
-            self._hiddenPanel = None
+            self._hidden_panel = None
 
-    def _updateColumnPickerState(self):
+    def _update_column_picker_state(self):
         """Update column picker based on viewer selection."""
-        selected = self.viewerPicker.selectedViewer()
-        viewer_class = self.viewerPicker.selectedViewerClass()
+        selected = self.viewer_picker.selected_viewer()
+        viewer_class = self.viewer_picker.selected_viewer_class()
 
-        if self.viewerPicker.isAllSelected():
+        if self.viewer_picker.is_all_selected():
             viewer = None
             if viewer_class:
-                viewer = self._getViewerForColumns(viewer_class)
-            self.columnPicker.populateFromViewer(viewer, check_all=True)
+                viewer = self._get_viewer_for_columns(viewer_class)
+            self.column_picker.populate_from_viewer(viewer, check_all=True)
         else:
-            self.columnPicker.populateFromViewer(selected, check_all=False)
+            self.column_picker.populate_from_viewer(selected, check_all=False)
 
-    def onViewerChanged(self, event):
+    def on_viewer_changed(self, event):
         event.Skip()
-        self._updateColumnPickerState()
+        self._update_column_picker_state()
 
-    def onOk(self, event):
+    def on_ok(self, event):
         for component in self.components:
-            component.saveSettings()
+            component.save_settings()
 
-        if self._exportCallback:
+        if self._export_callback:
             export_options = self.options()
-            selected_viewer = export_options.pop("selectedViewer")
-            export_options["selectionOnly"] = (
-                not self.viewerPicker.isAllSelected()
+            selected_viewer = export_options.pop("selected_viewer")
+            export_options["selection_only"] = (
+                not self.viewer_picker.is_all_selected()
             )
 
             date_str = datetime.date.today().strftime("%Y%m%d")
             export_options["default_filename"] = "%s-%s" % (
-                self.viewerPicker.selectedTypeName(),
+                self.viewer_picker.selected_type_name(),
                 date_str,
             )
-            self._exportCallback(selected_viewer, **export_options)
+            self._export_callback(selected_viewer, **export_options)
 
-        self._destroyHiddenViewers()
+        self._destroy_hidden_viewers()
         self.Destroy()
 
-    def onCancel(self, event):
-        self._destroyHiddenViewers()
+    def on_cancel(self, event):
+        self._destroy_hidden_viewers()
         self.Destroy()
 
-    def onClose(self, event):
-        self._destroyHiddenViewers()
+    def on_close(self, event):
+        self._destroy_hidden_viewers()
         self.Destroy()

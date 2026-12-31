@@ -35,7 +35,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from taskcoachlib import operating_system
 
 
-class ToplevelController(object):
+class ToplevelController:
     """Minimize / restore the main window.
 
     Subclasses use whatever mechanism is correct for the session so
@@ -74,7 +74,7 @@ class NativeController(ToplevelController):
         return self._window.IsIconized() or not self._window.IsShown()
 
     def minimize(self):
-        if operating_system.isMac():
+        if operating_system.is_mac():
             # macOS tray apps do not minimize to the tray; the
             # established behaviour is to just bring the window
             # forward. Preserve it (no regression on macOS).
@@ -181,18 +181,10 @@ class KdePlasmaController(ToplevelController):
                 }
                 windows.append(info)
                 d = win.dispatcher
-                d["pid_changed"] = (
-                    lambda w, pid: info.__setitem__("pid", pid)
-                )
-                d["title_changed"] = (
-                    lambda w, t: info.__setitem__("title", t)
-                )
-                d["state_changed"] = (
-                    lambda w, f: info.__setitem__("flags", f)
-                )
-                d["unmapped"] = (
-                    lambda w: info.__setitem__("mapped", False)
-                )
+                d["pid_changed"] = lambda w, pid: info.__setitem__("pid", pid)
+                d["title_changed"] = lambda w, t: info.__setitem__("title", t)
+                d["state_changed"] = lambda w, f: info.__setitem__("flags", f)
+                d["unmapped"] = lambda w: info.__setitem__("mapped", False)
 
             def on_window_uuid(mgr_proxy, id_, uuid):
                 attach(mgr_proxy.get_window_by_uuid(uuid))
@@ -208,15 +200,11 @@ class KdePlasmaController(ToplevelController):
             display.roundtrip()
 
             mypid = os.getpid()
-            mine = [
-                w for w in windows if w["mapped"] and w["pid"] == mypid
-            ]
+            mine = [w for w in windows if w["mapped"] and w["pid"] == mypid]
             if not mine:
                 title = self._window.GetTitle()
                 mine = [
-                    w
-                    for w in windows
-                    if w["mapped"] and w["title"] == title
+                    w for w in windows if w["mapped"] and w["title"] == title
                 ]
             if not mine:
                 return None
@@ -271,9 +259,7 @@ class KdePlasmaController(ToplevelController):
         def do(proxy, flags):
             # Clear minimized and set active (same call KWin's
             # taskbar uses to un-minimize and raise).
-            proxy.set_state(
-                int(s.minimized) | int(s.active), int(s.active)
-            )
+            proxy.set_state(int(s.minimized) | int(s.active), int(s.active))
             return True
 
         if self._with_own_window(do) is None:
@@ -327,9 +313,9 @@ def create_toplevel_controller(window):
     back to the universally-correct Hide/Show, which never regresses
     behaviour. See docs/SYSTEM_TRAY.md for the coverage matrix.
     """
-    if not operating_system.isGTK():
+    if not operating_system.is_gtk():
         return NativeController(window)
-    if not operating_system.isWayland():
+    if not operating_system.is_wayland():
         return NativeController(window)
     if _kde_plasma_available():
         return KdePlasmaController(window)

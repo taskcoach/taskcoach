@@ -96,8 +96,8 @@ with A.1 and A.2; T in A.1 with subtasks T.1 (no category) and T.2
 6. T.1's editor, Categories tab: A.2 ticked, A.1 free; nothing shows
    the parent's A.1.
 
-Pinned today: `CategoryFilterTest` (a subtask counts in its parent's
-ticked category), `CategorizableTest` (upward categories),
+Pinned today: `test_category_filter.py` (a subtask counts in its parent's
+ticked category), `test_categorizable.py` (upward categories),
 `ToggleMutualExclusiveCategories` (own categories only),
 `UICommandTest` (the menu's check). None combines exclusive
 subcategories with subtasks.
@@ -218,11 +218,11 @@ ready as an opt-in beside the released behaviour, as for the sort
 ## Code
 
 - `taskcoachlib/domain/categorizable/categorizable.py`:
-  `categories(recursive, upwards)`, `categoriesSortFunction()`
+  `categories(recursive, upwards)`, `categories_sort_function()`
 - `taskcoachlib/domain/category/category.py`:
-  `hasExclusiveSubcategories()`, `isMutualExclusive()`
+  `has_exclusive_subcategories()`, `is_mutual_exclusive()`
 - `taskcoachlib/domain/category/filter.py`: `CategoryFilter`
-- `taskcoachlib/command/categorizableCommands.py`:
+- `taskcoachlib/command/categorizable_commands.py`:
   `ToggleCategoryCommand`, `LinkCategoriesCommand`
 - `taskcoachlib/gui/uicommand/uicommand.py`: `ToggleCategory`
 - `taskcoachlib/gui/dialog/editor.py`: `LocalCategoryViewer`

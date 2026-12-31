@@ -48,7 +48,7 @@ class CalendarConfigDialog(sized_controls.SizedDialog):
         super().__init__(*args, **kwargs)
         pane = self.GetContentsPane()
         pane.SetSizerType("form")
-        self.createInterior(pane)
+        self.create_interior(pane)
         button_sizer = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
         self.SetButtonSizer(button_sizer)
         self.Fit()
@@ -57,48 +57,42 @@ class CalendarConfigDialog(sized_controls.SizedDialog):
             wx.EVT_BUTTON, self.ok
         )
 
-    def createInterior(self, pane):
-        self.createPeriodEntry(pane)
-        self.createOrientationEntry(pane)
-        self.createDisplayEntry(pane)
-        self.createLineEntry(pane)
-        self.createColorEntry(pane)
+    def create_interior(self, pane):
+        self.create_period_entry(pane)
+        self.create_orientation_entry(pane)
+        self.create_display_entry(pane)
+        self.create_line_entry(pane)
+        self.create_color_entry(pane)
 
-    def createPeriodEntry(self, pane):
+    def create_period_entry(self, pane):
         label = wx.StaticText(
             pane, label=_("Kind of period displayed and its count")
         )
         label.SetSizerProps(valign="center")
         panel = sized_controls.SizedPanel(pane)
         panel.SetSizerType("horizontal")
-        self._spanCount = wx.SpinCtrl(
-            panel, value="1", min=1
-        )  # pylint: disable=W0201
-        self._spanCount.SetSizerProps(valign="center")
+        self._span_count = wx.SpinCtrl(panel, value="1", min=1)
+        self._span_count.SetSizerProps(valign="center")
         periods = (_("Day(s)"), _("Week(s)"), _("Month"))
-        self._spanType = wx.Choice(
-            panel, choices=periods
-        )  # pylint: disable=W0201
-        self._spanType.SetSizerProps(valign="center")
-        self._spanCount.SetValue(self._options.periodcount)
+        self._span_type = wx.Choice(panel, choices=periods)
+        self._span_type.SetSizerProps(valign="center")
+        self._span_count.SetValue(self._options.periodcount)
         selection = self.VIEWTYPES.index(self._options.viewtype)
-        self._spanType.SetSelection(selection)
+        self._span_type.SetSelection(selection)
         panel.SetSizerProps(valign="center")
         panel.Fit()
-        self._spanType.Bind(wx.EVT_CHOICE, self.onChangeViewType)
+        self._span_type.Bind(wx.EVT_CHOICE, self.on_change_view_type)
 
-    def createOrientationEntry(self, pane):
+    def create_orientation_entry(self, pane):
         label = wx.StaticText(pane, label=_("Calendar orientation"))
         label.SetSizerProps(valign="center")
         orientations = (_("Horizontal"), _("Vertical"))
-        self._orientation = wx.Choice(
-            pane, choices=orientations
-        )  # pylint: disable=W0201
+        self._orientation = wx.Choice(pane, choices=orientations)
         self._orientation.SetSizerProps(valign="center")
         selection = self.VIEWORIENTATIONS.index(self._options.vieworientation)
         self._orientation.SetSelection(selection)
 
-    def createDisplayEntry(self, pane):
+    def create_display_entry(self, pane):
         label = wx.StaticText(pane, label=_("Which tasks to display"))
         label.SetSizerProps(valign="center")
         choices = (
@@ -108,9 +102,7 @@ class CalendarConfigDialog(sized_controls.SizedDialog):
             _("All tasks, except unplanned tasks"),
             _("All tasks"),
         )
-        self._display = wx.Choice(
-            pane, choices=choices
-        )  # pylint: disable=W0201
+        self._display = wx.Choice(pane, choices=choices)
         self._display.SetSizerProps(valign="center")
         options = self._options
         selection = self.VIEWFILTERS.index(
@@ -118,16 +110,16 @@ class CalendarConfigDialog(sized_controls.SizedDialog):
         )
         self._display.SetSelection(selection)
 
-    def createLineEntry(self, pane):
+    def create_line_entry(self, pane):
         label = wx.StaticText(
             pane, label=_("Draw a line showing the current time")
         )
         label.SetSizerProps(valign="center")
-        self._shownow = wx.CheckBox(pane)  # pylint: disable=W0201
+        self._shownow = wx.CheckBox(pane)
         self._shownow.SetSizerProps(valign="center")
         self._shownow.SetValue(self._options.shownow)
 
-    def createColorEntry(self, pane):
+    def create_color_entry(self, pane):
         label = wx.StaticText(
             pane, label=_("Color used to highlight the current day")
         )
@@ -142,29 +134,25 @@ class CalendarConfigDialog(sized_controls.SizedDialog):
                 int((color.Blue() + 255) / 2),
             )
         else:
-            color = wx.Colour(
-                *tuple(map(int, hcolor.split(",")))
-            )  # pylint: disable=W0141
-        self._highlight = csel.ColourSelect(
-            pane, size=(44, 24)
-        )  # pylint: disable=W0201
+            color = wx.Colour(*tuple(map(int, hcolor.split(","))))
+        self._highlight = csel.ColourSelect(pane, size=(44, 24))
         label.SetSizerProps(valign="center")
         self._highlight.SetColour(color)
 
-    def onChangeViewType(self, event):  # pylint: disable=W0613
+    def on_change_view_type(self, event):
         if (
-            self.VIEWTYPES[self._spanType.GetSelection()]
+            self.VIEWTYPES[self._span_type.GetSelection()]
             == wxSCHEDULER_MONTHLY
         ):
-            self._spanCount.SetValue(1)
-            self._spanCount.Enable(False)
+            self._span_count.SetValue(1)
+            self._span_count.Enable(False)
         else:
-            self._spanCount.Enable(True)
+            self._span_count.Enable(True)
 
-    def ok(self, event=None):  # pylint: disable=W0613
+    def ok(self, event=None):
         options = self._options
-        options.periodcount = self._spanCount.GetValue()
-        options.viewtype = self.VIEWTYPES[self._spanType.GetSelection()]
+        options.periodcount = self._span_count.GetValue()
+        options.viewtype = self.VIEWTYPES[self._span_type.GetSelection()]
         options.vieworientation = self.VIEWORIENTATIONS[
             self._orientation.GetSelection()
         ]

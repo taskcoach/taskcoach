@@ -31,8 +31,8 @@ _MESSAGE_ID = "http://schemas.microsoft.com/mapi/proptag/0x1035001F"
 
 
 if os.name == "nt":
-    from pywintypes import com_error  # pylint: disable=F0401
-    from win32com.client import GetActiveObject  # pylint: disable=F0401
+    from pywintypes import com_error
+    from win32com.client import GetActiveObject
 
     def get_current_selection():
         """The fields of the mails selected in Outlook, one attachment

@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -24,14 +22,14 @@ from taskcoachlib import (
     patterns,
     widgets,
     operating_system,
-)  # pylint: disable=W0622
+)
 from taskcoachlib.application.application import detect_dark_theme
 from taskcoachlib.gui import (
     viewer,
     toolbar,
     uicommand,
     remindercontroller,
-    # artprovider removed — use icon_library directly
+    # artprovider removed - use icon_library directly
     windowdimensionstracker,
     idlecontroller,
     scheduler,
@@ -56,8 +54,8 @@ def turn_on_double_buffering_on_windows(window):
     ret = wintypes.BOOL()
     if dll.DwmIsCompositionEnabled(ctypes.pointer(ret)) == 0 and ret.value:
         return
-    import win32gui  # pylint: disable=F0401
-    import win32con  # pylint: disable=F0401
+    import win32gui
+    import win32con
 
     exstyle = win32gui.GetWindowLong(window.GetHandle(), win32con.GWL_EXSTYLE)
     exstyle |= win32con.WS_EX_COMPOSITED
@@ -72,18 +70,20 @@ class MainWindow(
 ):
     def __init__(self, iocontroller, task_file, *args, **kwargs):
         # Initialize with valid default size to prevent GTK warnings
-        # The WindowDimensionsTracker will set the actual saved size/position
+        # The WindowDimensionsTracker will set the actual saved
+        # size/position
         if "size" not in kwargs:
             kwargs["size"] = (800, 600)
         super().__init__(None, -1, "", *args, **kwargs)
-        # This prevents the viewers from flickering on Windows 7 when refreshed:
-        if operating_system.isWindows():
+        # This prevents the viewers from flickering on Windows 7 when
+        # refreshed:
+        if operating_system.is_windows():
             turn_on_double_buffering_on_windows(self)
         self.__dimensions_tracker = (
             windowdimensionstracker.WindowDimensionsTracker(self)
         )
         self.iocontroller = iocontroller
-        self.taskFile = task_file
+        self.task_file = task_file
         self.__filename = None
         self.__dirty = False
         self.__shutdown = False
@@ -96,8 +96,8 @@ class MainWindow(
         self.__init_window()
         self.__register_for_window_component_changes()
 
-        self._idleController = idlecontroller.IdleController(
-            self.taskFile.efforts()
+        self._idle_controller = idlecontroller.IdleController(
+            self.task_file.efforts()
         )
 
         # Follow system light/dark switches, see docs/SETTINGS.md
@@ -106,7 +106,9 @@ class MainWindow(
         # Also check on the per-second tick, a safety net for a switch
         # wx does not report (it can see one only where
         # detect_dark_theme follows the system: not on Windows)
-        self.registerObserver(self._on_timer_second, eventType="timer.second")
+        self.register_observer(
+            self._on_timer_second, event_type="timer.second"
+        )
 
     def set_shutdown_in_progress(self):
         self.__shutdown = True
@@ -120,8 +122,8 @@ class MainWindow(
             # On the AUI manager: pushed onto the frame, it takes the
             # frame's paint events
             self.manager.Bind(wx.EVT_PAINT, self.__on_first_paint)
-            self.registerObserver(
-                self.__on_first_tick, eventType="timer.second"
+            self.register_observer(
+                self.__on_first_tick, event_type="timer.second"
             )
         self.__once_drawn.append(callback)
 
@@ -129,7 +131,7 @@ class MainWindow(
         event.Skip()  # AUI draws the frame
         self.__call_once_drawn()
 
-    def __on_first_tick(self, event):  # pylint: disable=W0613
+    def __on_first_tick(self, event):
         self.__call_once_drawn()
 
     def __call_once_drawn(self):
@@ -137,28 +139,29 @@ class MainWindow(
         if not callbacks:
             return
         self.manager.Unbind(wx.EVT_PAINT, handler=self.__on_first_paint)
-        self.removeObserver(self.__on_first_tick, eventType="timer.second")
+        self.remove_observer(self.__on_first_tick, event_type="timer.second")
         for callback in callbacks:
             callback()
 
     def close_global_timer(self):
         """Free the per-second clock; the application's last step, once
         its event loop has ended."""
-        self._globalTimer.close()
+        self._global_timer.close()
 
     def _create_window_components(self):  # Not private for test purposes
         # Freeze to prevent flickering during viewer creation
         self.Freeze()
         try:
-            # Start global timer FIRST - other components subscribe to its events
-            self._globalTimer = scheduler.GlobalTimer(self)
-            self._globalTimer.start()
+            # Start global timer FIRST - other components subscribe to
+            # its events
+            self._global_timer = scheduler.GlobalTimer(self)
+            self._global_timer.start()
             # MasterScheduler: statuses, reminders and styles, at the
             # seconds that change them (docs/SCHEDULERS.md)
-            self._masterScheduler = scheduler.MasterScheduler(self.taskFile)
+            self._master_scheduler = scheduler.MasterScheduler(self.task_file)
 
             self._create_viewer_container()
-            viewer.addViewers(self.viewer, self.taskFile)
+            viewer.AddViewers(self.viewer, self.task_file)
             self._create_status_bar()
             self.__create_menu_bar()
             self.__create_reminder_controller()
@@ -167,38 +170,36 @@ class MainWindow(
         patterns.later.soon(self, self.viewer.components_created)
 
     def _create_viewer_container(self):  # Not private for test purposes
-        # pylint: disable=W0201
         self.viewer = viewer.ViewerContainer(self)
 
     def _create_status_bar(self):
-        from taskcoachlib.gui import status  # pylint: disable=W0404
+        from taskcoachlib.gui import status
 
         self.SetStatusBar(status.StatusBar(self, self.viewer))
 
     def __create_menu_bar(self):
-        from taskcoachlib.gui import menu  # pylint: disable=W0404
+        from taskcoachlib.gui import menu
 
         self.SetMenuBar(
             menu.MainMenu(
                 self,
                 self.iocontroller,
                 self.viewer,
-                self.taskFile,
+                self.task_file,
             )
         )
 
     def __create_reminder_controller(self):
-        # pylint: disable=W0201
-        self.reminderController = remindercontroller.ReminderController(
-            self, self.taskFile.tasks(), self.taskFile.efforts()
+        self.reminder_controller = remindercontroller.ReminderController(
+            self, self.task_file.tasks(), self.task_file.efforts()
         )
 
-    def add_pane(self, page, caption, floating=False):  # pylint: disable=W0221
-        name = page.settingsSection()
+    def add_pane(self, page, caption, floating=False):
+        name = page.settings_section()
         super().add_pane(page, caption, name, floating=floating)
 
     def __init_window(self):
-        self.__filename = self.taskFile.filename()
+        self.__filename = self.task_file.filename()
         self.__set_title()
         from taskcoachlib.gui.icons.icon_library import icon_catalog
 
@@ -225,11 +226,11 @@ class MainWindow(
     def __unmatched_pane_names(perspective, panes):
         """Pane names that cannot be matched between saved and existing.
 
-        A name in the perspective with no window is ignored by AUI, and a
-        window with no entry in the perspective keeps its default
+        A name in the perspective with no window is ignored by AUI, and
+        a window with no entry in the perspective keeps its default
         position. Either way part of the layout silently fails to
-        restore, so it is worth a line in the log. __notebook_N panes are
-        excluded because AUI creates those itself while loading the
+        restore, so it is worth a line in the log. __notebook_N panes
+        are excluded because AUI creates those itself while loading the
         perspective; they are legitimately absent beforehand.
         """
         saved = [
@@ -256,12 +257,13 @@ class MainWindow(
                 % (no_window or "none", no_entry or "none"),
                 prefix="AUI",
             )
-        # Note: We intentionally do NOT validate viewer counts before loading.
-        # AUI's LoadPerspective handles mismatches gracefully:
+        # Note: We intentionally do NOT validate viewer counts before
+        # loading. AUI's LoadPerspective handles mismatches gracefully:
         # - Panes in perspective without matching windows are ignored
-        # - Windows without matching perspective entries keep default layout
-        # This allows perspective to work across version changes and with
-        # any combination of viewer types and instance counts.
+        # - Windows without matching perspective entries keep default
+        #   layout
+        # This allows perspective to work across version changes and
+        # with any combination of viewer types and instance counts.
         # See docs/AUI.md for details.
         try:
             loaded = self.manager.LoadPerspective(perspective)
@@ -272,9 +274,9 @@ class MainWindow(
                     prefix="AUI",
                 )
         except Exception as reason:
-            # wxPython's AUI LoadPerspective can raise Exception (not ValueError)
-            # with "Bad perspective string" when the saved layout is corrupt.
-            # Keep going if it does.
+            # wxPython's AUI LoadPerspective can raise Exception (not
+            # ValueError) with "Bad perspective string" when the saved
+            # layout is corrupt. Keep going if it does.
             wx.MessageBox(
                 _(
                     """Couldn't restore the pane layout from TaskCoach.ini:
@@ -283,7 +285,8 @@ class MainWindow(
 The default pane layout will be used.
 
 If this happens again, please make a copy of your TaskCoach.ini file """
-                    """before closing the program, open a bug report, and attach the """
+                    "before closing the program, open a bug report, and "
+                    "attach the "
                     """copied TaskCoach.ini file to the bug report."""
                 )
                 % reason,
@@ -296,13 +299,14 @@ If this happens again, please make a copy of your TaskCoach.ini file """
             # Prevent zombie panes by making sure all panes are visible
             if not pane.IsShown():
                 pane.Show()
-            # Ignore the titles that are saved in the perspective, they may be
-            # incorrect when the user changes translation:
+            # Ignore the titles that are saved in the perspective, they
+            # may be incorrect when the user changes translation:
             if hasattr(pane.window, "title"):
                 pane.Caption(pane.window.title())
-            # Reset toolbar MinSize - width is derived from window, not saved.
-            # Old INI files may have hard-coded widths like minw=1840.
-            # Use GetBestSize() for height - toolbar calculates this in Realize()
+            # Reset toolbar MinSize - width is derived from window, not
+            # saved. Old INI files may have hard-coded widths like
+            # minw=1840. Use GetBestSize() for height - toolbar
+            # calculates this in Realize()
             if pane.name == "toolbar":
                 best_size = pane.window.GetBestSize()
                 pane.MinSize((-1, best_size.GetHeight()))
@@ -362,27 +366,28 @@ If this happens again, please make a copy of your TaskCoach.ini file """
             ("taskfile.dirty", self.__on_dirty_changed),
             ("taskfile.clean", self.__on_dirty_changed),
         ):
-            self.registerObserver(
-                handler, eventType=event_type, eventSource=self.taskFile
+            self.register_observer(
+                handler, event_type=event_type, event_source=self.task_file
             )
-        self.registerObserver(
+        self.register_observer(
             self.show_status_bar,
-            eventType="view.statusbar",
+            event_type="view.statusbar",
         )
-        self.registerObserver(
+        self.register_observer(
             self.show_toolbar,
-            eventType="view.toolbar",
+            event_type="view.toolbar",
         )
         self.Bind(aui.EVT_AUI_PANE_CLOSE, self.on_close_toolbar)
-        # Detect toolbar drag-end and float-to-dock transitions to reset position
+        # Detect toolbar drag-end and float-to-dock transitions to reset
+        # position
         self.manager.Bind(aui.EVT_AUI_RENDER, self._on_aui_render)
 
     def __on_filename_changed(self, event):
         self.__filename = event.value()
         self.__set_title()
 
-    def __on_dirty_changed(self, event):  # pylint: disable=W0613
-        self.__dirty = self.taskFile.is_dirty()
+    def __on_dirty_changed(self, event):
+        self.__dirty = self.task_file.is_dirty()
         self.__set_title()
 
     def __set_title(self):
@@ -441,7 +446,7 @@ If this happens again, please make a copy of your TaskCoach.ini file """
         event.Skip()
         self._follow_system_theme("wx event")
 
-    def _on_timer_second(self, event):  # pylint: disable=W0613
+    def _on_timer_second(self, event):
         self._follow_system_theme("per-second check")
 
     def _follow_system_theme(self, found_by):
@@ -490,7 +495,7 @@ If this happens again, please make a copy of your TaskCoach.ini file """
             # quit (docs/SESSION_END.md)
             event.Veto()
 
-    def restore(self, event):  # pylint: disable=W0613
+    def restore(self, event):
         if settings.window.maximized:
             self.Maximize()
         self.Iconize(False)
@@ -501,9 +506,9 @@ If this happens again, please make a copy of your TaskCoach.ini file """
     def reset_window_layout(self):
         """Reset window layout to default as when freshly installed.
 
-        This closes ALL viewers, resets viewer counts to defaults (1 TaskViewer,
-        1 CategoryViewer), clears the saved perspective, and recreates viewers.
-        """
+        This closes ALL viewers, resets viewer counts to defaults (1
+        TaskViewer, 1 CategoryViewer), clears the saved perspective, and
+        recreates viewers."""
         import wx.lib.agw.aui as aui
 
         # Close ALL viewers (not just floating)
@@ -515,7 +520,8 @@ If this happens again, please make a copy of your TaskCoach.ini file """
         # Process closures
         self.manager.Update()
 
-        # Detach and close any remaining non-toolbar panes (e.g., notebook controls)
+        # Detach and close any remaining non-toolbar panes (e.g.,
+        # notebook controls)
         leftover_panes = [
             pane for pane in self.manager.GetAllPanes() if not pane.IsToolbar()
         ]
@@ -542,9 +548,10 @@ If this happens again, please make a copy of your TaskCoach.ini file """
         view.perspective = ""
 
         # Recreate viewers with default counts
-        viewer.addViewers(self.viewer, self.taskFile)
+        viewer.AddViewers(self.viewer, self.task_file)
 
-        # Explicitly position the first TaskViewer in center (in case auto-positioning failed)
+        # Explicitly position the first TaskViewer in center (in case
+        # auto-positioning failed)
         for pane in self.manager.GetAllPanes():
             if pane.IsToolbar():
                 continue
@@ -567,15 +574,17 @@ If this happens again, please make a copy of your TaskCoach.ini file """
         current_toolbar = self.manager.GetPane("toolbar")
         if current_toolbar.IsOk():
             width = event.GetSize().GetWidth()
-            # Get height from toolbar's GetBestSize() - calculated during Realize()
+            # Get height from toolbar's GetBestSize() - calculated
+            # during Realize()
             best_size = current_toolbar.window.GetBestSize()
             height = best_size.GetHeight()
             # Set size on the window widget for current display
             current_toolbar.window.SetSize((width, -1))
             current_toolbar.window.SetMinSize((width, height))
-            # Use -1 for width on pane info so SavePerspective doesn't save
-            # a hard-coded width value. The toolbar width is derived from
-            # window width at runtime, not a user preference to persist.
+            # Use -1 for width on pane info so SavePerspective doesn't
+            # save a hard-coded width value. The toolbar width is
+            # derived from window width at runtime, not a user
+            # preference to persist.
             current_toolbar.MinSize((-1, height))
         event.Skip()
 
@@ -585,34 +594,34 @@ If this happens again, please make a copy of your TaskCoach.ini file """
             status_bar.Show(settings.view.statusbar)
             self.SendSizeEvent()
 
-    def createToolBarUICommands(self):
+    def create_toolbar_ui_commands(self):
         """UI commands to put on the toolbar of this window."""
         ui_commands = [
             uicommand.FileOpen(iocontroller=self.iocontroller),
             uicommand.FileSave(iocontroller=self.iocontroller),
             uicommand.Print(viewer=self.viewer),
-            None,
+            uicommand.Separator(),
             uicommand.EditUndo(),
             uicommand.EditRedo(),
         ]
         ui_commands.extend(
             [
-                None,
-                uicommand.EffortStartButton(taskList=self.taskFile.tasks()),
+                uicommand.Separator(),
+                uicommand.EffortStartButton(task_list=self.task_file.tasks()),
                 uicommand.EffortStopAll(
-                    effortList=self.taskFile.efforts(),
-                    taskList=self.taskFile.tasks(),
+                    effort_list=self.task_file.efforts(),
+                    task_list=self.task_file.tasks(),
                 ),
-                None,
+                uicommand.Separator(),
                 uicommand.ToggleAutoScroll(),
             ]
         )
         return ui_commands
 
-    def getToolBarPerspective(self):
+    def get_toolbar_perspective(self):
         return settings.view.toolbarperspective
 
-    def saveToolBarPerspective(self, perspective):
+    def save_toolbar_perspective(self, perspective):
         settings.view.toolbarperspective = perspective
 
     def show_toolbar(self, event=None):
@@ -623,7 +632,8 @@ If this happens again, please make a copy of your TaskCoach.ini file """
             current_toolbar.window.Destroy()
         if value:
             bar = toolbar.MainToolBar(self, size=value)
-            # Use GetBestSize() for height - toolbar calculates this during Realize()
+            # Use GetBestSize() for height - toolbar calculates this
+            # during Realize()
             best_size = bar.GetBestSize()
             self.manager.AddPane(
                 bar,
@@ -668,7 +678,8 @@ If this happens again, please make a copy of your TaskCoach.ini file """
             self.manager.Update()
 
     def _on_aui_render(self, event):
-        """Detect toolbar drag-end and float-to-dock to reset position."""
+        """Detect toolbar drag-end and float-to-dock to reset
+        position."""
         action = getattr(self.manager, "_action", 0)
         prev_action = getattr(self, "_prev_manager_action", 0)
 
@@ -695,7 +706,7 @@ If this happens again, please make a copy of your TaskCoach.ini file """
 
     # Power management
 
-    def OnPowerState(self, state):
+    def on_power_state(self, state):
         event_type = {
             self.POWERON: "powermgt.on",
             self.POWEROFF: "powermgt.off",

@@ -83,7 +83,7 @@ class Attribute(Field):
             return False
         return self.__change(owner, value, dates=self.__dates, event=event)
 
-    @patterns.eventSource
+    @patterns.event_source
     def __change(self, owner, value, dates, event=None):
         self.__value = value
         if dates:
@@ -101,10 +101,10 @@ class SetAttribute(Field):
     __slots__ = (
         "__set",
         "__owner",
-        "__addEvent",
-        "__removeEvent",
-        "__changeEvent",
-        "__setClass",
+        "__add_event",
+        "__remove_event",
+        "__change_event",
+        "__set_class",
         "__dates",
     )
 
@@ -119,12 +119,12 @@ class SetAttribute(Field):
         dates=True,
     ):
         self.__dates = dates
-        self.__setClass = WeakSet if weak else set
-        self.__set = self.__setClass(values) if values else self.__setClass()
+        self.__set_class = WeakSet if weak else set
+        self.__set = self.__set_class(values) if values else self.__set_class()
         self.__owner = weakref.ref(owner)
-        self.__addEvent = (add_event or self.__nullEvent).__func__
-        self.__removeEvent = (remove_event or self.__nullEvent).__func__
-        self.__changeEvent = (change_event or self.__nullEvent).__func__
+        self.__add_event = (add_event or self.__null_event).__func__
+        self.__remove_event = (remove_event or self.__null_event).__func__
+        self.__change_event = (change_event or self.__null_event).__func__
 
     def get(self):
         return set(self.__set)
@@ -145,7 +145,7 @@ class SetAttribute(Field):
     def set(self, values, event=None):
         return self.__assign(values, dates=self.__dates, event=event)
 
-    @patterns.eventSource
+    @patterns.event_source
     def __assign(self, values, dates, event=None):
         owner = self.__owner()
         if owner is not None:
@@ -153,46 +153,44 @@ class SetAttribute(Field):
                 return False
             added = values - set(self.__set)
             removed = set(self.__set) - values
-            self.__set = self.__setClass(values)
+            self.__set = self.__set_class(values)
             if dates:
                 self.__set_date(owner, event)
             if added:
-                self.__addEvent(owner, event, *added)  # pylint: disable=W0142
+                self.__add_event(owner, event, *added)
             if removed:
-                self.__removeEvent(
-                    owner, event, *removed
-                )  # pylint: disable=W0142
+                self.__remove_event(owner, event, *removed)
             if added or removed:
-                self.__changeEvent(owner, event, *set(self.__set))
+                self.__change_event(owner, event, *set(self.__set))
             return True
 
-    @patterns.eventSource
+    @patterns.event_source
     def add(self, values, event=None):
         owner = self.__owner()
         if owner is not None:
             if values <= set(self.__set):
                 return False
-            self.__set = self.__setClass(set(self.__set) | values)
+            self.__set = self.__set_class(set(self.__set) | values)
             self.__set_date(owner, event)
-            self.__addEvent(owner, event, *values)  # pylint: disable=W0142
-            self.__changeEvent(owner, event, *set(self.__set))
+            self.__add_event(owner, event, *values)
+            self.__change_event(owner, event, *set(self.__set))
             return True
 
-    @patterns.eventSource
+    @patterns.event_source
     def remove(self, values, event=None):
         owner = self.__owner()
         if owner is not None:
             if values & set(self.__set) == set():
                 return False
-            self.__set = self.__setClass(set(self.__set) - values)
+            self.__set = self.__set_class(set(self.__set) - values)
             self.__set_date(owner, event)
-            self.__removeEvent(owner, event, *values)  # pylint: disable=W0142
-            self.__changeEvent(owner, event, *set(self.__set))
+            self.__remove_event(owner, event, *values)
+            self.__change_event(owner, event, *set(self.__set))
             return True
 
     def __set_date(self, owner, event):
         if self.__dates:
             owner.modified_now(event=event)
 
-    def __nullEvent(self, *args, **kwargs):
+    def __null_event(self, *args, **kwargs):
         pass

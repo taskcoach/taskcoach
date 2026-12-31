@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 """
 Task Coach - Your friendly task manager
 Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
@@ -43,113 +41,113 @@ class Object:
     _long_zero = 0
 
     def __init__(self, *args, **kwargs):
-        Attribute = attribute.Attribute
-        self.__creationDateTime = (
-            kwargs.pop("creationDateTime", None) or Timestamp.now()
+        self.__creation_date_time = (
+            kwargs.pop("creation_date_time", None) or Timestamp.now()
         )
         # A new item was last modified when it was created. The date
         # itself dates nothing
-        self.__modificationDateTime = Attribute(
-            kwargs.pop("modificationDateTime", None)
-            or self.__creationDateTime,
+        self.__modification_date_time = attribute.Attribute(
+            kwargs.pop("modification_date_time", None)
+            or self.__creation_date_time,
             self,
             self._on_modification_datetime_changed,
             dates=False,
         )
-        self.__subject = Attribute(
+        self.__subject = attribute.Attribute(
             kwargs.pop("subject", ""),
             self,
             self.subject_changed_event,
             normalize=text.single_line,
         )
-        self.__description = Attribute(
+        self.__description = attribute.Attribute(
             kwargs.pop("description", ""),
             self,
-            self.descriptionChangedEvent,
+            self.description_changed_event,
             normalize=text.multi_line,
         )
-        self.__fgColor = Attribute(
-            kwargs.pop("fgColor", None), self, self.appearanceChangedEvent
+        self.__fg_color = attribute.Attribute(
+            kwargs.pop("fg_color", None), self, self.appearance_changed_event
         )
-        self.__bgColor = Attribute(
-            kwargs.pop("bgColor", None), self, self.appearanceChangedEvent
+        self.__bg_color = attribute.Attribute(
+            kwargs.pop("bg_color", None), self, self.appearance_changed_event
         )
-        self.__font = Attribute(
-            kwargs.pop("font", None), self, self.appearanceChangedEvent
+        self.__font = attribute.Attribute(
+            kwargs.pop("font", None), self, self.appearance_changed_event
         )
         from taskcoachlib.gui.icons.icon_library import icon_catalog
 
-        self.__icon_id = Attribute(
+        self.__icon_id = attribute.Attribute(
             icon_catalog.normalize_icon_id(kwargs.pop("icon", "")),
             self,
-            self.appearanceChangedEvent,
+            self.appearance_changed_event,
         )
-        self.__ordering = Attribute(
+        self.__ordering = attribute.Attribute(
             kwargs.pop("ordering", Object._long_zero),
             self,
-            self.orderingChangedEvent,
+            self.ordering_changed_event,
         )
-        self.__preview_shown = kwargs.pop("previewShown", False)
+        self.__preview_shown = kwargs.pop("preview_shown", False)
         self.__id = kwargs.pop("id", None) or new_id()
 
         # Derived SSOT fields (value + source for each appearance type)
-        self.__derivedFgColorValue = Attribute(
+        self.__derived_fg_color_value = attribute.Attribute(
             None, self, self._on_derived_fg_color_changed, volatile=True
         )
-        self.__derivedFgColorSource = Attribute(
+        self.__derived_fg_color_source = attribute.Attribute(
             None, self, self._on_derived_fg_color_changed, volatile=True
         )
-        self.__derivedBgColorValue = Attribute(
+        self.__derived_bg_color_value = attribute.Attribute(
             None, self, self._on_derived_bg_color_changed, volatile=True
         )
-        self.__derivedBgColorSource = Attribute(
+        self.__derived_bg_color_source = attribute.Attribute(
             None, self, self._on_derived_bg_color_changed, volatile=True
         )
-        self.__derivedIconValue = Attribute(
+        self.__derived_icon_value = attribute.Attribute(
             None, self, self._on_derived_icon_changed, volatile=True
         )
-        self.__derivedIconSource = Attribute(
+        self.__derived_icon_source = attribute.Attribute(
             None, self, self._on_derived_icon_changed, volatile=True
         )
-        self.__derivedFontValue = Attribute(
+        self.__derived_font_value = attribute.Attribute(
             None, self, self._on_derived_font_changed, volatile=True
         )
-        self.__derivedFontSource = Attribute(
+        self.__derived_font_source = attribute.Attribute(
             None, self, self._on_derived_font_changed, volatile=True
         )
 
-        # Effective SSOT fields (value + source + default for colors/font, value + source for icon)
-        self.__effectiveFgColorValue = Attribute(
+        # Effective SSOT fields (value + source + default for
+        # colors/font, value + source for icon)
+        self.__effective_fg_color_value = attribute.Attribute(
             None, self, self._on_effective_fg_color_changed, volatile=True
         )
-        self.__effectiveFgColorSource = Attribute(
+        self.__effective_fg_color_source = attribute.Attribute(
             None, self, self._on_effective_fg_color_changed, volatile=True
         )
-        self.__effectiveFgColorDefault = Attribute(
+        self.__effective_fg_color_default = attribute.Attribute(
             None, self, self._on_effective_fg_color_changed, volatile=True
         )
-        self.__effectiveBgColorValue = Attribute(
+        self.__effective_bg_color_value = attribute.Attribute(
             None, self, self._on_effective_bg_color_changed, volatile=True
         )
-        self.__effectiveBgColorSource = Attribute(
+        self.__effective_bg_color_source = attribute.Attribute(
             None, self, self._on_effective_bg_color_changed, volatile=True
         )
-        self.__effectiveBgColorDefault = Attribute(
+        self.__effective_bg_color_default = attribute.Attribute(
             None, self, self._on_effective_bg_color_changed, volatile=True
         )
-        self.__effectiveIconValue = Attribute(
+        self.__effective_icon_value = attribute.Attribute(
             None, self, self._on_effective_icon_changed, volatile=True
         )
-        self.__effectiveIconSource = Attribute(
+        self.__effective_icon_source = attribute.Attribute(
             None, self, self._on_effective_icon_changed, volatile=True
         )
-        self.__effectiveFontValue = Attribute(
+        self.__effective_font_value = attribute.Attribute(
             None, self, self._on_effective_font_changed, volatile=True
         )
-        self.__effectiveFontSource = Attribute(
+        self.__effective_font_source = attribute.Attribute(
             None, self, self._on_effective_font_changed, volatile=True
         )
-        self.__effectiveFontDefault = Attribute(
+        self.__effective_font_default = attribute.Attribute(
             None, self, self._on_effective_font_changed, volatile=True
         )
 
@@ -174,8 +172,8 @@ class Object:
         return hash(self.id())
 
     def __getcopystate__(self):
-        """Return a dictionary that can be passed to __init__ when creating
-        a copy of the object.
+        """Return a dictionary that can be passed to __init__ when
+        creating a copy of the object.
 
         E.g. copy = obj.__class__(**original.__getcopystate__())"""
         # Only invoke super if another class in the MRO provides it
@@ -183,14 +181,15 @@ class Object:
             state = super().__getcopystate__()
         else:
             state = dict()
-        # Note that we don't put the id and the creation date/time in the state
-        # dict, because a copy should get a new id and a new creation date/time
+        # Note that we don't put the id and the creation date/time in
+        # the state dict, because a copy should get a new id and a new
+        # creation date/time
         state.update(
             dict(
                 subject=self.__subject.get(),
                 description=self.__description.get(),
-                fgColor=self.__fgColor.get(),
-                bgColor=self.__bgColor.get(),
+                fg_color=self.__fg_color.get(),
+                bg_color=self.__bg_color.get(),
                 font=self.__font.get(),
                 icon=self.__icon_id.get(),
                 ordering=self.__ordering.get(),
@@ -208,7 +207,7 @@ class Object:
         return self.__id
 
     # Custom attributes
-    def customAttributes(self, section_name):
+    def custom_attributes(self, section_name):
         attributes = set()
         for line in self.description().split("\n"):
             match = self.rx_attributes.match(line.strip())
@@ -218,16 +217,16 @@ class Object:
 
     # Editing date/time:
 
-    def creationDateTime(self):
-        return self.__creationDateTime
+    def creation_date_time(self):
+        return self.__creation_date_time
 
-    def modificationDateTime(self):
-        return self.__modificationDateTime.get()
+    def modification_date_time(self):
+        return self.__modification_date_time.get()
 
     def set_modification_datetime(self, date_time, event=None):
         """Set by the stored fields' Attributes when they change, and
         restored from the file when loading."""
-        self.__modificationDateTime.set(date_time, event=event)
+        self.__modification_date_time.set(date_time, event=event)
 
     def modified_now(self, event=None):
         """A stored field changed: the item is dated now, except while
@@ -237,9 +236,9 @@ class Object:
             self.set_modification_datetime(Timestamp.now(), event=event)
 
     def _on_modification_datetime_changed(self, event):
-        event.addSource(
+        event.add_source(
             self,
-            self.modificationDateTime(),
+            self.modification_date_time(),
             type=self.modification_datetime_changed_event_type(),
         )
 
@@ -250,103 +249,105 @@ class Object:
         return "%s.modificationDateTime" % cls
 
     @classmethod
-    def modificationDateTimeSortEventTypes(cls):
+    def modification_date_time_sort_event_types(cls):
         # Found by name, from the sort key
         # (Sorter._get_sort_event_types)
         return (cls.modification_datetime_changed_event_type(),)
 
     @staticmethod
-    def modificationDateTimeSortFunction(**kwargs):
-        return lambda item: item.modificationDateTime()
+    def modification_date_time_sort_function(**kwargs):
+        return lambda item: item.modification_date_time()
 
     @staticmethod
-    def creationDateTimeSortFunction(**kwargs):
-        return lambda item: item.creationDateTime()
+    def creation_date_time_sort_function(**kwargs):
+        return lambda item: item.creation_date_time()
 
     # Subject:
 
     def subject(self):
         return self.__subject.get()
 
-    def setSubject(self, subject, event=None):
+    def set_subject(self, subject, event=None):
         self.__subject.set(subject, event=event)
 
     def subject_changed_event(self, event):
-        event.addSource(
-            self, self.subject(), type=self.subjectChangedEventType()
+        event.add_source(
+            self, self.subject(), type=self.subject_changed_event_type()
         )
 
     @classmethod
-    def subjectChangedEventType(cls):
+    def subject_changed_event_type(cls):
         return "%s.subject" % cls
 
     @staticmethod
-    def subjectSortFunction(**kwargs):
+    def subject_sort_function(**kwargs):
         """Function to pass to list.sort when sorting by subject."""
-        if kwargs.get("sortCaseSensitive", False):
+        if kwargs.get("sort_case_sensitive", False):
             return lambda item: item.subject()
         else:
             return lambda item: item.subject().lower()
 
     @classmethod
-    def subjectSortEventTypes(cls):
+    def subject_sort_event_types(cls):
         """The event types that influence the subject sort order."""
-        return (cls.subjectChangedEventType(),)
+        return (cls.subject_changed_event_type(),)
 
     # Ordering:
 
     def ordering(self):
         return self.__ordering.get()
 
-    def setOrdering(self, ordering, event=None):
+    def set_ordering(self, ordering, event=None):
         self.__ordering.set(ordering, event=event)
 
-    def orderingChangedEvent(self, event):
-        event.addSource(
-            self, self.ordering(), type=self.orderingChangedEventType()
+    def ordering_changed_event(self, event):
+        event.add_source(
+            self, self.ordering(), type=self.ordering_changed_event_type()
         )
 
     @classmethod
-    def orderingChangedEventType(cls):
+    def ordering_changed_event_type(cls):
         return "%s.ordering" % cls
 
     @staticmethod
-    def orderingSortFunction(**kwargs):
+    def ordering_sort_function(**kwargs):
         return lambda item: item.ordering()
 
     @classmethod
-    def orderingSortEventTypes(cls):
-        return (cls.orderingChangedEventType(),)
+    def ordering_sort_event_types(cls):
+        return (cls.ordering_changed_event_type(),)
 
     # Description:
 
     def description(self):
         return self.__description.get()
 
-    def setDescription(self, description, event=None):
+    def set_description(self, description, event=None):
         self.__description.set(description, event=event)
 
-    def descriptionChangedEvent(self, event):
-        event.addSource(
-            self, self.description(), type=self.descriptionChangedEventType()
+    def description_changed_event(self, event):
+        event.add_source(
+            self,
+            self.description(),
+            type=self.description_changed_event_type(),
         )
 
     @classmethod
-    def descriptionChangedEventType(cls):
+    def description_changed_event_type(cls):
         return "%s.description" % cls
 
     @staticmethod
-    def descriptionSortFunction(**kwargs):
+    def description_sort_function(**kwargs):
         """Function to pass to list.sort when sorting by description."""
-        if kwargs.get("sortCaseSensitive", False):
+        if kwargs.get("sort_case_sensitive", False):
             return lambda item: item.description()
         else:
             return lambda item: item.description().lower()
 
     @classmethod
-    def descriptionSortEventTypes(cls):
+    def description_sort_event_types(cls):
         """The event types that influence the description sort order."""
-        return (cls.descriptionChangedEventType(),)
+        return (cls.description_changed_event_type(),)
 
     # Preview state:
 
@@ -373,24 +374,24 @@ class Object:
 
     # Color:
 
-    def setForegroundColor(self, color, event=None):
-        self.__fgColor.set(color, event=event)
+    def set_foreground_color(self, color, event=None):
+        self.__fg_color.set(color, event=event)
 
-    def foregroundColor(self):
-        return self.__fgColor.get()
+    def foreground_color(self):
+        return self.__fg_color.get()
 
-    def setBackgroundColor(self, color, event=None):
-        self.__bgColor.set(color, event=event)
+    def set_background_color(self, color, event=None):
+        self.__bg_color.set(color, event=event)
 
-    def backgroundColor(self):
-        return self.__bgColor.get()
+    def background_color(self):
+        return self.__bg_color.get()
 
     # Font:
 
     def font(self):
         return self.__font.get()
 
-    def setFont(self, font, event=None):
+    def set_font(self, font, event=None):
         self.__font.set(font, event=event)
 
     # Icons:
@@ -408,11 +409,11 @@ class Object:
     # Event types:
 
     @classmethod
-    def appearanceChangedEventType(cls):
+    def appearance_changed_event_type(cls):
         return "%s.appearance" % cls
 
-    def appearanceChangedEvent(self, event):
-        event.addSource(self, type=self.appearanceChangedEventType())
+    def appearance_changed_event(self, event):
+        event.add_source(self, type=self.appearance_changed_event_type())
         # What the item shows follows at once, when set and when undo
         # or redo puts a style back
         from . import appearance
@@ -422,243 +423,257 @@ class Object:
 
     # --- Derived SSOT Getters ---
 
-    def derivedFgColor(self):
-        return self.__derivedFgColorValue.get() or FIELD_DEFAULTS["fgColor"]
+    def derived_fg_color(self):
+        return self.__derived_fg_color_value.get() or FIELD_DEFAULTS["fgColor"]
 
-    def derivedFgColorSource(self):
+    def derived_fg_color_source(self):
         return (
-            self.__derivedFgColorSource.get()
+            self.__derived_fg_color_source.get()
             or FIELD_NO_VALUE_SOURCE["fgColor"]
         )
 
-    def derivedBgColor(self):
-        return self.__derivedBgColorValue.get() or FIELD_DEFAULTS["bgColor"]
+    def derived_bg_color(self):
+        return self.__derived_bg_color_value.get() or FIELD_DEFAULTS["bgColor"]
 
-    def derivedBgColorSource(self):
+    def derived_bg_color_source(self):
         return (
-            self.__derivedBgColorSource.get()
+            self.__derived_bg_color_source.get()
             or FIELD_NO_VALUE_SOURCE["bgColor"]
         )
 
-    def derivedIcon(self):
-        return self.__derivedIconValue.get() or FIELD_DEFAULTS["icon"]
+    def derived_icon(self):
+        return self.__derived_icon_value.get() or FIELD_DEFAULTS["icon"]
 
-    def derivedIconSource(self):
-        return self.__derivedIconSource.get() or FIELD_NO_VALUE_SOURCE["icon"]
+    def derived_icon_source(self):
+        return (
+            self.__derived_icon_source.get() or FIELD_NO_VALUE_SOURCE["icon"]
+        )
 
-    def derivedFont(self):
-        return self.__derivedFontValue.get() or FIELD_DEFAULTS["font"]
+    def derived_font(self):
+        return self.__derived_font_value.get() or FIELD_DEFAULTS["font"]
 
-    def derivedFontSource(self):
-        return self.__derivedFontSource.get() or FIELD_NO_VALUE_SOURCE["font"]
+    def derived_font_source(self):
+        return (
+            self.__derived_font_source.get() or FIELD_NO_VALUE_SOURCE["font"]
+        )
 
     # --- Derived SSOT Setters (for use by compute_derived) ---
     # Each sends one event for its value and source together
 
     @patterns.computed_event_source
-    def setDerivedFgColor(self, value, source, event=None):
-        self.__derivedFgColorValue.set(value, event=event)
-        self.__derivedFgColorSource.set(source, event=event)
+    def set_derived_fg_color(self, value, source, event=None):
+        self.__derived_fg_color_value.set(value, event=event)
+        self.__derived_fg_color_source.set(source, event=event)
 
     @patterns.computed_event_source
-    def setDerivedBgColor(self, value, source, event=None):
-        self.__derivedBgColorValue.set(value, event=event)
-        self.__derivedBgColorSource.set(source, event=event)
+    def set_derived_bg_color(self, value, source, event=None):
+        self.__derived_bg_color_value.set(value, event=event)
+        self.__derived_bg_color_source.set(source, event=event)
 
     @patterns.computed_event_source
-    def setDerivedIcon(self, value, source, event=None):
-        self.__derivedIconValue.set(value, event=event)
-        self.__derivedIconSource.set(source, event=event)
+    def set_derived_icon(self, value, source, event=None):
+        self.__derived_icon_value.set(value, event=event)
+        self.__derived_icon_source.set(source, event=event)
 
     @patterns.computed_event_source
-    def setDerivedFont(self, value, source, event=None):
-        self.__derivedFontValue.set(value, event=event)
-        self.__derivedFontSource.set(source, event=event)
+    def set_derived_font(self, value, source, event=None):
+        self.__derived_font_value.set(value, event=event)
+        self.__derived_font_source.set(source, event=event)
 
     # --- Derived Event Handlers ---
 
     def _on_derived_fg_color_changed(self, event):
-        event.addSource(self, type=self.derivedFgColorChangedEventType())
+        event.add_source(self, type=self.derived_fg_color_changed_event_type())
 
     def _on_derived_bg_color_changed(self, event):
-        event.addSource(self, type=self.derivedBgColorChangedEventType())
+        event.add_source(self, type=self.derived_bg_color_changed_event_type())
 
     def _on_derived_icon_changed(self, event):
-        event.addSource(self, type=self.derivedIconChangedEventType())
+        event.add_source(self, type=self.derived_icon_changed_event_type())
 
     def _on_derived_font_changed(self, event):
-        event.addSource(self, type=self.derivedFontChangedEventType())
+        event.add_source(self, type=self.derived_font_changed_event_type())
 
     # --- Derived Event Types ---
 
     @classmethod
-    def derivedFgColorChangedEventType(cls):
+    def derived_fg_color_changed_event_type(cls):
         return "derived.fgColor"
 
     @classmethod
-    def derivedBgColorChangedEventType(cls):
+    def derived_bg_color_changed_event_type(cls):
         return "derived.bgColor"
 
     @classmethod
-    def derivedIconChangedEventType(cls):
+    def derived_icon_changed_event_type(cls):
         return "derived.icon"
 
     @classmethod
-    def derivedFontChangedEventType(cls):
+    def derived_font_changed_event_type(cls):
         return "derived.font"
 
     # --- Effective SSOT Getters ---
 
-    def effectiveFgColor(self):
-        return self.__effectiveFgColorValue.get() or FIELD_DEFAULTS["fgColor"]
-
-    def effectiveFgColorSource(self):
+    def effective_fg_color(self):
         return (
-            self.__effectiveFgColorSource.get()
+            self.__effective_fg_color_value.get() or FIELD_DEFAULTS["fgColor"]
+        )
+
+    def effective_fg_color_source(self):
+        return (
+            self.__effective_fg_color_source.get()
             or FIELD_NO_VALUE_SOURCE["fgColor"]
         )
 
-    def effectiveFgColorDefault(self):
+    def effective_fg_color_default(self):
         return (
-            self.__effectiveFgColorDefault.get() or FIELD_DEFAULTS["fgColor"]
+            self.__effective_fg_color_default.get()
+            or FIELD_DEFAULTS["fgColor"]
         )
 
-    def effectiveBgColor(self):
-        return self.__effectiveBgColorValue.get() or FIELD_DEFAULTS["bgColor"]
-
-    def effectiveBgColorSource(self):
+    def effective_bg_color(self):
         return (
-            self.__effectiveBgColorSource.get()
+            self.__effective_bg_color_value.get() or FIELD_DEFAULTS["bgColor"]
+        )
+
+    def effective_bg_color_source(self):
+        return (
+            self.__effective_bg_color_source.get()
             or FIELD_NO_VALUE_SOURCE["bgColor"]
         )
 
-    def effectiveBgColorDefault(self):
+    def effective_bg_color_default(self):
         return (
-            self.__effectiveBgColorDefault.get() or FIELD_DEFAULTS["bgColor"]
+            self.__effective_bg_color_default.get()
+            or FIELD_DEFAULTS["bgColor"]
         )
 
-    def effectiveIcon(self):
-        return self.__effectiveIconValue.get() or FIELD_DEFAULTS["icon"]
+    def effective_icon(self):
+        return self.__effective_icon_value.get() or FIELD_DEFAULTS["icon"]
 
-    def effectiveIconSource(self):
+    def effective_icon_source(self):
         return (
-            self.__effectiveIconSource.get() or FIELD_NO_VALUE_SOURCE["icon"]
+            self.__effective_icon_source.get() or FIELD_NO_VALUE_SOURCE["icon"]
         )
 
-    def effectiveFont(self):
-        return self.__effectiveFontValue.get() or FIELD_DEFAULTS["font"]
+    def effective_font(self):
+        return self.__effective_font_value.get() or FIELD_DEFAULTS["font"]
 
-    def effectiveFontSource(self):
+    def effective_font_source(self):
         return (
-            self.__effectiveFontSource.get() or FIELD_NO_VALUE_SOURCE["font"]
+            self.__effective_font_source.get() or FIELD_NO_VALUE_SOURCE["font"]
         )
 
-    def effectiveFontDefault(self):
-        return self.__effectiveFontDefault.get() or FIELD_DEFAULTS["font"]
+    def effective_font_default(self):
+        return self.__effective_font_default.get() or FIELD_DEFAULTS["font"]
 
     # --- Shown styles: what every view draws, the effective styles the
     # master loop computes (docs/MASTER_SCHEDULER_REFACTOR.md, To Do 35)
 
     def shown_fg_color(self):
-        return shown(self.effectiveFgColor())
+        return shown(self.effective_fg_color())
 
     def shown_bg_color(self):
-        return shown(self.effectiveBgColor())
+        return shown(self.effective_bg_color())
 
     def shown_font(self):
-        return shown(self.effectiveFont())
+        return shown(self.effective_font())
 
     def shown_icon_id(self):
-        return self.effectiveIcon()
+        return self.effective_icon()
 
     # --- Effective SSOT Setters (for use by compute_effective) ---
     # Each sends one event for its value, default and source together
 
     @patterns.computed_event_source
-    def setEffectiveFgColor(self, value, default, source, event=None):
-        self.__effectiveFgColorValue.set(value, event=event)
-        self.__effectiveFgColorDefault.set(default, event=event)
-        self.__effectiveFgColorSource.set(source, event=event)
+    def set_effective_fg_color(self, value, default, source, event=None):
+        self.__effective_fg_color_value.set(value, event=event)
+        self.__effective_fg_color_default.set(default, event=event)
+        self.__effective_fg_color_source.set(source, event=event)
 
     @patterns.computed_event_source
-    def setEffectiveBgColor(self, value, default, source, event=None):
-        self.__effectiveBgColorValue.set(value, event=event)
-        self.__effectiveBgColorDefault.set(default, event=event)
-        self.__effectiveBgColorSource.set(source, event=event)
+    def set_effective_bg_color(self, value, default, source, event=None):
+        self.__effective_bg_color_value.set(value, event=event)
+        self.__effective_bg_color_default.set(default, event=event)
+        self.__effective_bg_color_source.set(source, event=event)
 
     @patterns.computed_event_source
-    def setEffectiveIcon(self, value, source, event=None):
+    def set_effective_icon(self, value, source, event=None):
         # Icon has no default
-        self.__effectiveIconValue.set(value, event=event)
-        self.__effectiveIconSource.set(source, event=event)
+        self.__effective_icon_value.set(value, event=event)
+        self.__effective_icon_source.set(source, event=event)
 
     @patterns.computed_event_source
-    def setEffectiveFont(self, value, default, source, event=None):
-        self.__effectiveFontValue.set(value, event=event)
-        self.__effectiveFontDefault.set(default, event=event)
-        self.__effectiveFontSource.set(source, event=event)
+    def set_effective_font(self, value, default, source, event=None):
+        self.__effective_font_value.set(value, event=event)
+        self.__effective_font_default.set(default, event=event)
+        self.__effective_font_source.set(source, event=event)
 
     # --- Effective Event Handlers ---
 
     def _on_effective_fg_color_changed(self, event):
-        event.addSource(self, type=self.effectiveFgColorChangedEventType())
+        event.add_source(
+            self, type=self.effective_fg_color_changed_event_type()
+        )
 
     def _on_effective_bg_color_changed(self, event):
-        event.addSource(self, type=self.effectiveBgColorChangedEventType())
+        event.add_source(
+            self, type=self.effective_bg_color_changed_event_type()
+        )
 
     def _on_effective_icon_changed(self, event):
-        event.addSource(self, type=self.effectiveIconChangedEventType())
+        event.add_source(self, type=self.effective_icon_changed_event_type())
 
     def _on_effective_font_changed(self, event):
-        event.addSource(self, type=self.effectiveFontChangedEventType())
+        event.add_source(self, type=self.effective_font_changed_event_type())
 
     # --- Effective Event Types ---
 
     @classmethod
-    def effectiveFgColorChangedEventType(cls):
+    def effective_fg_color_changed_event_type(cls):
         return "effective.fgColor"
 
     @classmethod
-    def effectiveBgColorChangedEventType(cls):
+    def effective_bg_color_changed_event_type(cls):
         return "effective.bgColor"
 
     @classmethod
-    def effectiveIconChangedEventType(cls):
+    def effective_icon_changed_event_type(cls):
         return "effective.icon"
 
     @classmethod
-    def effectiveFontChangedEventType(cls):
+    def effective_font_changed_event_type(cls):
         return "effective.font"
 
     @classmethod
     def effective_style_event_types(cls):
         """The events of the styles the views draw."""
         return (
-            cls.effectiveFgColorChangedEventType(),
-            cls.effectiveBgColorChangedEventType(),
-            cls.effectiveFontChangedEventType(),
-            cls.effectiveIconChangedEventType(),
+            cls.effective_fg_color_changed_event_type(),
+            cls.effective_bg_color_changed_event_type(),
+            cls.effective_font_changed_event_type(),
+            cls.effective_icon_changed_event_type(),
         )
 
     @classmethod
-    def modificationEventTypes(cls):
+    def modification_event_types(cls):
         # Only invoke super if another class in the MRO provides it
-        parent = super(Object, cls)
-        if hasattr(parent, "modificationEventTypes"):
-            event_types = parent.modificationEventTypes()
+        parent = super()
+        if hasattr(parent, "modification_event_types"):
+            event_types = parent.modification_event_types()
         else:
             event_types = []
         return event_types + [
-            cls.subjectChangedEventType(),
-            cls.descriptionChangedEventType(),
-            cls.appearanceChangedEventType(),
-            cls.orderingChangedEventType(),
+            cls.subject_changed_event_type(),
+            cls.description_changed_event_type(),
+            cls.appearance_changed_event_type(),
+            cls.ordering_changed_event_type(),
         ]
 
 
 class CompositeObject(Object, patterns.ObservableComposite):
     def __init__(self, *args, **kwargs):
-        self.__expandedContexts = set(kwargs.pop("expandedContexts", []))
+        self.__expanded_contexts = set(kwargs.pop("expanded_contexts", []))
         super().__init__(*args, **kwargs)
 
     def set_parent(self, parent):
@@ -672,12 +687,12 @@ class CompositeObject(Object, patterns.ObservableComposite):
 
     def __getcopystate__(self):
         state = super().__getcopystate__()
-        state.update(dict(expandedContexts=self.expandedContexts()))
+        state.update(dict(expanded_contexts=self.expanded_contexts()))
         return state
 
     # Subject:
 
-    def subject(self, recursive=False):  # pylint: disable=W0221
+    def subject(self, recursive=False):
         subject = super().subject()
         if recursive and self.parent():
             subject = "%s -> %s" % (
@@ -692,61 +707,61 @@ class CompositeObject(Object, patterns.ObservableComposite):
             child.subject_changed_event(event)
 
     @staticmethod
-    def subjectSortFunction(**kwargs):
+    def subject_sort_function(**kwargs):
         """Function to pass to list.sort when sorting by subject."""
         recursive = kwargs.get("tree_mode", False)
-        if kwargs.get("sortCaseSensitive", False):
+        if kwargs.get("sort_case_sensitive", False):
             return lambda item: item.subject(recursive=recursive)
         else:
             return lambda item: item.subject(recursive=recursive).lower()
 
     # Description:
 
-    def description(self, recursive=False):  # pylint: disable=W0221,W0613
+    def description(self, recursive=False):
         # Allow for the recursive flag, but ignore it
         return super().description()
 
     # Expansion state:
 
-    # Note: expansion state is stored by context. A context is a simple string
-    # identifier (without comma's) to distinguish between different contexts,
-    # i.e. viewers. A composite object may be expanded in one context and
-    # collapsed in another.
+    # Note: expansion state is stored by context. A context is a simple
+    # string identifier (without comma's) to distinguish between
+    # different contexts, i.e. viewers. A composite object may be
+    # expanded in one context and collapsed in another.
 
-    def isExpanded(self, context="None"):
+    def is_expanded(self, context="None"):
         """Returns a boolean indicating whether the composite object is
         expanded in the specified context."""
-        return context in self.__expandedContexts
+        return context in self.__expanded_contexts
 
-    def expandedContexts(self):
+    def expanded_contexts(self):
         """Returns a list of contexts where this composite object is
         expanded."""
-        return list(self.__expandedContexts)
+        return list(self.__expanded_contexts)
 
     def expand(self, expand=True, context="None", notify=True):
         """Expands (or collapses) the composite object in the specified
         context."""
-        if expand == self.isExpanded(context):
+        if expand == self.is_expanded(context):
             return
         if expand:
-            self.__expandedContexts.add(context)
+            self.__expanded_contexts.add(context)
         else:
-            self.__expandedContexts.discard(context)
+            self.__expanded_contexts.discard(context)
         if notify:
             patterns.Event(
-                self.expansionChangedEventType(), self, expand
+                self.expansion_changed_event_type(), self, expand
             ).send()
 
     @classmethod
-    def expansionChangedEventType(cls):
-        """The event type used for notifying changes in the expansion state
-        of a composite object."""
+    def expansion_changed_event_type(cls):
+        """The event type used for notifying changes in the expansion
+        state of a composite object."""
         return "%s.expandedContexts" % cls.__name__.lower()
 
     # Event types:
 
     @classmethod
-    def modificationEventTypes(cls):
-        return super(CompositeObject, cls).modificationEventTypes() + [
-            cls.expansionChangedEventType()
+    def modification_event_types(cls):
+        return super().modification_event_types() + [
+            cls.expansion_changed_event_type()
         ]

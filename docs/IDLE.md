@@ -111,7 +111,7 @@ lazily on the first `get_idle_seconds()` call. It probes:
    `libwayland-client.so.0` with ctypes: the protocol's two
    interfaces are written out as `wayland-scanner` would generate
    them, and requests go through `wl_proxy_marshal_array_flags`
-   (Wayland 1.20+, Ubuntu 22.04 and later). `IdleQueryTest` checks
+   (Wayland 1.20+, Ubuntu 22.04 and later). `test_idle_query.py` checks
    those tables against the installed protocol files, since a
    mistake there crashes instead of raising.
 

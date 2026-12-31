@@ -24,6 +24,7 @@ import sys
 import time
 import unittest
 import atexit
+import fnmatch
 import ctypes
 import platform
 import re
@@ -144,9 +145,9 @@ start_display()
 # all its tests passed.
 import wx  # noqa: E402
 
-projectRoot = os.path.abspath("..")
-if projectRoot not in sys.path:
-    sys.path.insert(0, projectRoot)
+project_root = os.path.abspath("..")
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
 # The runtime patches taskcoach.py applies (hypertreelist, SetSize)
 import taskcoachlib.workarounds.monkeypatches  # noqa: F401,E402
@@ -216,7 +217,7 @@ def check_platform():
     )
 
 
-def skipOnPlatform(*platforms):
+def skip_on_platform(*platforms):
     """Decorator for unit tests that are to be skipped on specific
     platforms."""
 
@@ -333,8 +334,8 @@ class ChangeRecorder(list):
         super().__init__()
         from taskcoachlib import patterns
 
-        patterns.Publisher().registerObserver(
-            self.on_event, eventType=event_type
+        patterns.Publisher().register_observer(
+            self.on_event, event_type=event_type
         )
 
     def on_event(self, event):
@@ -367,26 +368,26 @@ def styled(item):
     return item
 
 
-class TestCase(unittest.TestCase, object):
-    def assertEqualLists(self, expected_list, actual_list):
+class TestCase(unittest.TestCase):
+    def assert_equal_lists(self, expected_list, actual_list):
         self.assertEqual(len(expected_list), len(actual_list))
         for item in expected_list:
             self.assertTrue(item in actual_list)
 
-    def registerObserver(self, eventType, eventSource=None):
+    def register_observer(self, event_type, event_source=None):
         if not hasattr(self, "events"):
-            self.events = []  # pylint: disable=W0201
-        from taskcoachlib import patterns  # pylint: disable=W0404
+            self.events = []
+        from taskcoachlib import patterns
 
-        patterns.Publisher().registerObserver(
-            self.onEvent, eventType=eventType, eventSource=eventSource
+        patterns.Publisher().register_observer(
+            self.on_event, event_type=event_type, event_source=event_source
         )
 
-    def onEvent(self, event):
+    def on_event(self, event):
         self.events.append(event)
 
     def setUp(self):
-        AbstractNotifier.disableNotifications()
+        AbstractNotifier.disable_notifications()
 
     def run(self, result=None):
         """An error inside an event handler fails the test it happens
@@ -412,20 +413,20 @@ class TestCase(unittest.TestCase, object):
     def set_main_window_task_file(self, window=None):
         """Give the test main window (default: the top window) a task
         file, as the app's main window has, for code that reads its
-        taskFile."""
-        from taskcoachlib import persistence  # pylint: disable=W0404
+        task_file."""
+        from taskcoachlib import persistence
 
         window = window or wx.GetApp().GetTopWindow()
         task_file = persistence.TaskFile()
-        window.taskFile = task_file
+        window.task_file = task_file
         self.addCleanup(task_file.stop)
         self.addCleanup(task_file.close)
         # Later tests share the top window
-        self.addCleanup(delattr, window, "taskFile")
+        self.addCleanup(delattr, window, "task_file")
 
     def tearDown(self):
-        # pylint: disable=W0404
-        # Prevent processing of pending events after the test has finished:
+        # Prevent processing of pending events after the test has
+        # finished:
         app = wx.GetApp()
         app.Disconnect(wx.ID_ANY)
         # That disconnected wx.CallAfter's handler, which it binds once:
@@ -450,7 +451,7 @@ class TestCase(unittest.TestCase, object):
 
         # A test that started the application leaves its wx.App current,
         # which has no settings: reset the harness's all the same
-        settings = getattr(app, "settings", None) or wxTestCase.app.settings
+        settings = getattr(app, "settings", None) or WxTestCase.app.settings
         config.settings.use(settings)
         settings.reset()
         settings.init("window", "theme", "light")
@@ -459,12 +460,12 @@ class TestCase(unittest.TestCase, object):
 class TestCaseFrame(wx.Frame):
     def __init__(self):
         super().__init__(None, wx.ID_ANY, "Frame")
-        self.toolbarPerspective = ""
+        self.toolbar_perspective = ""
 
-    def getToolBarPerspective(self):
-        return self.toolbarPerspective
+    def get_toolbar_perspective(self):
+        return self.toolbar_perspective
 
-    def AddBalloonTip(self, *args, **kwargs):
+    def add_balloon_tip(self, *args, **kwargs):
         pass
 
 
@@ -514,8 +515,7 @@ def display_report():
     return "\n".join(lines)
 
 
-class wxTestCase(TestCase):
-    # pylint: disable=W0404
+class WxTestCase(TestCase):
     try:
         app = wx.App(0)
     except (SystemError, SystemExit):
@@ -582,24 +582,23 @@ class TestResultWithTimings(unittest.TextTestResult):
 class TextTestRunnerWithTimings(unittest.TextTestRunner):
     def __init__(self, nr_tests_to_report, time_tests=False, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._timeTests = time_tests
-        self._nrTestsToReport = nr_tests_to_report
+        self._time_tests = time_tests
+        self._nr_tests_to_report = nr_tests_to_report
 
     def _makeResult(self):
         return TestResultWithTimings(
             self.stream, self.descriptions, self.verbosity
         )
 
-    def run(self, *args, **kwargs):  # pylint: disable=W0221
+    def run(self, *args, **kwargs):
         result = super().run(*args, **kwargs)
-        if self._timeTests:
+        if self._time_tests:
             sortable_timings = [
-                (timing, test)
-                for test, timing in list(result._timings.items())
-            ]  # pylint: disable=W0212
+                (timing, test) for test, timing in result._timings.items()
+            ]
             sortable_timings.sort(reverse=True)
-            print("\n%d slowest tests:" % self._nrTestsToReport)
-            for timing, test in sortable_timings[: self._nrTestsToReport]:
+            print("\n%d slowest tests:" % self._nr_tests_to_report)
+            for timing, test in sortable_timings[: self._nr_tests_to_report]:
                 print("%s (%.2f)" % (test, timing))
         return result
 
@@ -608,9 +607,9 @@ class AllTests(unittest.TestSuite):
     def __init__(self, options, test_files=None):
         super().__init__()
         self._options = options
-        self.loadAllTests(test_files or [])
+        self.load_all_tests(test_files or [])
 
-    def filenameToModuleName(self, filename):
+    def filename_to_module_name(self, filename):
         if filename == os.path.abspath(filename):
             # Strip current working directory to get the relative path:
             filename = filename[len(os.getcwd() + os.sep) :]
@@ -618,20 +617,20 @@ class AllTests(unittest.TestSuite):
         module = module.replace("/", ".")
         return module[:-3]  # strip '.py'
 
-    def loadAllTests(self, test_files):
+    def load_all_tests(self, test_files):
         testloader = unittest.TestLoader()
         for filename in test_files or catalog(self._options):
-            module_name = self.filenameToModuleName(filename)
+            module_name = self.filename_to_module_name(filename)
             # Importing the module is not strictly necessary because
-            # loadTestsFromName will do that too as a side effect. But if the
-            # test module contains errors our import will raise an exception
-            # while loadTestsFromName ignores exceptions when importing from
-            # modules.
+            # loadTestsFromName will do that too as a side effect. But
+            # if the test module contains errors our import will raise
+            # an exception while loadTestsFromName ignores exceptions
+            # when importing from modules.
             __import__(module_name)
             suite = testloader.loadTestsFromName(module_name)
-            self.addTests(suite._tests)  # pylint: disable=W0212
+            self.addTests(suite._tests)
 
-    def runTests(self):
+    def run_tests(self):
         testrunner = TextTestRunnerWithTimings(
             verbosity=self._options.verbosity,
             time_tests=self._options.time,
@@ -640,20 +639,15 @@ class AllTests(unittest.TestSuite):
         return testrunner.run(self)
 
     @staticmethod
-    def getTestFilesFromDir(directory):
-        return AllTests.getFilesFromDir(directory, "Test.py")
-
-    @staticmethod
-    def getFilesFromDir(directory, extension):
+    def get_test_files_from_dir(directory):
+        """Every test_*.py in the directory and its folders."""
         result = []
-        for root, dirs, filenames in os.walk(
-            directory
-        ):  # pylint: disable=W0612
+        for root, dirs, filenames in os.walk(directory):
             result.extend(
                 [
                     os.path.join(root, filename)
                     for filename in filenames
-                    if filename.endswith(extension)
+                    if fnmatch.fnmatch(filename, "test_*.py")
                 ]
             )
         return result
@@ -671,7 +665,7 @@ def catalog(options):
         filename
         for directory, selected in parts
         if selected
-        for filename in AllTests.getTestFilesFromDir(directory)
+        for filename in AllTests.get_test_files_from_dir(directory)
     )
 
 
@@ -729,7 +723,7 @@ class TestOptionParser(config.OptionParser):
     def __init__(self):
         super().__init__(usage="usage: %prog [options] [testfiles]")
 
-    def testoutputOptionGroup(self):
+    def testoutput_option_group(self):
         testoutput = config.OptionGroup(
             self,
             "Test output",
@@ -775,7 +769,7 @@ class TestOptionParser(config.OptionParser):
         )
         return testoutput
 
-    def profileOptionGroup(self):
+    def profile_option_group(self):
         profile = config.OptionGroup(
             self,
             "Profiling",
@@ -839,7 +833,7 @@ class TestOptionParser(config.OptionParser):
         )
         return profile
 
-    def testselectionOptionGroup(self):
+    def testselection_option_group(self):
         testselection = config.OptionGroup(
             self, "Test selection", "Options to determine which tests to run."
         )
@@ -866,7 +860,7 @@ class TestOptionParser(config.OptionParser):
 
         return testselection
 
-    def parse_args(self):  # pylint: disable=W0221
+    def parse_args(self):
         options, args = super().parse_args()
         if options.profile_report_only:
             options.profile = True
@@ -891,8 +885,8 @@ class TestProfiler:
         self._logfile = logfile
         self._options = options
 
-    def reportLastRun(self):
-        import pstats  # pylint: disable=W0404
+    def report_last_run(self):
+        import pstats
 
         stats = pstats.Stats(self._logfile)
         stats.strip_dirs()
@@ -906,19 +900,19 @@ class TestProfiler:
         if self._options.profile_callees:
             stats.print_callees()
 
-    def run(self, tests, command="runTests"):
+    def run(self, tests, command="run_tests"):
         """Profile the tests and report; false when a test failed,
         which leaves no profile to report."""
         if self._options.profile_report_only:
-            self.reportLastRun()
+            self.report_last_run()
             return True
         succeeded = self.profile(tests, command)
         if succeeded:
-            self.reportLastRun()
+            self.report_last_run()
         return succeeded
 
-    def profile(self, tests, command):  # pylint: disable=W0613
-        import cProfile  # pylint: disable=W0404
+    def profile(self, tests, command):
+        import cProfile
 
         _locals = dict(locals())
         cProfile.runctx(
@@ -938,15 +932,19 @@ class TestProfiler:
 
 if __name__ == "__main__":
     logging.basicConfig()
-    theOptions, theTestFiles = TestOptionParser().parse_args()
+    the_options, the_test_files = TestOptionParser().parse_args()
     check_platform()
-    if theOptions.profile:
+    if the_options.profile:
         # In one process: the profile covers the selection as a whole
-        profiler = TestProfiler(theOptions)
-        if not profiler.run(AllTests(theOptions, theTestFiles)):
+        profiler = TestProfiler(the_options)
+        if not profiler.run(AllTests(the_options, the_test_files)):
             sys.exit(1)
-    elif len(theTestFiles) == 1:
-        if not AllTests(theOptions, theTestFiles).runTests().wasSuccessful():
+    elif len(the_test_files) == 1:
+        if (
+            not AllTests(the_options, the_test_files)
+            .run_tests()
+            .wasSuccessful()
+        ):
             sys.exit(1)
     else:
-        sys.exit(run_catalog(theOptions, theTestFiles))
+        sys.exit(run_catalog(the_options, the_test_files))

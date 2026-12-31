@@ -44,7 +44,7 @@ numericctrl.py:
 
 currencyctrl.py:
   CurrencyCtrl(NumericCtrl)
-      decimal_places = locale frac_digits (default 2)
+      decimal_places = the preference, else locale frac_digits, else 2
 ```
 
 See [MONETARY_CONTROLS.md](MONETARY_CONTROLS.md) for `CurrencyCtrl` details.
@@ -72,23 +72,23 @@ internally, regardless of display locale.
 
 ### SetValue(float)
 
-Formats the float for display using locale decimal. Updates `_lastSetValue`
+Formats the float for display using locale decimal. Updates `_last_set_value`
 (the domain reference value) and fires `EVT_VALUE_CHANGED`.
 
 ---
 
 ## Blur-Time Validation
 
-The control stores `_lastSetValue` — updated only by `SetValue(float)` (called
-by the constructor and by `AttributeSync` when pushing domain values). This
-tracks what the domain last told the control to display.
+The control stores `_last_set_value`: set by the constructor, by
+`SetValue(float)` (called by `AttributeSync` when pushing domain values) and
+on a valid blur (step 3). It is the last valid value.
 
-On focus loss (`_onKillFocus`):
+On focus loss (`_on_kill_focus`):
 
 1. Read raw text from control
 2. Replace locale decimal with `.`, try `float()`
-3. **If valid:** update `_lastSetValue`, format display, fire `EVT_VALUE_CHANGED`
-4. **If invalid:** revert display to `_format(_lastSetValue)`, do NOT fire
+3. **If valid:** update `_last_set_value`, format display, fire `EVT_VALUE_CHANGED`
+4. **If invalid:** revert display to `_format(_last_set_value)`, do NOT fire
    `EVT_VALUE_CHANGED` (nothing changed in the domain)
 
 Empty field is treated as `0.0`.
@@ -102,7 +102,7 @@ Reuses the existing `EVT_VALUE_CHANGED` / `ValueChangedEvent` from
 and now `NumericCtrl`.
 
 Fires from:
-- `_onKillFocus` — after successful blur validation (user finished editing)
+- `_on_kill_focus` — after successful blur validation (user finished editing)
 - `SetValue()` — when called programmatically (domain pushed a new value)
 
 `AttributeSync` binds `EVT_VALUE_CHANGED` instead of `EVT_KILL_FOCUS`, as
@@ -122,7 +122,7 @@ for every `MaskedFieldsCtrl`-based control
 
 ### Input parsing
 
-`GetValue()` and `_onKillFocus` replace the locale decimal with `"."` before
+`GetValue()` and `_on_kill_focus` replace the locale decimal with `"."` before
 calling `float()`.
 
 ### Fallback chain
@@ -164,7 +164,7 @@ Modern best practice for numeric input fields ([Smashing Magazine](https://www.s
   frustrating workarounds and confusing behavior.
 - **Allow free typing**, then validate and correct on blur.
 - **Revert to last valid value** on invalid input (not 0.00). The domain value
-  via `_lastSetValue` provides the revert target.
+  via `_last_set_value` provides the revert target.
 - **No error messages** — these fields sync to the domain model on blur via
   `AttributeSync`. Inline errors with no resolution path would just sit there.
 - **Never trap focus** — universally discouraged UX pattern.

@@ -15,20 +15,23 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-Simple time/duration controls with explicit subfields and translatable labels.
+Simple time/duration controls with explicit subfields and translatable
+labels.
 
-Visually identical to smartdatetimectrl Entry controls - single painted field
-with navigable subfields. Uses explicit element lists instead of format strings.
+Visually identical to smartdatetimectrl Entry controls - single painted
+field with navigable subfields. Uses explicit element lists instead of
+format strings.
 
 Elements list:
-- Tuple: (fieldType, value) or (fieldType, value, choices) - numeric subfield
+- Tuple: (fieldType, value) or (fieldType, value, choices) - numeric
+  subfield
 - ("literal", "text") - static text label (use _() for translation)
 
 Example:
     elements = [
-        ("day", 1),                    # day field, no dropdown
+        ("day", 1),  # day field, no dropdown
         ("literal", "d "),
-        ("hour", 2, [8, 9, 10, 17]),   # hour field with dropdown choices
+        ("hour", 2, [8, 9, 10, 17]),  # hour field with choices
         ("literal", ":"),
         ("minute", 30, [0, 15, 30, 45]),
     ]
@@ -42,27 +45,32 @@ Dropdown Choices - Static or Dynamic:
     # Dynamic choices (evaluated each time dropdown opens):
     hour_choices=lambda: get_hour_choices_from_settings(settings)
 
-    Dynamic choices are useful when preferences may change while the control
-    is open (e.g., user changes "Minutes between suggested times" in prefs).
+    Dynamic choices are useful when preferences may change while the
+    control is open (e.g., user changes "Minutes between suggested
+    times" in prefs).
 
 IMPORTANT - Focus Event Handling for External Code:
     When binding EVT_KILL_FOCUS or EVT_SET_FOCUS to these controls from
     external code (e.g., editor dialogs, forms), the handler MUST call
-    event.Skip() to allow the event to propagate to the control's internal
-    focus handlers. Without event.Skip(), the control will not update its
-    visual focus state (highlight won't clear on focus loss).
+    event.Skip() to allow the event to propagate to the control's
+    internal focus handlers. Without event.Skip(), the control will not
+    update its visual focus state (highlight won't clear on focus loss).
 
     Example (in editor.py or similar):
         # Binding in external code
-        self._durationCtrl.Bind(wx.EVT_KILL_FOCUS, self.onDurationFocusLost)
+        self._duration_ctrl.Bind(
+            wx.EVT_KILL_FOCUS, self.on_duration_focus_lost
+        )
 
-        def onDurationFocusLost(self, event):
+        def on_duration_focus_lost(self, event):
             # Do your processing...
-            self.saveValue()
-            event.Skip()  # REQUIRED - allows control to update focus state
+            self.save_value()
+            # REQUIRED - allows control to update focus state
+            event.Skip()
 
-    This is a fundamental wxPython/wxWidgets rule: focus event handlers should
-    almost always call event.Skip() to allow default handling and propagation.
+    This is a fundamental wxPython/wxWidgets rule: focus event handlers
+    should almost always call event.Skip() to allow default handling and
+    propagation.
 """
 
 import wx
@@ -79,23 +87,26 @@ from taskcoachlib.tools import wxhelper
 from taskcoachlib.widgets import skipfocus
 from taskcoachlib.domain import date
 
-# =============================================================================
+# ======================================================================
 # Helper Functions
-# =============================================================================
+# ======================================================================
 
 
-def getTextCtrlContentOffset():
-    """Get the content offset for custom-painted controls that use DrawTextCtrl.
+def get_text_ctrl_content_offset():
+    """Get the content offset for custom-painted controls that use
+    DrawTextCtrl.
 
-    Returns (offsetX, offsetY) - the total offset from control edge to content.
-    This includes:
+    Returns (offsetX, offsetY) - the total offset from control edge to
+    content. This includes:
     - Border padding (SYS_EDGE): The 3D border drawn by DrawTextCtrl
-    - Inner gap (SYS_BORDER): The 1px gap between border and content in standard controls
+    - Inner gap (SYS_BORDER): The 1px gap between border and content in
+      standard controls
 
-    Falls back to sensible defaults if metrics are unsupported (-1 on some platforms).
+    Falls back to sensible defaults if metrics are unsupported (-1 on
+    some platforms).
 
     Usage:
-        offsetX, offsetY = getTextCtrlContentOffset()
+        offsetX, offsetY = get_text_ctrl_content_offset()
         # Draw content starting at (offsetX, offsetY)
         # Content width = controlWidth - offsetX * 2
     """
@@ -107,7 +118,8 @@ def getTextCtrlContentOffset():
     if border_pad_y < 0:
         border_pad_y = 2
 
-    # Inner gap between border and content (1px gap in standard controls)
+    # Inner gap between border and content (1px gap in standard
+    # controls)
     inner_gap_x = wx.SystemSettings.GetMetric(wx.SYS_BORDER_X)
     inner_gap_y = wx.SystemSettings.GetMetric(wx.SYS_BORDER_Y)
     if inner_gap_x < 0:
@@ -118,20 +130,24 @@ def getTextCtrlContentOffset():
     return (border_pad_x + inner_gap_x, border_pad_y + inner_gap_y)
 
 
-def getLocaleDateFormat(override=None):
-    """Detect or return the date format based on locale or override setting.
+def get_locale_date_format(override=None):
+    """Detect or return the date format based on locale or override
+    setting.
 
     Args:
         override: Optional format string to override locale detection.
-                  Format: "XYZ?" where XYZ is field order (Y=year, M=month, D=day)
-                  and ? is separator. E.g., "YMD-", "MDY/", "DMY.", "DMY/"
+                  Format: "XYZ?" where XYZ is field order (Y=year,
+                  M=month, D=day) and ? is separator. E.g., "YMD-",
+                  "MDY/", "DMY.", "DMY/"
 
     Returns a tuple: (field_order, separator)
-    - field_order: list of field names in display order, e.g., ['month', 'date_day', 'year']
-    - separator: the separator character used between fields, e.g., '/' or '-' or '.'
+    - field_order: list of field names in display order, e.g., ['month',
+      'date_day', 'year']
+    - separator: the separator character used between fields, e.g., '/'
+      or '-' or '.'
 
-    This mimics the approach from smartdatetimectrl.py to ensure the same
-    locale-aware date formatting.
+    This mimics the approach from smartdatetimectrl.py to ensure the
+    same locale-aware date formatting.
     """
     # Override grammar: 3 chars from {Y, M, D} followed by a separator,
     # e.g. "YMD-", "MDY/". Raises IndexError/KeyError on malformed input
@@ -144,7 +160,8 @@ def getLocaleDateFormat(override=None):
         return (field_order, separator)
 
     # Use a test date with unique values that are easy to identify:
-    # year=3333, month=11, day=22 - these won't be confused with each other
+    # year=3333, month=11, day=22 - these won't be confused with each
+    # other
     test_date = datetime.date(year=3333, month=11, day=22)
     formatted = test_date.strftime("%x")
 
@@ -170,7 +187,8 @@ def getLocaleDateFormat(override=None):
     components.sort(key=lambda x: x[0])
     field_order = [comp[1] for comp in components]
 
-    # Detect the separator by finding the first non-digit character after the first field
+    # Detect the separator by finding the first non-digit character
+    # after the first field
     # Common separators: '/', '-', '.'
     separator = "-"  # Default to ISO style
     for char in formatted:
@@ -181,12 +199,12 @@ def getLocaleDateFormat(override=None):
     return (field_order, separator)
 
 
-def getDetectedLocaleDateFormat():
+def get_detected_locale_date_format():
     """Get the auto-detected locale date format (ignoring any override).
 
-    Returns a tuple: (field_order, separator) detected from strftime("%x").
-    """
-    return getLocaleDateFormat(override=None)
+    Returns a tuple: (field_order, separator) detected from
+    strftime("%x")."""
+    return get_locale_date_format(override=None)
 
 
 # The date and time formats as the application started with them, as
@@ -201,28 +219,28 @@ def _format_at_start(option):
     return _formats_at_start[option]
 
 
-def getDateFormatFromSettings():
+def get_date_format_from_settings():
     """Get the date format override from user settings.
 
-    Returns the format string (e.g., "YMD-", "MDY/") or empty string for automatic.
-    """
+    Returns the format string (e.g., "YMD-", "MDY/") or empty string for
+    automatic."""
     return _format_at_start("dateformat")
 
 
-def getEffectiveDateFormat():
+def get_effective_date_format():
     """Get the effective date format, respecting user settings.
 
-    Returns a tuple: (field_order, separator) based on settings or locale detection.
-    """
-    override = getDateFormatFromSettings()
-    return getLocaleDateFormat(override=override if override else None)
+    Returns a tuple: (field_order, separator) based on settings or
+    locale detection."""
+    override = get_date_format_from_settings()
+    return get_locale_date_format(override=override if override else None)
 
 
-def getDetectedLocaleTimeFormat():
+def get_detected_locale_time_format():
     """Detect locale time format (12-hour vs 24-hour).
 
-    Returns "12" if locale uses 12-hour format with AM/PM, "24" otherwise.
-    """
+    Returns "12" if locale uses 12-hour format with AM/PM, "24"
+    otherwise."""
     # Test with a time that would show AM/PM indicator
     test_time = datetime.time(hour=14, minute=30)
     formatted = test_time.strftime("%X")  # Locale's time format
@@ -242,7 +260,7 @@ def getDetectedLocaleTimeFormat():
     return "24"
 
 
-def getTimeFormatFromSettings():
+def get_time_format_from_settings():
     """Get the time format override from user settings.
 
     Returns "24", "12", or "" for automatic.
@@ -250,7 +268,7 @@ def getTimeFormatFromSettings():
     return _format_at_start("timeformat")
 
 
-def getEffectiveTimeFormat():
+def get_effective_time_format():
     """Get the effective time format, respecting user settings.
 
     Returns "24" or "12".
@@ -258,11 +276,11 @@ def getEffectiveTimeFormat():
     When set to automatic (empty string), detects from system locale.
     Default setting is "24" to match original design.
     """
-    override = getTimeFormatFromSettings()
+    override = get_time_format_from_settings()
     if override in ("24", "12"):
         return override
     # Automatic: detect from system locale
-    return getDetectedLocaleTimeFormat()
+    return get_detected_locale_time_format()
 
 
 def get_default_hour_choices(time_format=None):
@@ -279,7 +297,7 @@ def get_default_hour_choices(time_format=None):
         list of hour values for dropdown
     """
     if time_format is None:
-        time_format = getEffectiveTimeFormat()
+        time_format = get_effective_time_format()
     if time_format == "12":
         return list(range(1, 13))
     # 24-hour mode: use working hours from settings
@@ -289,7 +307,7 @@ def get_default_hour_choices(time_format=None):
     return list(range(start, min(end + 1, 24)))
 
 
-def getDefaultMinuteChoices():
+def get_default_minute_choices():
     """Get default minute choices for TimeCtrl dropdowns from settings.
 
     Returns minutes based on effortminuteinterval setting.
@@ -301,7 +319,7 @@ def getDefaultMinuteChoices():
     return list(range(0, 60, interval))
 
 
-def getDefaultSecondChoices():
+def get_default_second_choices():
     """Get default second choices for TimeCtrl dropdowns from settings.
 
     Returns seconds based on effortsecondinterval setting.
@@ -313,7 +331,7 @@ def getDefaultSecondChoices():
     return list(range(0, 60, interval))
 
 
-def getDefaultDayChoices():
+def get_default_day_choices():
     """Get default day choices for DurationCtrl dropdowns.
 
     Returns:
@@ -322,7 +340,7 @@ def getDefaultDayChoices():
     return [0, 1, 2, 3, 5, 7, 14, 21, 28, 30, 60, 90]
 
 
-def getDefaultDurationHourChoices():
+def get_default_duration_hour_choices():
     """Get default hour choices for DurationCtrl dropdowns.
 
     Returns a pattern suitable for duration entry (not time-of-day).
@@ -333,7 +351,7 @@ def getDefaultDurationHourChoices():
     return [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20]
 
 
-def getCalendarColours():
+def get_calendar_colours():
     """Get the active calendar colour set based on current theme mode.
 
     Returns a dict with keys: 'weekday_header_bg', 'weekday_header_fg',
@@ -369,7 +387,8 @@ def getCalendarColours():
 
 
 def monthcalendarex(year, month, weeks=0):
-    """Return a matrix of (year, month, day) tuples for a calendar month display.
+    """Return a matrix of (year, month, day) tuples for a calendar month
+    display.
 
     Includes days from previous/next months to fill complete weeks.
     The weeks parameter adds extra weeks before and after the month.
@@ -399,7 +418,8 @@ def monthcalendarex(year, month, weeks=0):
 
 # Field type definitions: (width, min, max, pad_zeros)
 # The control knows these field types internally
-# pad_zeros: True = pad with zeros (hours, minutes), False = no padding (days)
+# pad_zeros: True = pad with zeros (hours, minutes), False = no padding
+# (days)
 # Dropdown choices must be provided by caller - no defaults
 FIELD_TYPES = {
     # Duration/time fields
@@ -416,9 +436,9 @@ FIELD_TYPES = {
 }
 
 
-# =============================================================================
+# ======================================================================
 # Event Types
-# =============================================================================
+# ======================================================================
 
 wxEVT_POPUP_DISMISS = wx.NewEventType()
 EVT_POPUP_DISMISS = wx.PyEventBinder(wxEVT_POPUP_DISMISS)
@@ -431,7 +451,8 @@ EVT_VALUE_CHANGED = wx.PyEventBinder(wxEVT_VALUE_CHANGED, 1)
 
 
 class ValueChangedEvent(wx.PyCommandEvent):
-    """Event fired when a control's value changes (live, before focus loss)."""
+    """Event fired when a control's value changes (live, before focus
+    loss)."""
 
     def __init__(self, owner):
         super().__init__(wxEVT_VALUE_CHANGED, owner.GetId())
@@ -458,13 +479,14 @@ class ChoiceSelectedEvent(wx.PyCommandEvent):
         return self.__value
 
 
-# =============================================================================
+# ======================================================================
 # Popup Window Classes
-# =============================================================================
+# ======================================================================
 
 
 class _PopupWindow(wx.Dialog):
-    """Popup window base class. wx.PopupWindow doesn't work well cross-platform."""
+    """Popup window base class. wx.PopupWindow doesn't work well
+    cross-platform."""
 
     def __init__(self, *args, **kwargs):
         kwargs["style"] = (
@@ -474,20 +496,21 @@ class _PopupWindow(wx.Dialog):
             kwargs["style"] |= wx.WANTS_CHARS
         super().__init__(*args, **kwargs)
 
-        # No border on panel - DrawTextCtrl handles border and focus styling
+        # No border on panel - DrawTextCtrl handles border and focus
+        # styling
         style = wx.BORDER_NONE
         if "__WXMSW__" in wx.PlatformInfo:
             style |= wx.WANTS_CHARS
         self.__interior = wx.Panel(self, style=style)
         self._dismissed = False
 
-        self.Bind(wx.EVT_ACTIVATE, self._onActivate)
+        self.Bind(wx.EVT_ACTIVATE, self._on_activate)
         if "__WXMAC__" in wx.PlatformInfo:
-            self.Bind(wx.EVT_CHAR, self._onChar)
+            self.Bind(wx.EVT_CHAR, self._on_char)
         else:
-            self.__interior.Bind(wx.EVT_CHAR, self._onChar)
+            self.__interior.Bind(wx.EVT_CHAR, self._on_char)
 
-        self.Fill(self.__interior)
+        self.fill(self.__interior)
 
         sizer = wx.BoxSizer()
         sizer.Add(self.__interior, 1, wx.EXPAND)
@@ -496,7 +519,7 @@ class _PopupWindow(wx.Dialog):
     def interior(self):
         return self.__interior
 
-    def Fill(self, interior):
+    def fill(self, interior):
         """Override to populate the popup interior."""
         pass
 
@@ -524,14 +547,14 @@ class _PopupWindow(wx.Dialog):
         self.ProcessEvent(PopupDismissEvent(self))
         patterns.later.call(self, 100, self.Destroy)
 
-    def _onChar(self, event):
-        if not self.HandleKey(event):
-            self.GetParent().OnChar(event)
+    def _on_char(self, event):
+        if not self.handle_key(event):
+            self.GetParent().on_char(event)
 
-    def HandleKey(self, event):
+    def handle_key(self, event):
         return False
 
-    def _onActivate(self, event):
+    def _on_activate(self, event):
         if event.GetActive():
             event.Skip()
         else:
@@ -543,27 +566,27 @@ class _ChoicesPopup(_PopupWindow):
 
     def __init__(self, choices, value, min_width, font, *args, **kwargs):
         self.__choices = choices
-        self.__highlightedValue = (
+        self.__highlighted_value = (
             value  # Currently highlighted (mouse or keys)
         )
-        self.__minWidth = min_width  # Minimum width to match field
+        self.__min_width = min_width  # Minimum width to match field
         self.__font = font  # Font from parent control
         super().__init__(*args, **kwargs)
 
-    def Fill(self, interior):
-        interior.Bind(wx.EVT_PAINT, self._onPaint)
-        interior.Bind(wx.EVT_LEFT_UP, self._onLeftUp)
-        interior.Bind(wx.EVT_MOTION, self._onMotion)
-        interior.Bind(wx.EVT_LEAVE_WINDOW, self._onLeaveWindow)
-        self.SetClientSize(self._getExtent(wx.ClientDC(interior)))
+    def fill(self, interior):
+        interior.Bind(wx.EVT_PAINT, self._on_paint)
+        interior.Bind(wx.EVT_LEFT_UP, self._on_left_up)
+        interior.Bind(wx.EVT_MOTION, self._on_motion)
+        interior.Bind(wx.EVT_LEAVE_WINDOW, self._on_leave_window)
+        self.SetClientSize(self._get_extent(wx.ClientDC(interior)))
 
-    def _getExtent(self, dc):
+    def _get_extent(self, dc):
         dc.SetFont(self.__font)
-        max_w = self.__minWidth  # Start with minimum width from field
+        max_w = self.__min_width  # Start with minimum width from field
         # Standard item padding: 2px vertical, 4px horizontal
         v_pad = 2
         h_pad = 4
-        content_offset_x, content_offset_y = getTextCtrlContentOffset()
+        content_offset_x, content_offset_y = get_text_ctrl_content_offset()
         tot_h = 0
         for label, value in self.__choices:
             tw, th = dc.GetTextExtent(str(label))
@@ -574,13 +597,14 @@ class _ChoicesPopup(_PopupWindow):
             tot_h + content_offset_y * 2,
         )
 
-    def _onPaint(self, event):
+    def _on_paint(self, event):
         dc = wx.PaintDC(event.GetEventObject())
         win = event.GetEventObject()
         w, h = self.GetClientSize()
         renderer = wx.RendererNative.Get()
 
-        # Draw text control frame with editing focus highlight (blue ring)
+        # Draw text control frame with editing focus highlight (blue
+        # ring)
         renderer.DrawTextCtrl(win, dc, wx.Rect(0, 0, w, h), wx.CONTROL_FOCUSED)
 
         dc.SetFont(self.__font)
@@ -588,7 +612,7 @@ class _ChoicesPopup(_PopupWindow):
         # Standard item padding
         v_pad = 2
         h_pad = 4
-        content_offset_x, content_offset_y = getTextCtrlContentOffset()
+        content_offset_x, content_offset_y = get_text_ctrl_content_offset()
         y = content_offset_y
 
         for label, value in self.__choices:
@@ -598,10 +622,11 @@ class _ChoicesPopup(_PopupWindow):
                 content_offset_x, y, w - content_offset_x * 2, item_h
             )
 
-            is_highlighted = value == self.__highlightedValue
+            is_highlighted = value == self.__highlighted_value
 
             if is_highlighted:
-                # Use native selection rectangle rendering (fully highlighted)
+                # Use native selection rectangle rendering (fully
+                # highlighted)
                 renderer.DrawItemSelectionRect(
                     win,
                     dc,
@@ -624,32 +649,32 @@ class _ChoicesPopup(_PopupWindow):
 
             y += item_h
 
-    def __highlightedIndex(self):
+    def __highlighted_index(self):
         for idx, (label, value) in enumerate(self.__choices):
-            if value == self.__highlightedValue:
+            if value == self.__highlighted_value:
                 return idx
         return 0
 
-    def HandleKey(self, event):
+    def handle_key(self, event):
         key_code = event.GetKeyCode()
         if key_code == wx.WXK_UP:
-            self.__highlightedValue = self.__choices[
-                (self.__highlightedIndex() + len(self.__choices) - 1)
+            self.__highlighted_value = self.__choices[
+                (self.__highlighted_index() + len(self.__choices) - 1)
                 % len(self.__choices)
             ][1]
             self.Refresh()
             return True
 
         if key_code == wx.WXK_DOWN:
-            self.__highlightedValue = self.__choices[
-                (self.__highlightedIndex() + 1) % len(self.__choices)
+            self.__highlighted_value = self.__choices[
+                (self.__highlighted_index() + 1) % len(self.__choices)
             ][1]
             self.Refresh()
             return True
 
         if key_code == wx.WXK_RETURN:
             self.ProcessEvent(
-                ChoiceSelectedEvent(self, self.__highlightedValue)
+                ChoiceSelectedEvent(self, self.__highlighted_value)
             )
             return True
 
@@ -659,9 +684,9 @@ class _ChoicesPopup(_PopupWindow):
 
         return False
 
-    def _onLeftUp(self, event):
+    def _on_left_up(self, event):
         v_pad = 2
-        _, content_offset_y = getTextCtrlContentOffset()
+        _, content_offset_y = get_text_ctrl_content_offset()
         y = content_offset_y
         dc = wx.ClientDC(event.GetEventObject())
         dc.SetFont(self.__font)
@@ -673,10 +698,10 @@ class _ChoicesPopup(_PopupWindow):
                 break
             y += item_h
 
-    def _onMotion(self, event):
+    def _on_motion(self, event):
         """Track mouse movement to highlight item under cursor."""
         v_pad = 2
-        _, content_offset_y = getTextCtrlContentOffset()
+        _, content_offset_y = get_text_ctrl_content_offset()
         y = content_offset_y
         dc = wx.ClientDC(event.GetEventObject())
         dc.SetFont(self.__font)
@@ -690,22 +715,24 @@ class _ChoicesPopup(_PopupWindow):
             y += item_h
         if (
             new_highlight is not None
-            and new_highlight != self.__highlightedValue
+            and new_highlight != self.__highlighted_value
         ):
-            self.__highlightedValue = new_highlight
+            self.__highlighted_value = new_highlight
             self.Refresh()
 
-    def _onLeaveWindow(self, event):
-        """Mouse left popup - keep current highlight (don't clear it)."""
-        # Don't clear highlight when mouse leaves - standard dropdown behavior
+    def _on_leave_window(self, event):
+        """Mouse left popup - keep current highlight (don't clear
+        it)."""
+        # Don't clear highlight when mouse leaves - standard dropdown
+        # behavior
 
 
-# =============================================================================
+# ======================================================================
 # Drawing Helpers
-# =============================================================================
+# ======================================================================
 
 
-def drawFocusRect(win, dc, x, y, w, h):
+def draw_focus_rect(win, dc, x, y, w, h):
     """Draw focus highlight rectangle using native rendering."""
     rect = wx.Rect(int(x), int(y), int(w), int(h))
     wx.RendererNative.Get().DrawItemSelectionRect(
@@ -729,16 +756,16 @@ class NumericField:
     ):
         self.__name = name
         self.__width = width
-        self.__minVal = min_val
-        self.__maxVal = max_val
+        self.__min_val = min_val
+        self.__max_val = max_val
         self.__value = max(min_val, min(max_val, value))
-        self.__choices = None  # Will be set by SetChoices
+        self.__choices = None  # Will be set by set_choices
         self.__observer = observer
-        self.__padZeros = pad_zeros
-        self.__digitCount = 0  # Number of digits typed in current entry
-        self.__lastKeyTime = 0  # Timestamp of last digit keystroke
-        self._negativePrefix = False  # If True, paint "-" before value
-        self.SetChoices(choices)  # Use SetChoices for proper handling
+        self.__pad_zeros = pad_zeros
+        self.__digit_count = 0  # Number of digits typed in current entry
+        self.__last_key_time = 0  # Timestamp of last digit keystroke
+        self._negative_prefix = False  # If True, paint "-" before value
+        self.set_choices(choices)  # Use set_choices for proper handling
 
     @property
     def name(self):
@@ -749,10 +776,11 @@ class NumericField:
 
     def SetValue(self, value):
         old_value = self.__value
-        value = max(self.__minVal, min(self.__maxVal, int(value)))
+        value = max(self.__min_val, min(self.__max_val, int(value)))
         self.__value = value
-        # Always validate (e.g., DateComboCustomCtrl adjusts day when month changes)
-        result = self.__observer.ValidateChange(self, value)
+        # Always validate (e.g., DateComboCustomCtrl adjusts day when
+        # month changes)
+        result = self.__observer.validate_change(self, value)
         if result is None:
             # Validation rejected - restore old value
             self.__value = old_value
@@ -763,18 +791,19 @@ class NumericField:
         self.__observer.Refresh()
         self.__observer.Update()  # Force immediate repaint
 
-    def SetRawValue(self, value):
+    def set_raw_value(self, value):
         """Store value without clamping - used during typing."""
         self.__value = int(value)
         self.__observer.Refresh()
         self.__observer.Update()
 
-    def GetChoices(self):
-        """Get choices for dropdown. If choices is callable, call it to get fresh values.
+    def get_choices(self):
+        """Get choices for dropdown. If choices is callable, call it to
+        get fresh values.
 
         Choices are returned in tuple format: [(label, value), ...]
-        If the source provides simple values [1, 2, 3], they are converted automatically.
-        """
+        If the source provides simple values [1, 2, 3], they are
+        converted automatically."""
         choices = (
             self.__choices() if callable(self.__choices) else self.__choices
         )
@@ -785,11 +814,12 @@ class NumericField:
             return [(str(v), v) for v in choices]
         return choices
 
-    def SetChoices(self, choices):
+    def set_choices(self, choices):
         """Set choices. Can be a list or a callable that returns a list.
 
         Static choices are converted to tuple format immediately.
-        Callable choices are converted each time GetChoices() is called.
+        Callable choices are converted each time get_choices() is
+        called.
         """
         if callable(choices):
             self.__choices = choices
@@ -802,7 +832,7 @@ class NumericField:
         else:
             self.__choices = []
 
-    def GetExtent(self, dc):
+    def get_extent(self, dc):
         """Get the pixel size needed for this field."""
         # Use observer's font if available, otherwise system default
         font = (
@@ -818,15 +848,16 @@ class NumericField:
             pm_w, pm_h = dc.GetTextExtent("PM")
             return (max(am_w, pm_w), max(am_h, pm_h))
         w = max(self.__width, 1)
-        if self._negativePrefix:
+        if self._negative_prefix:
             w += 1  # Extra char for "-" prefix
         return dc.GetTextExtent("0" * w)
 
-    def PaintValue(self, dc, x, y, w, h):
+    def paint_value(self, dc, x, y, w, h):
         """Paint the field value in its area.
 
         Zero-padded fields (hours, minutes): centered
-        Space-padded fields (days): right-aligned so digit touches following literal
+        Space-padded fields (days): right-aligned so digit touches
+        following literal
         Period field (AM/PM): displays text instead of number
         """
         # Use observer's font if available, otherwise system default
@@ -842,39 +873,40 @@ class NumericField:
             tw, th = dc.GetTextExtent(txt)
             dc.DrawText(txt, int(x + (w - tw) / 2), int(y + (h - th) / 2))
             return
-        if self.__padZeros:
+        if self.__pad_zeros:
             txt = ("%%0%dd" % max(self.__width, 1)) % self.__value
             tw, th = dc.GetTextExtent(txt)
             # Center zero-padded values
             dc.DrawText(txt, int(x + (w - tw) / 2), int(y + (h - th) / 2))
         else:
-            # Right-align space-padded values so rightmost digit touches next element
+            # Right-align space-padded values so rightmost digit touches
+            # next element
             txt = str(self.__value)
-            if self._negativePrefix:
+            if self._negative_prefix:
                 txt = "-" + txt
             tw, th = dc.GetTextExtent(txt)
             dc.DrawText(txt, int(x + w - tw), int(y + (h - th) / 2))
 
-    def ResetState(self):
+    def reset_state(self):
         """Reset digit entry state."""
-        self.__digitCount = 0
-        self.__lastKeyTime = 0
+        self.__digit_count = 0
+        self.__last_key_time = 0
 
-    def HandleKey(self, event):
+    def handle_key(self, event):
         """Handle keyboard input. Returns True if handled."""
         key_code = event.GetKeyCode()
 
         if key_code == wx.WXK_UP:
             new_val = self.__value + 1
-            if new_val > self.__maxVal:
-                new_val = self.__minVal
+            if new_val > self.__max_val:
+                new_val = self.__min_val
             self.SetValue(new_val)
             return True
 
         if key_code == wx.WXK_DOWN:
             new_val = self.__value - 1
-            if new_val < self.__minVal:
-                new_val = self.__maxVal
+            if new_val < self.__min_val:
+                new_val = self.__max_val
             self.SetValue(new_val)
             return True
 
@@ -903,31 +935,32 @@ class NumericField:
         if 0 <= number <= 9:
             now = time.time()
             # Reset if timeout elapsed since last keystroke (750ms)
-            if now - self.__lastKeyTime > 0.75:
-                self.__digitCount = 0
-            self.__lastKeyTime = now
+            if now - self.__last_key_time > 0.75:
+                self.__digit_count = 0
+            self.__last_key_time = now
 
-            if self.__digitCount == 0:
-                # First digit: replace value entirely (no clamp during typing)
-                self.SetRawValue(number)
+            if self.__digit_count == 0:
+                # First digit: replace value entirely (no clamp during
+                # typing)
+                self.set_raw_value(number)
             else:
                 new_val = (self.__value * 10 + number) % int(
                     math.pow(10, self.__width)
                 )
-                self.SetRawValue(new_val)
-            self.__digitCount += 1
-            self.__observer.DismissPopup()
+                self.set_raw_value(new_val)
+            self.__digit_count += 1
+            self.__observer.dismiss_popup()
             # Auto-advance to next field after all digits typed
-            if self.__digitCount >= self.__width:
+            if self.__digit_count >= self.__width:
                 self.SetValue(
                     self.__value
                 )  # Clamp + validate before advancing
-                self.__digitCount = 0
-                self.__lastKeyTime = 0
+                self.__digit_count = 0
+                self.__last_key_time = 0
                 # Advance unless this is the last field
-                field_list = self.__observer._fieldList
+                field_list = self.__observer._field_list
                 if field_list and field_list.index(self) < len(field_list) - 1:
-                    self.__observer._focusNextField()
+                    self.__observer._focus_next_field()
             return True
 
         if key_code in (wx.WXK_BACK, wx.WXK_DELETE, wx.WXK_NUMPAD_DELETE):
@@ -940,7 +973,8 @@ class NumericField:
 class MaskedFieldsCtrl(wx.Panel):
     """
     Base control with explicit subfields and labels.
-    Visually identical to smartdatetimectrl Entry - single painted field.
+    Visually identical to smartdatetimectrl Entry - single painted
+    field.
 
     Elements list - each element is a tuple:
     - ("day", value) - day field with initial value, default choices
@@ -950,7 +984,8 @@ class MaskedFieldsCtrl(wx.Panel):
     - ("second", value) - second field (0-59)
     - ("literal", "text") - literal text label (use _() for translation)
 
-    Choices can be a simple list [1, 2, 3] or tuples [("label", value), ...]
+    Choices can be a simple list [1, 2, 3] or tuples [("label", value),
+    ...]
 
     Example:
         elements = [
@@ -966,22 +1001,24 @@ class MaskedFieldsCtrl(wx.Panel):
         super().__init__(parent, style=wx.WANTS_CHARS)
 
         # Get margin from system metrics for native look
-        self.MARGIN, _ = getTextCtrlContentOffset()
+        self.MARGIN, _ = get_text_ctrl_content_offset()
 
-        self._drawFrame = True  # Draw own frame; False when inside ComboCtrl
+        self._draw_frame = True  # Draw own frame; False when inside ComboCtrl
         self._fields = {}  # name -> NumericField
-        self._fieldList = []  # All NumericField objects in order
+        self._field_list = []  # All NumericField objects in order
         self._widgets = []  # (item, x, y, w, h) - item is Field or string
         self._focus = None  # Currently focused field
-        self._hasFocus = False
+        self._has_focus = False
         self._popup = None
-        self._focusStamp = 0  # Time when focus was gained
-        self._returningFromPopup = False  # Flag to preserve focus after popup
-        self._popupDismissedWidget = (
+        self._focus_stamp = 0  # Time when focus was gained
+        self._returning_from_popup = (
+            False  # Flag to preserve focus after popup
+        )
+        self._popup_dismissed_widget = (
             None  # Widget whose popup was just dismissed
         )
-        self._popupDismissedTime = 0  # When popup was dismissed
-        self._readOnly = (
+        self._popup_dismissed_time = 0  # When popup was dismissed
+        self._read_only = (
             False  # Read-only mode: show values greyed, not editable
         )
 
@@ -1006,16 +1043,19 @@ class MaskedFieldsCtrl(wx.Panel):
                 cur_x += tw
             elif field_type in FIELD_TYPES:
                 # Known field type
-                # Element format: (fieldType, value) or (fieldType, value, choices)
-                # choices can be a list of values [1, 2, 3] or list of tuples [("label", value), ...]
+                # Element format: (fieldType, value) or (fieldType,
+                # value, choices) choices can be a list of values [1, 2,
+                # 3] or list of tuples [("label", value), ...]
                 # If no choices provided, there is no dropdown
                 value = elem[1] if len(elem) > 1 else 0
                 custom_choices = elem[2] if len(elem) > 2 else None
 
                 width, min_val, max_val, pad_zeros = FIELD_TYPES[field_type]
 
-                # Pass choices to NumericField - it handles conversion and callables
-                # Choices can be: None, list of values, list of tuples, or callable
+                # Pass choices to NumericField - it handles conversion
+                # and callables
+                # Choices can be: None, list of values, list of tuples,
+                # or callable
                 choices = custom_choices
 
                 field = NumericField(
@@ -1029,43 +1069,45 @@ class MaskedFieldsCtrl(wx.Panel):
                     pad_zeros,
                 )
                 self._fields[field_type] = field
-                self._fieldList.append(field)
+                self._field_list.append(field)
 
-                w, h = field.GetExtent(dc)
+                w, h = field.get_extent(dc)
                 self._widgets.append((field, cur_x, self.MARGIN, w, h))
                 min_w += w
                 min_h = max(min_h, h)
                 cur_x += w
 
-        # Set minimum size and remember the natural content size for centering
-        self._naturalSize = wx.Size(
+        # Set minimum size and remember the natural content size for
+        # centering
+        self._natural_size = wx.Size(
             cur_x + self.MARGIN, min_h + 2 * self.MARGIN
         )
-        self.SetMinSize(self._naturalSize)
+        self.SetMinSize(self._natural_size)
 
         # Focus first field
-        if self._fieldList:
-            self._focus = self._fieldList[0]
+        if self._field_list:
+            self._focus = self._field_list[0]
 
         # Bind events
-        self.Bind(wx.EVT_PAINT, self._onPaint)
-        self.Bind(wx.EVT_CHAR, self._onChar)
-        self.Bind(wx.EVT_LEFT_UP, self._onLeftUp)
-        self.Bind(wx.EVT_SET_FOCUS, self._onSetFocus)
-        self.Bind(wx.EVT_KILL_FOCUS, self._onKillFocus)
+        self.Bind(wx.EVT_PAINT, self._on_paint)
+        self.Bind(wx.EVT_CHAR, self._on_char)
+        self.Bind(wx.EVT_LEFT_UP, self._on_left_up)
+        self.Bind(wx.EVT_SET_FOCUS, self._on_set_focus)
+        self.Bind(wx.EVT_KILL_FOCUS, self._on_kill_focus)
 
-    def _onPaint(self, event):
+    def _on_paint(self, event):
         dc = wx.PaintDC(self)
         w, h = self.GetClientSize()
-        has_focus = self._hasFocus
+        has_focus = self._has_focus
 
         # Draw native text control border using system theme
-        # (skip when embedded inside ComboCtrl which provides its own frame)
-        if self._drawFrame:
+        # (skip when embedded inside ComboCtrl which provides its own
+        # frame)
+        if self._draw_frame:
             flags = 0
-            if has_focus and not self._readOnly:
+            if has_focus and not self._read_only:
                 flags |= wx.CONTROL_FOCUSED
-            if not self.IsEnabled() or self._readOnly:
+            if not self.IsEnabled() or self._read_only:
                 flags |= wx.CONTROL_DISABLED
             wx.RendererNative.Get().DrawTextCtrl(
                 self, dc, wx.Rect(0, 0, w, h), flags
@@ -1074,9 +1116,9 @@ class MaskedFieldsCtrl(wx.Panel):
         dc.SetFont(self.GetFont())
 
         # Offset to center content when control is larger than minimum
-        x_off, y_off = self._getContentOffset()
+        x_off, y_off = self._get_content_offset()
 
-        if self.IsEnabled() and not self._readOnly:
+        if self.IsEnabled() and not self._read_only:
             # Normal editable mode - show values
             text_colour = wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOWTEXT)
             for widget, x, y, ww, hh in self._widgets:
@@ -1084,9 +1126,10 @@ class MaskedFieldsCtrl(wx.Panel):
                     dc.SetTextForeground(text_colour)
                     dc.DrawText(widget, int(x + x_off), int(y + y_off))
                 else:
-                    # NumericField - draw focus highlight only if focused
+                    # NumericField - draw focus highlight only if
+                    # focused
                     if widget == self._focus and has_focus:
-                        drawFocusRect(self, dc, x + x_off, y + y_off, ww, hh)
+                        draw_focus_rect(self, dc, x + x_off, y + y_off, ww, hh)
                         dc.SetTextForeground(
                             wx.SystemSettings.GetColour(
                                 wx.SYS_COLOUR_HIGHLIGHTTEXT
@@ -1094,11 +1137,12 @@ class MaskedFieldsCtrl(wx.Panel):
                         )
                     else:
                         dc.SetTextForeground(text_colour)
-                    widget.PaintValue(dc, x + x_off, y + y_off, ww, hh)
+                    widget.paint_value(dc, x + x_off, y + y_off, ww, hh)
         elif not self.IsEnabled():
             # Disabled mode (unchecked checkbox) - show "N/A" centered
             # Values are preserved internally but hidden behind "N/A"
-            # Matches old SmartDateTimeCtrl behavior (smartdatetimectrl.py:667-671)
+            # Matches old SmartDateTimeCtrl behavior
+            # (smartdatetimectrl.py:667-671)
             text = "N/A"
             tw, th = dc.GetTextExtent(text)
             dc.SetTextForeground(
@@ -1107,7 +1151,8 @@ class MaskedFieldsCtrl(wx.Panel):
             dc.DrawText(text, (w - tw) // 2, (h - th) // 2)
         else:
             # Read-only mode (inactive) - show values greyed but visible
-            # This is for SetEditable(False) state where values should be visible
+            # This is for SetEditable(False) state where values should
+            # be visible
             dc.SetTextForeground(
                 wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT)
             )
@@ -1115,9 +1160,9 @@ class MaskedFieldsCtrl(wx.Panel):
                 if isinstance(widget, str):
                     dc.DrawText(widget, int(x + x_off), int(y + y_off))
                 else:
-                    widget.PaintValue(dc, x + x_off, y + y_off, ww, hh)
+                    widget.paint_value(dc, x + x_off, y + y_off, ww, hh)
 
-    def _onChar(self, event):
+    def _on_char(self, event):
         key_code = event.GetKeyCode()
 
         if not self._focus:
@@ -1125,21 +1170,21 @@ class MaskedFieldsCtrl(wx.Panel):
             return
 
         # Block all input except Tab in read-only mode
-        if self._readOnly:
+        if self._read_only:
             if key_code == wx.WXK_TAB:
                 self.Navigate(not event.ShiftDown())
             return
 
         # Tab exits control (matches Entry behavior)
         if key_code == wx.WXK_TAB:
-            self.DismissPopup()
+            self.dismiss_popup()
             self.Navigate(not event.ShiftDown())
             return
 
         # Escape dismisses popup
         if key_code == wx.WXK_ESCAPE:
             if self._popup:
-                self.DismissPopup()
+                self.dismiss_popup()
                 return
             event.Skip()
             return
@@ -1147,70 +1192,71 @@ class MaskedFieldsCtrl(wx.Panel):
         # Enter or F4 toggles popup for current field
         if key_code in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER, wx.WXK_F4):
             if self._popup:
-                self.DismissPopup()
+                self.dismiss_popup()
             else:
-                self._openPopupForFocusedField()
+                self._open_popup_for_focused_field()
             return
 
-        # Left/Right arrows wrap within subfields (matches Entry behavior)
+        # Left/Right arrows wrap within subfields (matches Entry
+        # behavior)
         if key_code == wx.WXK_LEFT:
-            self._focusPrevField()
+            self._focus_prev_field()
             return
         if key_code == wx.WXK_RIGHT:
-            self._focusNextField()
+            self._focus_next_field()
             return
 
         # Let the focused field handle the key
-        if self._focus.HandleKey(event):
+        if self._focus.handle_key(event):
             return
 
         event.Skip()
 
-    def _focusNextField(self):
+    def _focus_next_field(self):
         """Move to next field, wrapping from last to first."""
-        if not self._fieldList:
+        if not self._field_list:
             return
         try:
-            idx = self._fieldList.index(self._focus)
+            idx = self._field_list.index(self._focus)
             # Clamp + validate old field before leaving
             self._focus.SetValue(self._focus.GetValue())
             # Wrap: last -> first
-            next_idx = (idx + 1) % len(self._fieldList)
-            self._focus = self._fieldList[next_idx]
-            self._focus.ResetState()
-            self.DismissPopup()
+            next_idx = (idx + 1) % len(self._field_list)
+            self._focus = self._field_list[next_idx]
+            self._focus.reset_state()
+            self.dismiss_popup()
             self.Refresh()
         except ValueError:
             pass
 
-    def _focusPrevField(self):
+    def _focus_prev_field(self):
         """Move to previous field, wrapping from first to last."""
-        if not self._fieldList:
+        if not self._field_list:
             return
         try:
-            idx = self._fieldList.index(self._focus)
+            idx = self._field_list.index(self._focus)
             # Clamp + validate old field before leaving
             self._focus.SetValue(self._focus.GetValue())
             # Wrap: first -> last
-            prev_idx = (idx - 1) % len(self._fieldList)
-            self._focus = self._fieldList[prev_idx]
-            self._focus.ResetState()
-            self.DismissPopup()
+            prev_idx = (idx - 1) % len(self._field_list)
+            self._focus = self._field_list[prev_idx]
+            self._focus.reset_state()
+            self.dismiss_popup()
             self.Refresh()
         except ValueError:
             pass
 
-    def _openPopupForFocusedField(self):
+    def _open_popup_for_focused_field(self):
         """Open dropdown popup for currently focused field."""
         if not self._focus:
             return
-        x_off, y_off = self._getContentOffset()
+        x_off, y_off = self._get_content_offset()
         # Find the widget entry for the focused field
         for widget, x, y, w, h in self._widgets:
             if widget == self._focus:
-                choices = self._focus.GetChoices()
+                choices = self._focus.get_choices()
                 if choices:
-                    self._showPopup(
+                    self._show_popup(
                         self._focus, choices, x + x_off, y + y_off, w, h
                     )
                 break
@@ -1219,23 +1265,24 @@ class MaskedFieldsCtrl(wx.Panel):
     FOCUS_DELAY = 0.05  # Minimum time before showing popup after focus
     POPUP_TOGGLE_DELAY = 0.2  # Time window to detect click-to-close toggle
 
-    def _getContentOffset(self):
-        """Offset to center content when control is larger than natural size."""
+    def _get_content_offset(self):
+        """Offset to center content when control is larger than natural
+        size."""
         cw, ch = self.GetClientSize()
-        mw, mh = self._naturalSize
+        mw, mh = self._natural_size
         x_off = max(0, (cw - mw) // 2) if cw > mw else 0
         y_off = max(0, (ch - mh) // 2) if ch > mh else 0
         return x_off, y_off
 
-    def _onLeftUp(self, event):
+    def _on_left_up(self, event):
         pt = event.GetPosition()
 
         # No interaction in read-only mode
-        if self._readOnly:
+        if self._read_only:
             event.Skip()
             return
 
-        x_off, y_off = self._getContentOffset()
+        x_off, y_off = self._get_content_offset()
         # Find which widget was clicked
         for widget, x, y, w, h in self._widgets:
             if isinstance(widget, NumericField):
@@ -1247,28 +1294,31 @@ class MaskedFieldsCtrl(wx.Panel):
                         self._focus.SetValue(self._focus.GetValue())
                     # Set focus to this field
                     self._focus = widget
-                    self._focus.ResetState()
+                    self._focus.reset_state()
                     self.SetFocus()
 
-                    # Check if clicking on same field with open popup - toggle close
+                    # Check if clicking on same field with open popup -
+                    # toggle close
                     if self._popup is not None and self._popup[1] == widget:
-                        self.DismissPopup()
-                    # Check if popup was just dismissed for this widget (toggle case)
+                        self.dismiss_popup()
+                    # Check if popup was just dismissed for this widget
+                    # (toggle case)
                     elif (
-                        self._popupDismissedWidget == widget
-                        and time.time() - self._popupDismissedTime
+                        self._popup_dismissed_widget == widget
+                        and time.time() - self._popup_dismissed_time
                         < self.POPUP_TOGGLE_DELAY
                     ):
-                        # Popup was just closed by click, don't reopen (toggle off)
-                        self._popupDismissedWidget = None
+                        # Popup was just closed by click, don't reopen
+                        # (toggle off)
+                        self._popup_dismissed_widget = None
                     else:
                         # Dismiss any existing popup, then open new one
-                        self.DismissPopup()
+                        self.dismiss_popup()
                         # Delay popup to avoid showing on initial focus
-                        if time.time() - self._focusStamp >= self.FOCUS_DELAY:
-                            choices = widget.GetChoices()
+                        if time.time() - self._focus_stamp >= self.FOCUS_DELAY:
+                            choices = widget.get_choices()
                             if choices:
-                                self._showPopup(
+                                self._show_popup(
                                     widget, choices, x + x_off, y + y_off, w, h
                                 )
 
@@ -1277,8 +1327,9 @@ class MaskedFieldsCtrl(wx.Panel):
 
         event.Skip()
 
-    def _showPopup(self, field, choices, field_x, field_y, field_w, field_h):
-        """Show dropdown popup for field. Width matches the field width, centered."""
+    def _show_popup(self, field, choices, field_x, field_y, field_w, field_h):
+        """Show dropdown popup for field. Width matches the field width,
+        centered."""
         if self._popup:
             return
 
@@ -1299,82 +1350,85 @@ class MaskedFieldsCtrl(wx.Panel):
             wx.Point(int(center_x), int(field_y + field_h))
         )
         popup.Popup(pos)
-        popup.Bind(EVT_POPUP_DISMISS, self._onPopupDismiss)
-        popup.Bind(EVT_CHOICE_SELECTED, self._onChoiceSelected)
+        popup.Bind(EVT_POPUP_DISMISS, self._on_popup_dismiss)
+        popup.Bind(EVT_CHOICE_SELECTED, self._on_choice_selected)
 
-    def _onPopupDismiss(self, event):
-        """Handle popup dismissal - track for toggle behavior and preserve focus."""
+    def _on_popup_dismiss(self, event):
+        """Handle popup dismissal - track for toggle behavior and
+        preserve focus."""
         if self._popup is not None:
-            self._popupDismissedWidget = self._popup[1]
-            self._popupDismissedTime = time.time()
+            self._popup_dismissed_widget = self._popup[1]
+            self._popup_dismissed_time = time.time()
         self._popup = None
-        self._returningFromPopup = True
+        self._returning_from_popup = True
         self.SetFocus()  # Return focus to control
         event.Skip()
 
-    def _onChoiceSelected(self, event):
+    def _on_choice_selected(self, event):
         """Handle choice selection from popup."""
         if self._popup:
             popup, field = self._popup
             field.SetValue(event.GetValue())
             popup.Dismiss()
 
-    def DismissPopup(self):
+    def dismiss_popup(self):
         """Dismiss any open popup."""
         if self._popup:
             self._popup[0].Dismiss()
         self._popup = None
 
-    def OnChar(self, event):
-        """Handle char events from popup - delegate to internal handler."""
-        self._onChar(event)
+    def on_char(self, event):
+        """Handle char events from popup - delegate to internal
+        handler."""
+        self._on_char(event)
 
-    def _onSetFocus(self, event):
+    def _on_set_focus(self, event):
         """Handle focus gain with proper subfield preservation.
 
         When returning from popup, preserve current subfield focus.
-        When tabbing into control, focus first or last subfield based on direction.
-        """
-        self._hasFocus = True
-        self._focusStamp = time.time()
+        When tabbing into control, focus first or last subfield based on
+        direction."""
+        self._has_focus = True
+        self._focus_stamp = time.time()
         # Don't reset subfield focus when returning from popup
-        if self._returningFromPopup:
-            self._returningFromPopup = False
+        if self._returning_from_popup:
+            self._returning_from_popup = False
         else:
             # Set focus to first or last subfield based on Tab direction
-            if self._fieldList:
+            if self._field_list:
                 if wx.GetKeyState(wx.WXK_SHIFT):
-                    self._focus = self._fieldList[-1]
+                    self._focus = self._field_list[-1]
                 else:
-                    self._focus = self._fieldList[0]
-                self._focus.ResetState()
+                    self._focus = self._field_list[0]
+                self._focus.reset_state()
         self.Refresh()
         event.Skip()
 
-    def _onKillFocus(self, event):
+    def _on_kill_focus(self, event):
         """Handle focus loss - clear visual focus state.
 
-        Note: Don't dismiss popup here - popup handles its own dismissal via
-        EVT_ACTIVATE. Calling DismissPopup() here would break dropdowns.
-        """
-        self._hasFocus = False
+        Note: Don't dismiss popup here - popup handles its own dismissal
+        via EVT_ACTIVATE. Calling dismiss_popup() here would break
+        dropdowns."""
+        self._has_focus = False
         if self._focus:
             # Clamp + validate before losing focus
             self._focus.SetValue(self._focus.GetValue())
-            self._focus.ResetState()  # Clear any partial digit entry
+            self._focus.reset_state()  # Clear any partial digit entry
         self.Refresh()
-        self.NotifyValueChanged()
+        self.notify_value_changed()
         event.Skip()
 
-    def ValidateChange(self, field, value):
-        """Override in subclasses to validate field changes (e.g., clamp day for month)."""
+    def validate_change(self, field, value):
+        """Override in subclasses to validate field changes (e.g., clamp
+        day for month)."""
         return value
 
-    def GetFieldValue(self, name):
+    def get_field_value(self, name):
         field = self._fields.get(name)
         return field.GetValue() if field else 0
 
-    def SetFieldValue(self, name, value):
+    def set_field_value(self, name, value):
         field = self._fields.get(name)
         if field:
             field.SetValue(value)
@@ -1382,25 +1436,28 @@ class MaskedFieldsCtrl(wx.Panel):
     def SetFocus(self):
         super().SetFocus()
 
-    def SetReadOnly(self, readOnly=True):
-        """Set read-only mode. Shows values greyed out but visible, not editable."""
-        self._readOnly = readOnly
+    def SetReadOnly(self, read_only=True):
+        """Set read-only mode. Shows values greyed out but visible, not
+        editable."""
+        self._read_only = read_only
         # Update window's focusability to match read-only state
-        self.SetCanFocus(not readOnly)
+        self.SetCanFocus(not read_only)
         self.Refresh()
 
     def IsReadOnly(self):
         """Return whether control is in read-only mode."""
-        return self._readOnly
+        return self._read_only
 
     def AcceptsFocusFromKeyboard(self):
-        """Skip this control when tabbing if it's read-only or disabled."""
-        if self._readOnly or not self.IsEnabled():
+        """Skip this control when tabbing if it's read-only or
+        disabled."""
+        if self._read_only or not self.IsEnabled():
             return False
         return super().AcceptsFocusFromKeyboard()
 
-    def NotifyValueChanged(self):
-        """Fire EVT_VALUE_CHANGED event to notify listeners of value change."""
+    def notify_value_changed(self):
+        """Fire EVT_VALUE_CHANGED event to notify listeners of value
+        change."""
         event = ValueChangedEvent(self)
         wx.PostEvent(self, event)
 
@@ -1412,20 +1469,24 @@ class DurationCtrl(MaskedFieldsCtrl):
         parent: Parent window
         days, hours, minutes, seconds: Initial values
         day_choices: Dropdown choices for days:
-            - None (default): Use defaults [0, 1, 2, 3, 5, 7, 14, 21, 28, 30, 60, 90]
+            - None (default): Use defaults [0, 1, 2, 3, 5, 7, 14, 21,
+              28, 30, 60, 90]
             - list: Use that specific list
             - False: No dropdown
         hour_choices: Dropdown choices for hours:
-            - None (default): Use defaults [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20]
+            - None (default): Use defaults [0, 1, 2, 3, 4, 5, 6, 8, 10,
+              12, 16, 20]
             - list: Use that specific list
             - False: No dropdown
         minute_choices: Dropdown choices for minutes:
-            - None (default): Use defaults from settings (based on effortminuteinterval)
+            - None (default): Use defaults from settings (based on
+              effortminuteinterval)
             - list: Use that specific list
             - False: No dropdown
         show_seconds: If True, include seconds field (default False)
         second_choices: Dropdown choices for seconds:
-            - None (default): Use defaults from settings (based on effortsecondinterval)
+            - None (default): Use defaults from settings (based on
+              effortsecondinterval)
             - list: Use that specific list
             - False: No dropdown
     """
@@ -1443,29 +1504,33 @@ class DurationCtrl(MaskedFieldsCtrl):
         show_seconds=False,
         second_choices=None,
     ):
-        self._showSeconds = show_seconds
+        self._show_seconds = show_seconds
 
-        # Resolve day choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve day choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if day_choices is None:
-            day_choices = getDefaultDayChoices()
+            day_choices = get_default_day_choices()
         elif day_choices is False:
             day_choices = None
 
-        # Resolve hour choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve hour choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if hour_choices is None:
-            hour_choices = getDefaultDurationHourChoices()
+            hour_choices = get_default_duration_hour_choices()
         elif hour_choices is False:
             hour_choices = None
 
-        # Resolve minute choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve minute choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if minute_choices is None:
-            minute_choices = getDefaultMinuteChoices()
+            minute_choices = get_default_minute_choices()
         elif minute_choices is False:
             minute_choices = None
 
-        # Resolve second choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve second choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if second_choices is None:
-            second_choices = getDefaultSecondChoices()
+            second_choices = get_default_second_choices()
         elif second_choices is False:
             second_choices = None
 
@@ -1484,23 +1549,24 @@ class DurationCtrl(MaskedFieldsCtrl):
         self._negative = False
         super().__init__(parent, elements)
 
-    def GetDuration(self):
+    def get_duration(self):
         result = date.TimeDelta(
-            days=self.GetFieldValue("day"),
-            hours=self.GetFieldValue("hour"),
-            minutes=self.GetFieldValue("minute"),
+            days=self.get_field_value("day"),
+            hours=self.get_field_value("hour"),
+            minutes=self.get_field_value("minute"),
         )
-        if self._showSeconds:
-            result += date.TimeDelta(seconds=self.GetFieldValue("second"))
+        if self._show_seconds:
+            result += date.TimeDelta(seconds=self.get_field_value("second"))
         if self._negative:
             result = -result
         return result
 
-    def GetTimeDelta(self):
-        """Alias for GetDuration for consistency with other controls."""
-        return self.GetDuration()
+    def get_time_delta(self):
+        """Alias for get_duration for consistency with other
+        controls."""
+        return self.get_duration()
 
-    def SetDuration(self, duration):
+    def set_duration(self, duration):
         """Set the duration value.
 
         Args:
@@ -1518,25 +1584,26 @@ class DurationCtrl(MaskedFieldsCtrl):
         self._negative = negative
         day_field = self._fields.get("day")
         if day_field:
-            day_field._negativePrefix = negative
-        self.SetFieldValue("day", days)
-        self.SetFieldValue("hour", hours)
-        self.SetFieldValue("minute", minutes)
-        if self._showSeconds:
-            self.SetFieldValue("second", seconds)
-        self.NotifyValueChanged()
+            day_field._negative_prefix = negative
+        self.set_field_value("day", days)
+        self.set_field_value("hour", hours)
+        self.set_field_value("minute", minutes)
+        if self._show_seconds:
+            self.set_field_value("second", seconds)
+        self.notify_value_changed()
 
     def GetValue(self):
-        """Alias for GetDuration for AttributeSync compatibility."""
-        return self.GetDuration()
+        """Alias for get_duration for AttributeSync compatibility."""
+        return self.get_duration()
 
     def SetValue(self, duration):
-        """Alias for SetDuration for AttributeSync compatibility."""
-        self.SetDuration(duration)
+        """Alias for set_duration for AttributeSync compatibility."""
+        self.set_duration(duration)
 
 
 class DurationCtrlVerbose(MaskedFieldsCtrl):
-    """Duration control with full word suffixes: 000 days 00 hours 00 mins [00 secs].
+    """Duration control with full word suffixes: 000 days 00 hours 00
+    mins [00 secs].
 
     Not used by the application: a test playground, shown in the demo,
     kept for an option with worded durations
@@ -1546,20 +1613,24 @@ class DurationCtrlVerbose(MaskedFieldsCtrl):
         parent: Parent window
         days, hours, minutes, seconds: Initial values
         day_choices: Dropdown choices for days:
-            - None (default): Use defaults [0, 1, 2, 3, 5, 7, 14, 21, 28, 30, 60, 90]
+            - None (default): Use defaults [0, 1, 2, 3, 5, 7, 14, 21,
+              28, 30, 60, 90]
             - list: Use that specific list
             - False: No dropdown
         hour_choices: Dropdown choices for hours:
-            - None (default): Use defaults [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20]
+            - None (default): Use defaults [0, 1, 2, 3, 4, 5, 6, 8, 10,
+              12, 16, 20]
             - list: Use that specific list
             - False: No dropdown
         minute_choices: Dropdown choices for minutes:
-            - None (default): Use defaults from settings (based on effortminuteinterval)
+            - None (default): Use defaults from settings (based on
+              effortminuteinterval)
             - list: Use that specific list
             - False: No dropdown
         show_seconds: If True, include seconds field (default False)
         second_choices: Dropdown choices for seconds:
-            - None (default): Use defaults from settings (based on effortsecondinterval)
+            - None (default): Use defaults from settings (based on
+              effortsecondinterval)
             - list: Use that specific list
             - False: No dropdown
     """
@@ -1577,29 +1648,33 @@ class DurationCtrlVerbose(MaskedFieldsCtrl):
         show_seconds=False,
         second_choices=None,
     ):
-        self._showSeconds = show_seconds
+        self._show_seconds = show_seconds
 
-        # Resolve day choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve day choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if day_choices is None:
-            day_choices = getDefaultDayChoices()
+            day_choices = get_default_day_choices()
         elif day_choices is False:
             day_choices = None
 
-        # Resolve hour choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve hour choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if hour_choices is None:
-            hour_choices = getDefaultDurationHourChoices()
+            hour_choices = get_default_duration_hour_choices()
         elif hour_choices is False:
             hour_choices = None
 
-        # Resolve minute choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve minute choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if minute_choices is None:
-            minute_choices = getDefaultMinuteChoices()
+            minute_choices = get_default_minute_choices()
         elif minute_choices is False:
             minute_choices = None
 
-        # Resolve second choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve second choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if second_choices is None:
-            second_choices = getDefaultSecondChoices()
+            second_choices = get_default_second_choices()
         elif second_choices is False:
             second_choices = None
 
@@ -1620,23 +1695,24 @@ class DurationCtrlVerbose(MaskedFieldsCtrl):
         self._negative = False
         super().__init__(parent, elements)
 
-    def GetDuration(self):
+    def get_duration(self):
         result = date.TimeDelta(
-            days=self.GetFieldValue("day"),
-            hours=self.GetFieldValue("hour"),
-            minutes=self.GetFieldValue("minute"),
+            days=self.get_field_value("day"),
+            hours=self.get_field_value("hour"),
+            minutes=self.get_field_value("minute"),
         )
-        if self._showSeconds:
-            result += date.TimeDelta(seconds=self.GetFieldValue("second"))
+        if self._show_seconds:
+            result += date.TimeDelta(seconds=self.get_field_value("second"))
         if self._negative:
             result = -result
         return result
 
-    def GetTimeDelta(self):
-        """Alias for GetDuration for consistency with other controls."""
-        return self.GetDuration()
+    def get_time_delta(self):
+        """Alias for get_duration for consistency with other
+        controls."""
+        return self.get_duration()
 
-    def SetDuration(self, duration):
+    def set_duration(self, duration):
         """Set the duration value.
 
         Args:
@@ -1654,21 +1730,21 @@ class DurationCtrlVerbose(MaskedFieldsCtrl):
         self._negative = negative
         day_field = self._fields.get("day")
         if day_field:
-            day_field._negativePrefix = negative
-        self.SetFieldValue("day", days)
-        self.SetFieldValue("hour", hours)
-        self.SetFieldValue("minute", minutes)
-        if self._showSeconds:
-            self.SetFieldValue("second", seconds)
-        self.NotifyValueChanged()
+            day_field._negative_prefix = negative
+        self.set_field_value("day", days)
+        self.set_field_value("hour", hours)
+        self.set_field_value("minute", minutes)
+        if self._show_seconds:
+            self.set_field_value("second", seconds)
+        self.notify_value_changed()
 
     def GetValue(self):
-        """Alias for GetDuration for AttributeSync compatibility."""
-        return self.GetDuration()
+        """Alias for get_duration for AttributeSync compatibility."""
+        return self.get_duration()
 
     def SetValue(self, duration):
-        """Alias for SetDuration for AttributeSync compatibility."""
-        self.SetDuration(duration)
+        """Alias for set_duration for AttributeSync compatibility."""
+        self.set_duration(duration)
 
 
 class TimeCtrl(MaskedFieldsCtrl):
@@ -1679,13 +1755,16 @@ class TimeCtrl(MaskedFieldsCtrl):
 
     Args:
         parent: Parent window
-        hours, minutes: Initial values (always in 24-hour format internally)
+        hours, minutes: Initial values (always in 24-hour format
+            internally)
         hour_choices: Dropdown choices for hours:
-            - None (default): Use defaults from settings (working hours for 24h, 1-12 for 12h)
+            - None (default): Use defaults from settings (working hours
+              for 24h, 1-12 for 12h)
             - list: Use that specific list
             - False: No dropdown
         minute_choices: Dropdown choices for minutes:
-            - None (default): Use defaults from settings (based on effortminuteinterval)
+            - None (default): Use defaults from settings (based on
+              effortminuteinterval)
             - list: Use that specific list
             - False: No dropdown
         time_format: "24" for 24-hour, "12" for 12-hour with AM/PM, None
@@ -1703,27 +1782,29 @@ class TimeCtrl(MaskedFieldsCtrl):
     ):
         # Determine time format from parameter or settings
         if time_format is not None:
-            self._timeFormat = (
+            self._time_format = (
                 time_format if time_format in ("24", "12") else "24"
             )
         else:
-            self._timeFormat = getEffectiveTimeFormat()
+            self._time_format = get_effective_time_format()
 
-        # Resolve hour choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve hour choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if hour_choices is None:
-            hour_choices = get_default_hour_choices(self._timeFormat)
+            hour_choices = get_default_hour_choices(self._time_format)
         elif hour_choices is False:
             hour_choices = None
 
-        # Resolve minute choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve minute choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if minute_choices is None:
-            minute_choices = getDefaultMinuteChoices()
+            minute_choices = get_default_minute_choices()
         elif minute_choices is False:
             minute_choices = None
 
-        if self._timeFormat == "12":
+        if self._time_format == "12":
             # 12-hour format: convert 24h to 12h display
-            hour12, period = self._to12Hour(hours)
+            hour12, period = self._to12_hour(hours)
             elements = [
                 ("hour12", hour12, hour_choices),
                 ("literal", ":"),
@@ -1741,8 +1822,9 @@ class TimeCtrl(MaskedFieldsCtrl):
 
         super().__init__(parent, elements)
 
-    def _to12Hour(self, hour24):
-        """Convert 24-hour to 12-hour format. Returns (hour12, period)."""
+    def _to12_hour(self, hour24):
+        """Convert 24-hour to 12-hour format. Returns (hour12,
+        period)."""
         if hour24 == 0:
             return (12, 0)  # 12 AM
         elif hour24 < 12:
@@ -1752,7 +1834,7 @@ class TimeCtrl(MaskedFieldsCtrl):
         else:
             return (hour24 - 12, 1)  # PM
 
-    def _to24Hour(self, hour12, period):
+    def _to24_hour(self, hour12, period):
         """Convert 12-hour to 24-hour format."""
         if hour12 == 12:
             return 0 if period == 0 else 12  # 12 AM = 0, 12 PM = 12
@@ -1760,17 +1842,17 @@ class TimeCtrl(MaskedFieldsCtrl):
             return hour12 if period == 0 else hour12 + 12
 
     def GetTime(self):
-        if self._timeFormat == "12":
-            hour12 = self.GetFieldValue("hour12")
-            period = self.GetFieldValue("period")
-            hour24 = self._to24Hour(hour12, period)
+        if self._time_format == "12":
+            hour12 = self.get_field_value("hour12")
+            period = self.get_field_value("period")
+            hour24 = self._to24_hour(hour12, period)
             return datetime.time(
-                hour=hour24, minute=self.GetFieldValue("minute")
+                hour=hour24, minute=self.get_field_value("minute")
             )
         else:
             return datetime.time(
-                hour=self.GetFieldValue("hour"),
-                minute=self.GetFieldValue("minute"),
+                hour=self.get_field_value("hour"),
+                minute=self.get_field_value("minute"),
             )
 
     def SetTime(self, t):
@@ -1781,34 +1863,39 @@ class TimeCtrl(MaskedFieldsCtrl):
         """
         if t is None:
             t = datetime.time()
-        if self._timeFormat == "12":
-            hour12, period = self._to12Hour(t.hour)
-            self.SetFieldValue("hour12", hour12)
-            self.SetFieldValue("period", period)
+        if self._time_format == "12":
+            hour12, period = self._to12_hour(t.hour)
+            self.set_field_value("hour12", hour12)
+            self.set_field_value("period", period)
         else:
-            self.SetFieldValue("hour", t.hour)
-        self.SetFieldValue("minute", t.minute)
+            self.set_field_value("hour", t.hour)
+        self.set_field_value("minute", t.minute)
 
 
 class TimeWithSecondsCtrl(MaskedFieldsCtrl):
-    """Time control with seconds: HH:MM:SS (24-hour) or HH:MM:SS AM/PM (12-hour).
+    """Time control with seconds: HH:MM:SS (24-hour) or HH:MM:SS AM/PM
+    (12-hour).
 
     Supports both 24-hour and 12-hour time formats. The format can be
     specified explicitly or determined from settings.
 
     Args:
         parent: Parent window
-        hours, minutes, seconds: Initial values (always in 24-hour format internally)
+        hours, minutes, seconds: Initial values (always in 24-hour
+            format internally)
         hour_choices: Dropdown choices for hours:
-            - None (default): Use defaults from settings (working hours for 24h, 1-12 for 12h)
+            - None (default): Use defaults from settings (working hours
+              for 24h, 1-12 for 12h)
             - list: Use that specific list
             - False: No dropdown
         minute_choices: Dropdown choices for minutes:
-            - None (default): Use defaults from settings (based on effortminuteinterval)
+            - None (default): Use defaults from settings (based on
+              effortminuteinterval)
             - list: Use that specific list
             - False: No dropdown
         second_choices: Dropdown choices for seconds:
-            - None (default): Use defaults from settings (based on effortsecondinterval)
+            - None (default): Use defaults from settings (based on
+              effortsecondinterval)
             - list: Use that specific list
             - False: No dropdown
         time_format: "24" for 24-hour, "12" for 12-hour with AM/PM, None
@@ -1828,33 +1915,36 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
     ):
         # Determine time format from parameter or settings
         if time_format is not None:
-            self._timeFormat = (
+            self._time_format = (
                 time_format if time_format in ("24", "12") else "24"
             )
         else:
-            self._timeFormat = getEffectiveTimeFormat()
+            self._time_format = get_effective_time_format()
 
-        # Resolve hour choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve hour choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if hour_choices is None:
-            hour_choices = get_default_hour_choices(self._timeFormat)
+            hour_choices = get_default_hour_choices(self._time_format)
         elif hour_choices is False:
             hour_choices = None
 
-        # Resolve minute choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve minute choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if minute_choices is None:
-            minute_choices = getDefaultMinuteChoices()
+            minute_choices = get_default_minute_choices()
         elif minute_choices is False:
             minute_choices = None
 
-        # Resolve second choices: None=defaults, False=no dropdown, list=use as-is
+        # Resolve second choices: None=defaults, False=no dropdown,
+        # list=use as-is
         if second_choices is None:
-            second_choices = getDefaultSecondChoices()
+            second_choices = get_default_second_choices()
         elif second_choices is False:
             second_choices = None
 
-        if self._timeFormat == "12":
+        if self._time_format == "12":
             # 12-hour format: convert 24h to 12h display
-            hour12, period = self._to12Hour(hours)
+            hour12, period = self._to12_hour(hours)
             elements = [
                 ("hour12", hour12, hour_choices),
                 ("literal", ":"),
@@ -1876,8 +1966,9 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
 
         super().__init__(parent, elements)
 
-    def _to12Hour(self, hour24):
-        """Convert 24-hour to 12-hour format. Returns (hour12, period)."""
+    def _to12_hour(self, hour24):
+        """Convert 24-hour to 12-hour format. Returns (hour12,
+        period)."""
         if hour24 == 0:
             return (12, 0)  # 12 AM
         elif hour24 < 12:
@@ -1887,7 +1978,7 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
         else:
             return (hour24 - 12, 1)  # PM
 
-    def _to24Hour(self, hour12, period):
+    def _to24_hour(self, hour12, period):
         """Convert 12-hour to 24-hour format."""
         if hour12 == 12:
             return 0 if period == 0 else 12  # 12 AM = 0, 12 PM = 12
@@ -1895,20 +1986,20 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
             return hour12 if period == 0 else hour12 + 12
 
     def GetTime(self):
-        if self._timeFormat == "12":
-            hour12 = self.GetFieldValue("hour12")
-            period = self.GetFieldValue("period")
-            hour24 = self._to24Hour(hour12, period)
+        if self._time_format == "12":
+            hour12 = self.get_field_value("hour12")
+            period = self.get_field_value("period")
+            hour24 = self._to24_hour(hour12, period)
             return datetime.time(
                 hour=hour24,
-                minute=self.GetFieldValue("minute"),
-                second=self.GetFieldValue("second"),
+                minute=self.get_field_value("minute"),
+                second=self.get_field_value("second"),
             )
         else:
             return datetime.time(
-                hour=self.GetFieldValue("hour"),
-                minute=self.GetFieldValue("minute"),
-                second=self.GetFieldValue("second"),
+                hour=self.get_field_value("hour"),
+                minute=self.get_field_value("minute"),
+                second=self.get_field_value("second"),
             )
 
     def SetTime(self, t):
@@ -1919,14 +2010,14 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
         """
         if t is None:
             t = datetime.time()
-        if self._timeFormat == "12":
-            hour12, period = self._to12Hour(t.hour)
-            self.SetFieldValue("hour12", hour12)
-            self.SetFieldValue("period", period)
+        if self._time_format == "12":
+            hour12, period = self._to12_hour(t.hour)
+            self.set_field_value("hour12", hour12)
+            self.set_field_value("period", period)
         else:
-            self.SetFieldValue("hour", t.hour)
-        self.SetFieldValue("minute", t.minute)
-        self.SetFieldValue("second", t.second)
+            self.set_field_value("hour", t.hour)
+        self.set_field_value("minute", t.minute)
+        self.set_field_value("second", t.second)
 
 
 class _CalendarComboPopup(wx.ComboPopup):
@@ -1934,33 +2025,33 @@ class _CalendarComboPopup(wx.ComboPopup):
 
     Wraps the calendar painting/interaction logic into the wx.ComboPopup
     interface, so it can be used with wx.ComboCtrl.
-    The ComboCtrl provides the native dropdown button and manages the popup
-    window (including Wayland-safe positioning).
+    The ComboCtrl provides the native dropdown button and manages the
+    popup window (including Wayland-safe positioning).
     """
 
     def __init__(self, min_date=None, max_date=None):
         super().__init__()
-        self._minDate = min_date
-        self._maxDate = max_date
+        self._min_date = min_date
+        self._max_date = max_date
         self._panel = None
         self._selection = datetime.date.today()
-        self._highlightedDate = self._selection
+        self._highlighted_date = self._selection
         self._year = self._selection.year
         self._month = self._selection.month
-        self._maxDim = None
+        self._max_dim = None
         self._font = None
         self._days = []
         self._win = None
 
     def Create(self, parent):
         self._panel = wx.Panel(parent, style=wx.BORDER_NONE)
-        self._panel.Bind(wx.EVT_PAINT, self._onPaint)
-        self._panel.Bind(wx.EVT_LEFT_UP, self._onLeftUp)
-        self._panel.Bind(wx.EVT_MOTION, self._onMotion)
-        self._panel.Bind(wx.EVT_LEAVE_WINDOW, self._onLeaveWindow)
-        self._panel.Bind(wx.EVT_CHAR, self._onChar)
-        patterns.Publisher().registerObserver(
-            self._on_colours_changed, eventType="calendar.colours.changed"
+        self._panel.Bind(wx.EVT_PAINT, self._on_paint)
+        self._panel.Bind(wx.EVT_LEFT_UP, self._on_left_up)
+        self._panel.Bind(wx.EVT_MOTION, self._on_motion)
+        self._panel.Bind(wx.EVT_LEAVE_WINDOW, self._on_leave_window)
+        self._panel.Bind(wx.EVT_CHAR, self._on_char)
+        patterns.Publisher().register_observer(
+            self._on_colours_changed, event_type="calendar.colours.changed"
         )
         return True
 
@@ -1973,33 +2064,35 @@ class _CalendarComboPopup(wx.ComboPopup):
 
     def GetStringValue(self):
         """Return selected date as string."""
-        return str(self._highlightedDate) if self._highlightedDate else ""
+        return str(self._highlighted_date) if self._highlighted_date else ""
 
     def GetAdjustedSize(self, min_width, pref_height, max_height):
         if self._panel is None:
             return wx.Size(min_width, pref_height)
         dc = wx.ClientDC(self._panel)
-        size = self._getExtent(dc)
+        size = self._get_extent(dc)
         return size
 
-    def _getDateComboCustomCtrl(self):
-        """Get the DateComboCustomCtrl (ComboCtrl) that owns this popup."""
+    def _get_date_combo_custom_ctrl(self):
+        """Get the DateComboCustomCtrl (ComboCtrl) that owns this
+        popup."""
         combo = self.GetComboCtrl()
         if combo:
-            if hasattr(combo, "_dateCtrl") and hasattr(
-                combo, "_setDateFromCalendar"
+            if hasattr(combo, "_date_ctrl") and hasattr(
+                combo, "_set_date_from_calendar"
             ):
                 return combo
         return None
 
     def OnPopup(self):
-        """Called when popup is shown — sync selection from parent or text."""
-        dc2 = self._getDateComboCustomCtrl()
+        """Called when popup is shown - sync selection from parent or
+        text."""
+        dc2 = self._get_date_combo_custom_ctrl()
         if dc2:
-            self._selection = dc2._dateCtrl.GetDate()
-            self._font = dc2._dateCtrl.GetFont()
+            self._selection = dc2._date_ctrl.GetDate()
+            self._font = dc2._date_ctrl.GetFont()
         else:
-            # Standalone ComboCtrl — try to parse date from text field
+            # Standalone ComboCtrl - try to parse date from text field
             combo = self.GetComboCtrl()
             if combo:
                 self._font = combo.GetFont()
@@ -2009,72 +2102,68 @@ class _CalendarComboPopup(wx.ComboPopup):
                         self._selection = datetime.date.fromisoformat(text)
                     except (ValueError, AttributeError):
                         pass
-        self._highlightedDate = self._selection
+        self._highlighted_date = self._selection
         self._year = self._selection.year
         self._month = self._selection.month
         if self._panel:
             dc = wx.ClientDC(self._panel)
-            self._panel.SetMinSize(self._getExtent(dc))
-
-    def OnDismiss(self):
-        """Called when popup is hidden."""
-        pass
+            self._panel.SetMinSize(self._get_extent(dc))
 
     def DestroyPopup(self):
-        patterns.Publisher().removeObserver(
-            self._on_colours_changed, eventType="calendar.colours.changed"
+        patterns.Publisher().remove_observer(
+            self._on_colours_changed, event_type="calendar.colours.changed"
         )
 
-    def _on_colours_changed(self, event):  # pylint: disable=W0613
+    def _on_colours_changed(self, event):
         if self._panel:
             self._panel.Refresh()
 
-    def _onChar(self, event):
+    def _on_char(self, event):
         key_code = event.GetKeyCode()
         if key_code in (wx.WXK_ESCAPE, wx.WXK_F4):
             self.Dismiss()
         elif key_code == wx.WXK_RETURN:
-            dc2 = self._getDateComboCustomCtrl()
+            dc2 = self._get_date_combo_custom_ctrl()
             if dc2:
-                dc2._setDateFromCalendar(self._highlightedDate)
+                dc2._set_date_from_calendar(self._highlighted_date)
             self.Dismiss()
         elif key_code == wx.WXK_LEFT:
-            self._moveHighlight(datetime.timedelta(days=-1))
+            self._move_highlight(datetime.timedelta(days=-1))
         elif key_code == wx.WXK_RIGHT:
-            self._moveHighlight(datetime.timedelta(days=1))
+            self._move_highlight(datetime.timedelta(days=1))
         elif key_code == wx.WXK_UP:
-            self._moveHighlight(datetime.timedelta(days=-7))
+            self._move_highlight(datetime.timedelta(days=-7))
         elif key_code == wx.WXK_DOWN:
-            self._moveHighlight(datetime.timedelta(days=7))
+            self._move_highlight(datetime.timedelta(days=7))
         else:
             event.Skip()
 
-    def _moveHighlight(self, delta):
-        new_date = self._highlightedDate + delta
-        if self._minDate is not None and new_date < self._minDate:
+    def _move_highlight(self, delta):
+        new_date = self._highlighted_date + delta
+        if self._min_date is not None and new_date < self._min_date:
             wx.Bell()
             return
-        if self._maxDate is not None and new_date > self._maxDate:
+        if self._max_date is not None and new_date > self._max_date:
             wx.Bell()
             return
         if new_date.year < 1 or new_date.year > 9999:
             wx.Bell()
             return
-        self._highlightedDate = new_date
+        self._highlighted_date = new_date
         if (
-            self._highlightedDate.year != self._year
-            or self._highlightedDate.month != self._month
+            self._highlighted_date.year != self._year
+            or self._highlighted_date.month != self._month
         ):
-            self._year = self._highlightedDate.year
-            self._month = self._highlightedDate.month
+            self._year = self._highlighted_date.year
+            self._month = self._highlighted_date.month
             dc = wx.ClientDC(self._panel)
-            self._panel.SetMinSize(self._getExtent(dc))
+            self._panel.SetMinSize(self._get_extent(dc))
             self._panel.GetParent().Layout()
         self._panel.Refresh()
 
     # --- Calendar painting and interaction ---
 
-    def _getExtent(self, dc):
+    def _get_extent(self, dc):
         if self._font:
             dc.SetFont(self._font)
         w, h = 0, 0
@@ -2087,25 +2176,25 @@ class _CalendarComboPopup(wx.ComboPopup):
             h = max(h, th)
 
         lines = monthcalendarex(self._year, self._month, weeks=1)
-        self._maxDim = 0
+        self._max_dim = 0
         for line in lines:
             for year, month, day in line:
                 tw, th = dc.GetTextExtent("%d" % day)
-                self._maxDim = max(self._maxDim, tw, th)
+                self._max_dim = max(self._max_dim, tw, th)
 
         for hdr in calendar.weekheader(2).split():
             tw, th = dc.GetTextExtent(hdr)
-            self._maxDim = max(self._maxDim, tw, th)
+            self._max_dim = max(self._max_dim, tw, th)
 
-        self._maxDim += 4
-        content_offset_x, content_offset_y = getTextCtrlContentOffset()
+        self._max_dim += 4
+        content_offset_x, content_offset_y = get_text_ctrl_content_offset()
         return wx.Size(
-            max(w + 48 + 4, self._maxDim * len(lines[0]))
+            max(w + 48 + 4, self._max_dim * len(lines[0]))
             + content_offset_x * 2,
-            h + 2 + self._maxDim * (len(lines) + 1) + content_offset_y * 2,
+            h + 2 + self._max_dim * (len(lines) + 1) + content_offset_y * 2,
         )
 
-    def _onPaint(self, event):
+    def _on_paint(self, event):
         win = event.GetEventObject()
         dc = wx.PaintDC(win)
         w, h = win.GetClientSize()
@@ -2113,14 +2202,14 @@ class _CalendarComboPopup(wx.ComboPopup):
 
         renderer.DrawTextCtrl(win, dc, wx.Rect(0, 0, w, h), wx.CONTROL_FOCUSED)
 
-        content_offset_x, content_offset_y = getTextCtrlContentOffset()
+        content_offset_x, content_offset_y = get_text_ctrl_content_offset()
         content_w = w - content_offset_x * 2
 
         if self._font:
             dc.SetFont(self._font)
         self._win = win
 
-        colours = getCalendarColours()
+        colours = get_calendar_colours()
 
         text_colour = wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOWTEXT)
         dc.SetPen(wx.Pen(text_colour))
@@ -2197,19 +2286,19 @@ class _CalendarComboPopup(wx.ComboPopup):
         hdr_bg = colours["weekday_header_bg"]
         dc.SetPen(wx.Pen(hdr_bg))
         dc.SetBrush(wx.Brush(hdr_bg))
-        dc.DrawRectangle(content_offset_x, y, self._maxDim * 7, self._maxDim)
+        dc.DrawRectangle(content_offset_x, y, self._max_dim * 7, self._max_dim)
         dc.SetTextForeground(colours["weekday_header_fg"])
         for idx, hdr in enumerate(calendar.weekheader(2).split()):
             tw, th_hdr = dc.GetTextExtent(hdr)
             dc.DrawText(
                 hdr,
                 content_offset_x
-                + self._maxDim * idx
-                + int((self._maxDim - tw) // 2),
-                y + int((self._maxDim - th_hdr) // 2),
+                + self._max_dim * idx
+                + int((self._max_dim - tw) // 2),
+                y + int((self._max_dim - th_hdr) // 2),
             )
 
-        y += self._maxDim
+        y += self._max_dim
 
         # Days
         self._days = []
@@ -2217,8 +2306,8 @@ class _CalendarComboPopup(wx.ComboPopup):
             x = content_offset_x
             for day_index, (year, month, day) in enumerate(line):
                 dt = datetime.date(year=year, month=month, day=day)
-                active = (self._minDate is None or dt >= self._minDate) and (
-                    self._maxDate is None or dt <= self._maxDate
+                active = (self._min_date is None or dt >= self._min_date) and (
+                    self._max_date is None or dt <= self._max_date
                 )
                 this_month = year == self._year and month == self._month
 
@@ -2235,7 +2324,7 @@ class _CalendarComboPopup(wx.ComboPopup):
                     )
                     dc.SetPen(wx.Pen(inactive_bg))
                     dc.SetBrush(wx.Brush(inactive_bg))
-                    dc.DrawRectangle(x, y, self._maxDim, self._maxDim)
+                    dc.DrawRectangle(x, y, self._max_dim, self._max_dim)
                 elif not this_month:
                     other_month_bg = (
                         colours["other_month_bg"]
@@ -2244,13 +2333,13 @@ class _CalendarComboPopup(wx.ComboPopup):
                     )
                     dc.SetPen(wx.Pen(other_month_bg))
                     dc.SetBrush(wx.Brush(other_month_bg))
-                    dc.DrawRectangle(x, y, self._maxDim, self._maxDim)
+                    dc.DrawRectangle(x, y, self._max_dim, self._max_dim)
 
-                is_highlighted = dt == self._highlightedDate and active
+                is_highlighted = dt == self._highlighted_date and active
 
                 if is_highlighted:
-                    drawFocusRect(
-                        self._win, dc, x, y, self._maxDim, self._maxDim
+                    draw_focus_rect(
+                        self._win, dc, x, y, self._max_dim, self._max_dim
                     )
                     dc.SetTextForeground(
                         wx.SystemSettings.GetColour(
@@ -2266,24 +2355,24 @@ class _CalendarComboPopup(wx.ComboPopup):
                 ):
                     dc.SetPen(wx.Pen(colours["today_border"]))
                     dc.SetBrush(wx.TRANSPARENT_BRUSH)
-                    dc.DrawRectangle(x, y, self._maxDim, self._maxDim)
+                    dc.DrawRectangle(x, y, self._max_dim, self._max_dim)
 
                 label = "%d" % day
                 tw, th_day = dc.GetTextExtent(label)
                 dc.DrawText(
                     label,
-                    x + (self._maxDim - tw) // 2,
-                    y + (self._maxDim - th_day) // 2,
+                    x + (self._max_dim - tw) // 2,
+                    y + (self._max_dim - th_day) // 2,
                 )
 
                 if active:
                     self._days.append((x, y, (year, month, day)))
-                x += self._maxDim
-            y += self._maxDim
+                x += self._max_dim
+            y += self._max_dim
 
-    def _onLeftUp(self, event):
+    def _on_left_up(self, event):
         w, h = self._panel.GetClientSize()
-        content_offset_x, content_offset_y = getTextCtrlContentOffset()
+        content_offset_x, content_offset_y = get_text_ctrl_content_offset()
 
         dc = wx.ClientDC(self._panel)
         if self._font:
@@ -2317,7 +2406,7 @@ class _CalendarComboPopup(wx.ComboPopup):
                 else:
                     self._month += 1
             dc2 = wx.ClientDC(self._panel)
-            self._panel.SetMinSize(self._getExtent(dc2))
+            self._panel.SetMinSize(self._get_extent(dc2))
             self._panel.GetParent().Layout()
             self._panel.Refresh()
             return
@@ -2326,37 +2415,37 @@ class _CalendarComboPopup(wx.ComboPopup):
         for x, y, (year, month, day) in self._days:
             if (
                 event.GetX() >= x
-                and event.GetX() < x + self._maxDim
+                and event.GetX() < x + self._max_dim
                 and event.GetY() >= y
-                and event.GetY() < y + self._maxDim
+                and event.GetY() < y + self._max_dim
             ):
-                dc2 = self._getDateComboCustomCtrl()
+                dc2 = self._get_date_combo_custom_ctrl()
                 if dc2:
-                    dc2._setDateFromCalendar(
+                    dc2._set_date_from_calendar(
                         datetime.date(year=year, month=month, day=day)
                     )
                 self.Dismiss()
                 break
 
-    def _onMotion(self, event):
+    def _on_motion(self, event):
         new_highlight = None
         for x, y, (year, month, day) in self._days:
             if (
                 event.GetX() >= x
-                and event.GetX() < x + self._maxDim
+                and event.GetX() < x + self._max_dim
                 and event.GetY() >= y
-                and event.GetY() < y + self._maxDim
+                and event.GetY() < y + self._max_dim
             ):
                 new_highlight = datetime.date(year=year, month=month, day=day)
                 break
         if (
             new_highlight is not None
-            and new_highlight != self._highlightedDate
+            and new_highlight != self._highlighted_date
         ):
-            self._highlightedDate = new_highlight
+            self._highlighted_date = new_highlight
             self._panel.Refresh()
 
-    def _onLeaveWindow(self, event):
+    def _on_leave_window(self, event):
         pass
 
 
@@ -2364,12 +2453,12 @@ class DateCtrl(MaskedFieldsCtrl):
     """Date control designed for embedding inside a ComboCtrl.
 
     Raw masked date fields with all popup/frame/calendar logic removed.
-    The parent ComboCtrl owns the dropdown — this control only handles
+    The parent ComboCtrl owns the dropdown - this control only handles
     subfield editing, keyboard navigation, and date validation.
 
     - No calendar popup (_showCalendarPopup, _onCalendarDismiss removed)
-    - No frame drawing (_drawFrame = False)
-    - No field dropdown popups (_openPopupForFocusedField = no-op)
+    - No frame drawing (_draw_frame = False)
+    - No field dropdown popups (_open_popup_for_focused_field = no-op)
     - F4/Enter delegates to parent ComboCtrl.Popup()
     - Click only changes subfield focus (no popup toggle)
     """
@@ -2394,17 +2483,18 @@ class DateCtrl(MaskedFieldsCtrl):
         if day is None:
             day = today.day
 
-        self._minDate = min_date
-        self._maxDate = max_date
-        self._comboCtrl = combo_ctrl
+        self._min_date = min_date
+        self._max_date = max_date
+        self._combo_ctrl = combo_ctrl
 
-        # Get date format: use explicit override, or read from settings, or detect from locale
+        # Get date format: use explicit override, or read from settings,
+        # or detect from locale
         if date_format is not None:
-            field_order, separator = getLocaleDateFormat(
+            field_order, separator = get_locale_date_format(
                 override=date_format if date_format else None
             )
         else:
-            field_order, separator = getEffectiveDateFormat()
+            field_order, separator = get_effective_date_format()
 
         # Map field names to their values
         field_values = {
@@ -2421,25 +2511,27 @@ class DateCtrl(MaskedFieldsCtrl):
             elements.append((field_name, field_values[field_name]))
 
         super().__init__(parent, elements)
-        self._drawFrame = False
+        self._draw_frame = False
 
-    def _onPaint(self, event):
+    def _on_paint(self, event):
         """Paint override for embedded context.
 
-        Uses IsThisEnabled() (own state) instead of IsEnabled() (parent chain)
-        so that disabling the parent ComboCtrl for read-only visuals doesn't
-        trigger the "N/A" branch. Only a direct Enable(False) on DateComboCustomCtrl
-        (which propagates to this control's own state) shows "N/A".
+        Uses IsThisEnabled() (own state) instead of IsEnabled() (parent
+        chain) so that disabling the parent ComboCtrl for read-only
+        visuals doesn't trigger the "N/A" branch. Only a direct
+        Enable(False) on DateComboCustomCtrl (which propagates to this
+        control's own state) shows "N/A".
 
-        No frame drawing — the parent ComboCtrl provides the frame.
+        No frame drawing - the parent ComboCtrl provides the frame.
         """
         dc = wx.PaintDC(self)
         w, h = self.GetClientSize()
         dc.SetFont(self.GetFont())
-        x_off, y_off = self._getContentOffset()
+        x_off, y_off = self._get_content_offset()
 
-        if self._readOnly:
-            # Read-only: greyed values (standalone or inside disabled ComboCtrl)
+        if self._read_only:
+            # Read-only: greyed values (standalone or inside disabled
+            # ComboCtrl)
             dc.SetTextForeground(
                 wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT)
             )
@@ -2447,7 +2539,7 @@ class DateCtrl(MaskedFieldsCtrl):
                 if isinstance(widget, str):
                     dc.DrawText(widget, int(x + x_off), int(y + y_off))
                 else:
-                    widget.PaintValue(dc, x + x_off, y + y_off, ww, hh)
+                    widget.paint_value(dc, x + x_off, y + y_off, ww, hh)
         elif not self.IsThisEnabled():
             # Disabled (checkbox unchecked): show "N/A" centered
             text = "N/A"
@@ -2458,7 +2550,7 @@ class DateCtrl(MaskedFieldsCtrl):
             dc.DrawText(text, (w - tw) // 2, (h - th) // 2)
         else:
             # Normal editable
-            has_focus = self._hasFocus
+            has_focus = self._has_focus
             text_colour = wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOWTEXT)
             for widget, x, y, ww, hh in self._widgets:
                 if isinstance(widget, str):
@@ -2466,7 +2558,7 @@ class DateCtrl(MaskedFieldsCtrl):
                     dc.DrawText(widget, int(x + x_off), int(y + y_off))
                 else:
                     if widget == self._focus and has_focus:
-                        drawFocusRect(self, dc, x + x_off, y + y_off, ww, hh)
+                        draw_focus_rect(self, dc, x + x_off, y + y_off, ww, hh)
                         dc.SetTextForeground(
                             wx.SystemSettings.GetColour(
                                 wx.SYS_COLOUR_HIGHLIGHTTEXT
@@ -2474,7 +2566,7 @@ class DateCtrl(MaskedFieldsCtrl):
                         )
                     else:
                         dc.SetTextForeground(text_colour)
-                    widget.PaintValue(dc, x + x_off, y + y_off, ww, hh)
+                    widget.paint_value(dc, x + x_off, y + y_off, ww, hh)
 
     def _tab_out(self, forward):
         """Leave the field as Tab does. On Windows and macOS from the
@@ -2483,13 +2575,14 @@ class DateCtrl(MaskedFieldsCtrl):
         the combo box, which is no tab container there, and the
         focus stayed. GTK moves the focus itself, and Shift+Tab
         there passes the combo box's hidden text field."""
-        if wx.Platform == "__WXGTK__" or self._comboCtrl is None:
+        if wx.Platform == "__WXGTK__" or self._combo_ctrl is None:
             self.Navigate(forward)
         else:
-            skipfocus.navigate_from(self._comboCtrl, forward)
+            skipfocus.navigate_from(self._combo_ctrl, forward)
 
-    def _onChar(self, event):
-        """Handle keyboard input — F4/Enter open parent ComboCtrl popup."""
+    def _on_char(self, event):
+        """Handle keyboard input - F4/Enter open parent ComboCtrl
+        popup."""
         if not self._focus:
             event.Skip()
             return
@@ -2502,42 +2595,43 @@ class DateCtrl(MaskedFieldsCtrl):
             return
 
         # Block all other input in read-only mode
-        if self._readOnly:
+        if self._read_only:
             return
 
-        # Escape — nothing to dismiss, let parent handle it
+        # Escape - nothing to dismiss, let parent handle it
         if key_code == wx.WXK_ESCAPE:
             event.Skip()
             return
 
         # F4/Enter open the parent ComboCtrl popup
         if key_code in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER, wx.WXK_F4):
-            if self._comboCtrl:
-                self._comboCtrl.Popup()
+            if self._combo_ctrl:
+                self._combo_ctrl.Popup()
             return
 
         # Left/Right arrows navigate between subfields
         if key_code == wx.WXK_LEFT:
-            self._focusPrevField()
+            self._focus_prev_field()
             return
         if key_code == wx.WXK_RIGHT:
-            self._focusNextField()
+            self._focus_next_field()
             return
 
-        # Let the focused field handle the key (Up/Down for increment/decrement)
-        if self._focus.HandleKey(event):
+        # Let the focused field handle the key (Up/Down for
+        # increment/decrement)
+        if self._focus.handle_key(event):
             return
 
         event.Skip()
 
-    def _onLeftUp(self, event):
-        """Click changes subfield focus only — no popup."""
-        if self._readOnly:
+    def _on_left_up(self, event):
+        """Click changes subfield focus only - no popup."""
+        if self._read_only:
             event.Skip()
             return
 
         pt = event.GetPosition()
-        x_off, y_off = self._getContentOffset()
+        x_off, y_off = self._get_content_offset()
 
         for widget, x, y, w, h in self._widgets:
             if isinstance(widget, NumericField):
@@ -2548,40 +2642,41 @@ class DateCtrl(MaskedFieldsCtrl):
                     if self._focus and self._focus != widget:
                         self._focus.SetValue(self._focus.GetValue())
                     self._focus = widget
-                    self._focus.ResetState()
+                    self._focus.reset_state()
                     self.SetFocus()
                     self.Refresh()
                     return
 
         event.Skip()
 
-    def _openPopupForFocusedField(self):
-        """No-op — embedded control has no field dropdown popups."""
+    def _open_popup_for_focused_field(self):
+        """No-op - embedded control has no field dropdown popups."""
         pass
 
-    def DismissPopup(self):
-        """No-op — embedded control owns no popups."""
+    def dismiss_popup(self):
+        """No-op - embedded control owns no popups."""
         pass
 
-    def ValidateChange(self, field, value):
-        """Validate date changes, adjusting day if needed for month/year changes."""
-        year = self.GetFieldValue("year")
-        month = self.GetFieldValue("month")
-        day = self.GetFieldValue("date_day")
+    def validate_change(self, field, value):
+        """Validate date changes, adjusting day if needed for month/year
+        changes."""
+        year = self.get_field_value("year")
+        month = self.get_field_value("month")
+        day = self.get_field_value("date_day")
 
         max_day = calendar.monthrange(year, month)[1]
         if day > max_day:
             day = max_day
-            self.SetFieldValue("date_day", day)
+            self.set_field_value("date_day", day)
 
         return value
 
     def GetDate(self):
         """Get the current date value."""
         return datetime.date(
-            year=self.GetFieldValue("year"),
-            month=self.GetFieldValue("month"),
-            day=self.GetFieldValue("date_day"),
+            year=self.get_field_value("year"),
+            month=self.get_field_value("month"),
+            day=self.get_field_value("date_day"),
         )
 
     def SetDate(self, d):
@@ -2592,9 +2687,9 @@ class DateCtrl(MaskedFieldsCtrl):
         """
         if d is None:
             d = datetime.date.today()
-        self.SetFieldValue("year", d.year)
-        self.SetFieldValue("month", d.month)
-        self.SetFieldValue("date_day", d.day)
+        self.set_field_value("year", d.year)
+        self.set_field_value("month", d.month)
+        self.set_field_value("date_day", d.day)
 
 
 class DateComboCustomCtrl(wx.ComboCtrl):
@@ -2618,13 +2713,13 @@ class DateComboCustomCtrl(wx.ComboCtrl):
         super().__init__(parent)
 
         # Calendar popup via ComboPopup interface
-        self._calendarPopup = _CalendarComboPopup(
+        self._calendar_popup = _CalendarComboPopup(
             min_date=min_date, max_date=max_date
         )
-        self.SetPopupControl(self._calendarPopup)
+        self.SetPopupControl(self._calendar_popup)
 
-        # Clean embedded DateCtrl — no monkey-patches needed
-        self._dateCtrl = DateCtrl(
+        # Clean embedded DateCtrl - no monkey-patches needed
+        self._date_ctrl = DateCtrl(
             self,
             combo_ctrl=self,
             year=year,
@@ -2635,9 +2730,10 @@ class DateComboCustomCtrl(wx.ComboCtrl):
             date_format=date_format,
         )
 
-        # Derive horizontal padding from the vertical padding the ComboCtrl
-        # naturally adds around the text area (theme-dependent).
-        date_w, date_h = self._dateCtrl._naturalSize
+        # Derive horizontal padding from the vertical padding the
+        # ComboCtrl naturally adds around the text area
+        # (theme-dependent).
+        date_w, date_h = self._date_ctrl._natural_size
         std_h = self.GetBestSize().height
         self._padding = max(0, (std_h - date_h) // 2)
         combo_w = date_w + 2 * self._padding + self.GetButtonSize().width
@@ -2645,116 +2741,121 @@ class DateComboCustomCtrl(wx.ComboCtrl):
 
         # Redirect focus from ComboCtrl's text control to inner DateCtrl
         # so the caret never appears in the hidden text field.
-        self._redirectingFocus = False
-        self._tabbingOut = False
-        self._popupWasShown = False
+        self._redirecting_focus = False
+        self._tabbing_out = False
+        self._popup_was_shown = False
         text_ctrl = self.GetTextCtrl()
         if text_ctrl:
-            text_ctrl.Bind(wx.EVT_SET_FOCUS, self._onTextCtrlFocus)
+            text_ctrl.Bind(wx.EVT_SET_FOCUS, self._on_text_ctrl_focus)
 
-        # Intercept Shift+Tab from inner DateCtrl: set _tabbingOut flag
-        # so _onTextCtrlFocus knows to pass focus through instead of
+        # Intercept Shift+Tab from inner DateCtrl: set _tabbing_out flag
+        # so _on_text_ctrl_focus knows to pass focus through instead of
         # redirecting back to DateCtrl.
-        orig_navigate = self._dateCtrl.Navigate
+        orig_navigate = self._date_ctrl.Navigate
 
-        def _navigateWithFlag(forward=True):
+        def _navigate_with_flag(forward=True):
             if not forward:
-                self._tabbingOut = True
+                self._tabbing_out = True
             return orig_navigate(forward)
 
-        self._dateCtrl.Navigate = _navigateWithFlag
+        self._date_ctrl.Navigate = _navigate_with_flag
 
-        # Intercept any text the ComboCtrl auto-inserts (e.g. on popup dismiss)
+        # Intercept any text the ComboCtrl auto-inserts (e.g. on popup
+        # dismiss)
         self.Bind(wx.EVT_TEXT, self._on_combo_text)
 
         # Track when popup opens (covers both F4/Enter and button click)
-        self.Bind(wx.EVT_COMBOBOX_DROPDOWN, self._onPopupOpen)
+        self.Bind(wx.EVT_COMBOBOX_DROPDOWN, self._on_popup_open)
 
         # Position the DateCtrl on resize
-        self.Bind(wx.EVT_SIZE, self._onSize)
+        self.Bind(wx.EVT_SIZE, self._on_size)
         # Also do initial positioning after layout settles
-        patterns.later.soon(self, self._positionDateCtrl)
+        patterns.later.soon(self, self._position_date_ctrl)
 
-    def _onTextCtrlFocus(self, event):
-        """Redirect focus from ComboCtrl's text control to inner DateCtrl."""
-        if self._redirectingFocus:
+    def _on_text_ctrl_focus(self, event):
+        """Redirect focus from ComboCtrl's text control to inner
+        DateCtrl."""
+        if self._redirecting_focus:
             return
-        if self._tabbingOut:
-            self._tabbingOut = False
+        if self._tabbing_out:
+            self._tabbing_out = False
             patterns.later.soon(
                 self.GetTextCtrl(), self.GetTextCtrl().Navigate, False
             )
             return
-        if self._popupWasShown:
-            self._dateCtrl._returningFromPopup = True
-            self._popupWasShown = False
-        self._redirectingFocus = True
-        self._dateCtrl.SetFocus()
-        self._redirectingFocus = False
+        if self._popup_was_shown:
+            self._date_ctrl._returning_from_popup = True
+            self._popup_was_shown = False
+        self._redirecting_focus = True
+        self._date_ctrl.SetFocus()
+        self._redirecting_focus = False
 
     def _on_combo_text(self, event):
-        """Clear any text the ComboCtrl auto-inserts on popup dismiss."""
+        """Clear any text the ComboCtrl auto-inserts on popup
+        dismiss."""
         if not self:
             return  # Sent once more while the control is destroyed
         if self.GetValue():
             self.ChangeValue("")
 
-    def _positionDateCtrl(self):
+    def _position_date_ctrl(self):
         """Center the DateCtrl over the ComboCtrl's text area."""
         if not self:
             return
         combo_w, combo_h = self.GetClientSize()
         btn_w = self.GetButtonSize().width
         text_area_w = combo_w - btn_w
-        date_w, date_h = self._dateCtrl._naturalSize
+        date_w, date_h = self._date_ctrl._natural_size
         x = (text_area_w - date_w) // 2
         y = (combo_h - date_h) // 2
-        self._dateCtrl.SetPosition(wx.Point(max(0, x), max(0, y)))
-        self._dateCtrl.SetSize(wx.Size(date_w, date_h))
+        self._date_ctrl.SetPosition(wx.Point(max(0, x), max(0, y)))
+        self._date_ctrl.SetSize(wx.Size(date_w, date_h))
 
-    def _onSize(self, event):
-        self._positionDateCtrl()
+    def _on_size(self, event):
+        self._position_date_ctrl()
         event.Skip()
 
-    def _onPopupOpen(self, event):
-        """Track that popup was shown, so we can restore subfield on dismiss."""
-        self._popupWasShown = True
+    def _on_popup_open(self, event):
+        """Track that popup was shown, so we can restore subfield on
+        dismiss."""
+        self._popup_was_shown = True
         event.Skip()
 
-    def _setDateFromCalendar(self, date):
+    def _set_date_from_calendar(self, date):
         """Called by _CalendarComboPopup when user selects a date."""
-        self._dateCtrl.SetDate(date)
+        self._date_ctrl.SetDate(date)
         self.ChangeValue("")
-        self._dateCtrl._returningFromPopup = True
-        patterns.later.soon(self._dateCtrl, self._dateCtrl.SetFocus)
+        self._date_ctrl._returning_from_popup = True
+        patterns.later.soon(self._date_ctrl, self._date_ctrl.SetFocus)
 
-    def DismissPopup(self):
+    def dismiss_popup(self):
         """Dismiss any open popup."""
         self.Dismiss()
 
     # --- Delegate public API to inner DateCtrl ---
 
     def GetDate(self):
-        return self._dateCtrl.GetDate()
+        return self._date_ctrl.GetDate()
 
     def SetDate(self, d):
-        self._dateCtrl.SetDate(d)
+        self._date_ctrl.SetDate(d)
 
-    def SetReadOnly(self, readOnly=True):
-        """Set read-only mode: values greyed but visible, dropdown disabled.
+    def SetReadOnly(self, read_only=True):
+        """Set read-only mode: values greyed but visible, dropdown
+        disabled.
 
-        Disables the ComboCtrl (greys the dropdown button) and sets inner
-        DateCtrl to read-only. The inner control's _onPaint uses
-        IsThisEnabled() so it shows greyed values, not "N/A", even though
-        the parent ComboCtrl is disabled.
+        Disables the ComboCtrl (greys the dropdown button) and sets
+        inner DateCtrl to read-only. The inner control's _on_paint uses
+        IsThisEnabled() so it shows greyed values, not "N/A", even
+        though the parent ComboCtrl is disabled.
         """
-        self._dateCtrl.SetReadOnly(readOnly)
-        super().Enable(not readOnly)
+        self._date_ctrl.SetReadOnly(read_only)
+        super().Enable(not read_only)
 
     def IsReadOnly(self):
-        return self._dateCtrl.IsReadOnly()
+        return self._date_ctrl.IsReadOnly()
 
-    def HasOpenPopup(self):
+    def has_open_popup(self):
         """Return True if the calendar popup is currently shown."""
         return self.IsPopupShown()
 
@@ -2764,8 +2865,9 @@ class DateComboCustomCtrl(wx.ComboCtrl):
         """Forward UI events to inner DateCtrl.
 
         Events like EVT_VALUE_CHANGED, EVT_KEY_DOWN, EVT_KILL_FOCUS, and
-        EVT_SET_FOCUS fire on the inner control, not the ComboCtrl wrapper.
-        Other events (e.g. EVT_SIZE) go to the ComboCtrl itself.
+        EVT_SET_FOCUS fire on the inner control, not the ComboCtrl
+        wrapper. Other events (e.g. EVT_SIZE) go to the ComboCtrl
+        itself.
         """
         if event_type in (
             EVT_VALUE_CHANGED,
@@ -2773,24 +2875,24 @@ class DateComboCustomCtrl(wx.ComboCtrl):
             wx.EVT_KILL_FOCUS,
             wx.EVT_SET_FOCUS,
         ):
-            self._dateCtrl.Bind(event_type, handler, source, id, id2)
+            self._date_ctrl.Bind(event_type, handler, source, id, id2)
         else:
             super().Bind(event_type, handler, source, id, id2)
 
     def Enable(self, enable=True):
         """Enable or disable the control (shows N/A when disabled)."""
         super().Enable(enable)
-        self._dateCtrl.Enable(enable)
+        self._date_ctrl.Enable(enable)
 
     def SetFocus(self):
-        self._dateCtrl.SetFocus()
+        self._date_ctrl.SetFocus()
 
 
 class _NativeDateCtrl(wx.Panel):
     """Windows wrapper around wx.adv.DatePickerCtrl.
 
     Provides the same public API as DateComboCustomCtrl so
-    DateComboRouterCtrl callers don't need platform branches.
+    create_date_ctrl()'s callers don't need platform branches.
 
     Uses the Win32 Date-Time Picker control underneath, which provides:
     - Native rendering matching Windows theme
@@ -2819,8 +2921,8 @@ class _NativeDateCtrl(wx.Panel):
         if day is None:
             day = today.day
 
-        self._readOnly = False
-        self._showingNA = False
+        self._read_only = False
+        self._showing_na = False
 
         # Create native date picker (wx.DateTime months are 0-based)
         wxdt = wx.DateTime.FromDMY(day, month - 1, year)
@@ -2845,11 +2947,13 @@ class _NativeDateCtrl(wx.Panel):
         # The format given (the Preferences preview), else the one the
         # lists show; Windows' own would ignore Preferences
         self.set_date_format(
-            getDateFormatFromSettings() if date_format is None else date_format
+            get_date_format_from_settings()
+            if date_format is None
+            else date_format
         )
 
-        # Bridge native EVT_DATE_CHANGED → app's EVT_VALUE_CHANGED
-        self._picker.Bind(wx.adv.EVT_DATE_CHANGED, self._onDateChanged)
+        # Bridge native EVT_DATE_CHANGED -> app's EVT_VALUE_CHANGED
+        self._picker.Bind(wx.adv.EVT_DATE_CHANGED, self._on_date_changed)
 
         # Layout: picker fills the panel
         sizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -2858,28 +2962,29 @@ class _NativeDateCtrl(wx.Panel):
         self.SetMinSize(self._picker.GetBestSize())
 
         # Paint handler for "N/A" when disabled (picker hidden)
-        self.bindPaintNA = lambda evt: self._onPaintNA(evt)
-        self.Bind(wx.EVT_PAINT, self.bindPaintNA)
+        self.bind_paint_na = lambda evt: self._on_paint_na(evt)
+        self.Bind(wx.EVT_PAINT, self.bind_paint_na)
 
     # --- Date conversion helpers ---
 
     @staticmethod
     def _wxdt_to_date(wxdt):
-        """wx.DateTime → datetime.date"""
+        """wx.DateTime -> datetime.date"""
         return datetime.date(
             wxdt.GetYear(), wxdt.GetMonth() + 1, wxdt.GetDay()
         )
 
     @staticmethod
     def _date_to_wxdt(d):
-        """datetime.date → wx.DateTime"""
+        """datetime.date -> wx.DateTime"""
         return wx.DateTime.FromDMY(d.day, d.month - 1, d.year)
 
     # --- N/A paint ---
 
-    def _onPaintNA(self, event):
-        """Paint 'N/A' centered when disabled. No-op when picker is visible."""
-        if not self._showingNA:
+    def _on_paint_na(self, event):
+        """Paint 'N/A' centered when disabled. No-op when picker is
+        visible."""
+        if not self._showing_na:
             event.Skip()
             return
         dc = wx.PaintDC(self)
@@ -2898,8 +3003,8 @@ class _NativeDateCtrl(wx.Panel):
 
     # --- Event bridge ---
 
-    def _onDateChanged(self, event):
-        """Bridge native EVT_DATE_CHANGED → app's EVT_VALUE_CHANGED."""
+    def _on_date_changed(self, event):
+        """Bridge native EVT_DATE_CHANGED -> app's EVT_VALUE_CHANGED."""
         evt = ValueChangedEvent(self)
         wx.PostEvent(self, evt)
 
@@ -2913,39 +3018,41 @@ class _NativeDateCtrl(wx.Panel):
         """Set date from datetime.date."""
         self._picker.SetValue(self._date_to_wxdt(d))
 
-    def SetReadOnly(self, readOnly=True):
-        """Set read-only mode: picker greyed but values visible, not 'N/A'."""
-        self._readOnly = readOnly
-        self._showingNA = False
+    def SetReadOnly(self, read_only=True):
+        """Set read-only mode: picker greyed but values visible, not
+        'N/A'."""
+        self._read_only = read_only
+        self._showing_na = False
         self._picker.Show()
-        self._picker.Enable(not readOnly)
+        self._picker.Enable(not read_only)
         self.Refresh()
 
     def IsReadOnly(self):
-        return self._readOnly
+        return self._read_only
 
     def Enable(self, enable=True):
-        """Enable or disable. When disabled, hides picker and paints 'N/A'."""
+        """Enable or disable. When disabled, hides picker and paints
+        'N/A'."""
         super().Enable(enable)
         if enable:
-            self._showingNA = False
+            self._showing_na = False
             self._picker.Show()
             self._picker.Enable(True)
         else:
             self._picker.Hide()
-            self._showingNA = True
+            self._showing_na = True
         self.Refresh()
         return True
 
     def SetFocus(self):
         self._picker.SetFocus()
 
-    def HasOpenPopup(self):
-        """Native popup state is not queryable — return False."""
+    def has_open_popup(self):
+        """Native popup state is not queryable - return False."""
         return False
 
-    def DismissPopup(self):
-        """No-op — native control manages its own popup."""
+    def dismiss_popup(self):
+        """No-op - native control manages its own popup."""
         pass
 
     def Bind(
@@ -2958,9 +3065,10 @@ class _NativeDateCtrl(wx.Panel):
             wx.EVT_KILL_FOCUS,
             wx.EVT_SET_FOCUS,
         ):
-            # These fire on the inner picker — bind there
+            # These fire on the inner picker - bind there
             if event_type == EVT_VALUE_CHANGED:
-                # EVT_VALUE_CHANGED fires on this panel (posted by _onDateChanged)
+                # EVT_VALUE_CHANGED fires on this panel (posted by
+                # _on_date_changed)
                 super().Bind(event_type, handler, source, id, id2)
             else:
                 self._picker.Bind(event_type, handler, source, id, id2)
@@ -2972,13 +3080,13 @@ class _NativeDateCtrl(wx.Panel):
 
         Args:
             date_format: 4-char format string (e.g. "YMD-", "MDY/",
-                "DMY.") as used by getLocaleDateFormat(), or "" for
+                "DMY.") as used by get_locale_date_format(), or "" for
                 the detected one.
         """
         if wx.Platform != "__WXMSW__":
             return  # DTM_SETFORMATW is Windows-only
 
-        field_order, separator = getLocaleDateFormat(override=date_format)
+        field_order, separator = get_locale_date_format(override=date_format)
         dtp_map = {"year": "yyyy", "month": "MM", "date_day": "dd"}
         fmt = separator.join(dtp_map[f] for f in field_order)
 
@@ -2992,11 +3100,12 @@ class _NativeDateCtrl(wx.Panel):
             pass  # Silently fail on non-Windows or if handle unavailable
 
 
-def DateComboRouterCtrl(*args, **kwargs):
-    """Router that returns the platform-appropriate date combo control.
+def create_date_ctrl(*args, **kwargs):
+    """Return the date control for this platform.
 
     - Windows: _NativeDateCtrl (native Win32 Date-Time Picker)
-    - Elsewhere (Linux, macOS): DateComboCustomCtrl (custom masked fields
+    - Elsewhere (Linux, macOS): DateComboCustomCtrl (custom masked
+      fields
       + calendar popup)
     """
     if wx.Platform == "__WXMSW__":
@@ -3005,11 +3114,12 @@ def DateComboRouterCtrl(*args, **kwargs):
 
 
 class DateTimeComboCtrl(wx.EvtHandler):
-    """Composite date/time control with checkbox, DateComboCustomCtrl, and TimeCtrl.
+    """Composite date/time control with checkbox, DateComboCustomCtrl,
+    and TimeCtrl.
 
     Inherits wx.EvtHandler so it can host event handlers directly.
-    DTC owns the change event — fires EVT_VALUE_CHANGED on sub-control
-    blur and from ActivateValue()/DeactivateValue(). Sub-control
+    DTC owns the change event - fires EVT_VALUE_CHANGED on sub-control
+    blur and from activate_value()/deactivate_value(). Sub-control
     EVT_VALUE_CHANGED events are trapped and dropped.
 
     The checkbox state is determined by the value:
@@ -3018,18 +3128,21 @@ class DateTimeComboCtrl(wx.EvtHandler):
 
     Three states:
     1. Checked (normal): checkbox ON, fields enabled and editable
-    2. Unchecked: checkbox OFF, fields disabled, GetDateTime() returns None
-    3. Inactive (SetEditable(False)): checkbox ON but disabled, fields show
-       values greyed out (read-only), not editable
+    2. Unchecked: checkbox OFF, fields disabled, GetDateTime() returns
+       None
+    3. Inactive (SetEditable(False)): checkbox ON but disabled, fields
+       show values greyed out (read-only), not editable
 
     For flexible table layouts, get individual widgets with:
-    - GetCheckBox() - wx.CheckBox (no label)
-    - GetDateCtrl() - DateComboCustomCtrl
-    - GetTimeCtrl() - TimeCtrl or TimeWithSecondsCtrl
+    - get_check_box() - wx.CheckBox (no label)
+    - get_date_ctrl() - DateComboCustomCtrl
+    - get_time_ctrl() - TimeCtrl or TimeWithSecondsCtrl
 
     Args:
         parent: Parent window for the widgets
         value: datetime.datetime object, or None for unchecked state
+        suggested_value: What the fields hold at first when value is
+            None, shown when the checkbox is checked
         hour_choices, minute_choices: Dropdown choices for time fields
         show_seconds: If True, use TimeWithSecondsCtrl (default False)
         second_choices: Dropdown choices for seconds field
@@ -3047,8 +3160,7 @@ class DateTimeComboCtrl(wx.EvtHandler):
     ):
         wx.EvtHandler.__init__(self)
         self._parent = parent
-        self._showSeconds = show_seconds
-        self._suggestedValue = suggested_value
+        self._show_seconds = show_seconds
 
         checked = value is not None
         # Whole seconds, as every date in Task Coach
@@ -3059,11 +3171,11 @@ class DateTimeComboCtrl(wx.EvtHandler):
 
         self._checkbox = wx.CheckBox(parent)
         self._checkbox.SetValue(checked)
-        self._checkbox.Bind(wx.EVT_CHECKBOX, self._onCheckboxChanged)
+        self._checkbox.Bind(wx.EVT_CHECKBOX, self._on_checkbox_changed)
         # Not a window: it goes with its widgets
         wxhelper.delete_with_window(self, self._checkbox)
 
-        self._dateCtrl = DateComboRouterCtrl(
+        self._date_ctrl = create_date_ctrl(
             parent,
             year=display_value.year,
             month=display_value.month,
@@ -3071,7 +3183,7 @@ class DateTimeComboCtrl(wx.EvtHandler):
         )
 
         if show_seconds:
-            self._timeCtrl = TimeWithSecondsCtrl(
+            self._time_ctrl = TimeWithSecondsCtrl(
                 parent,
                 hours=display_value.hour,
                 minutes=display_value.minute,
@@ -3081,7 +3193,7 @@ class DateTimeComboCtrl(wx.EvtHandler):
                 second_choices=second_choices,
             )
         else:
-            self._timeCtrl = TimeCtrl(
+            self._time_ctrl = TimeCtrl(
                 parent,
                 hours=display_value.hour,
                 minutes=display_value.minute,
@@ -3089,38 +3201,44 @@ class DateTimeComboCtrl(wx.EvtHandler):
                 minute_choices=minute_choices,
             )
 
-        self._readOnly = False
-        self._updateEnabled()
+        self._read_only = False
+        self._update_enabled()
 
         # DTC owns the change event. Listen to sub-control blur and fire
-        # DTC's own EVT_VALUE_CHANGED. Sub-control EVT_VALUE_CHANGED events
-        # are trapped and explicitly dropped — DTC must never rely on them.
-        self._dateCtrl.Bind(wx.EVT_KILL_FOCUS, self._onSubControlBlur)
-        self._timeCtrl.Bind(wx.EVT_KILL_FOCUS, self._onSubControlBlur)
-        self._dateCtrl.Bind(EVT_VALUE_CHANGED, self._onSubControlValueChanged)
-        self._timeCtrl.Bind(EVT_VALUE_CHANGED, self._onSubControlValueChanged)
+        # DTC's own EVT_VALUE_CHANGED. Sub-control EVT_VALUE_CHANGED
+        # events are trapped and explicitly dropped - DTC must never
+        # rely on them.
+        self._date_ctrl.Bind(wx.EVT_KILL_FOCUS, self._on_sub_control_blur)
+        self._time_ctrl.Bind(wx.EVT_KILL_FOCUS, self._on_sub_control_blur)
+        self._date_ctrl.Bind(
+            EVT_VALUE_CHANGED, self._on_sub_control_value_changed
+        )
+        self._time_ctrl.Bind(
+            EVT_VALUE_CHANGED, self._on_sub_control_value_changed
+        )
 
-    def _onSubControlBlur(self, event):
-        """Sub-control lost focus — fire DTC's own EVT_VALUE_CHANGED."""
-        self.NotifyValueChanged()
+    def _on_sub_control_blur(self, event):
+        """Sub-control lost focus - fire DTC's own EVT_VALUE_CHANGED."""
+        self.notify_value_changed()
         event.Skip()
 
-    def _onSubControlValueChanged(self, event):
+    def _on_sub_control_value_changed(self, event):
         """Trap and explicitly drop sub-control EVT_VALUE_CHANGED.
 
         DTC is the composite control and owns the change event. It fires
-        EVT_VALUE_CHANGED on sub-control blur and from ActivateValue()/
-        DeactivateValue(). Sub-control change events are an internal
-        implementation detail and must not propagate to external handlers.
+        EVT_VALUE_CHANGED on sub-control blur and from activate_value()/
+        deactivate_value(). Sub-control change events are an internal
+        implementation detail and must not propagate to external
+        handlers.
 
-        IMPORTANT: This is a debug log point. If this fires, something is
-        writing directly to the sub-controls instead of going through DTC's
-        public API (ActivateValue, DeactivateValue, SetValue). That is a
-        bug — all value changes must go through DTC.
+        IMPORTANT: This is a debug log point. If this fires, something
+        is writing directly to the sub-controls instead of going through
+        DTC's public API (activate_value, deactivate_value, SetValue).
+        That is a bug - all value changes must go through DTC.
         """
-        # Do NOT call event.Skip() — intentionally consumed
+        # Do NOT call event.Skip() - intentionally consumed
 
-    def NotifyValueChanged(self):
+    def notify_value_changed(self):
         """Fire EVT_VALUE_CHANGED on self (DTC is a wx.EvtHandler) once
         the current event is done. Not a window, DTC outlives its
         widgets: its checkbox owns the call, which is skipped once they
@@ -3130,60 +3248,63 @@ class DateTimeComboCtrl(wx.EvtHandler):
     def _send_value_changed(self):
         self.ProcessEvent(ValueChangedEvent(self))
 
-    def _onCheckboxChanged(self, event):
-        """Handle checkbox state change — route through abstraction."""
+    def _on_checkbox_changed(self, event):
+        """Handle checkbox state change - route through abstraction."""
         checked = self._checkbox.GetValue()
         if checked:
-            self.ActivateValue()
+            self.activate_value()
         else:
-            self.DeactivateValue()
+            self.deactivate_value()
         event.Skip()
 
-    def _updateEnabled(self):
-        """Apply visual state based on checkbox + _readOnly flags.
+    def _update_enabled(self):
+        """Apply visual state based on checkbox + _read_only flags.
 
-        This is the single authority for the visual state of all sub-controls.
-        SetEditable/SetReadOnly set flags and call this method.
+        This is the single authority for the visual state of all
+        sub-controls. SetEditable/SetReadOnly set flags and call this
+        method.
         """
         checked = self._checkbox.GetValue()
-        self._checkbox.Enable(not self._readOnly)
+        self._checkbox.Enable(not self._read_only)
 
         if not checked:
-            # Unchecked: show "N/A". Clear read-only first so inner control
-            # paints "N/A" (not greyed values), then disable.
-            self._dateCtrl.SetReadOnly(False)
-            self._dateCtrl.Enable(False)
-            self._timeCtrl.SetReadOnly(False)
-            self._timeCtrl.Enable(False)
-        elif self._readOnly:
+            # Unchecked: show "N/A". Clear read-only first so inner
+            # control paints "N/A" (not greyed values), then disable.
+            self._date_ctrl.SetReadOnly(False)
+            self._date_ctrl.Enable(False)
+            self._time_ctrl.SetReadOnly(False)
+            self._time_ctrl.Enable(False)
+        elif self._read_only:
             # Checked + read-only: re-enable from unchecked, then grey
-            self._dateCtrl.Enable(True)
-            self._dateCtrl.SetReadOnly(True)
-            self._timeCtrl.Enable(True)
-            self._timeCtrl.SetReadOnly(True)
+            self._date_ctrl.Enable(True)
+            self._date_ctrl.SetReadOnly(True)
+            self._time_ctrl.Enable(True)
+            self._time_ctrl.SetReadOnly(True)
         else:
             # Checked + editable: re-enable from unchecked
-            self._dateCtrl.Enable(True)
-            self._dateCtrl.SetReadOnly(False)
-            self._timeCtrl.Enable(True)
-            self._timeCtrl.SetReadOnly(False)
+            self._date_ctrl.Enable(True)
+            self._date_ctrl.SetReadOnly(False)
+            self._time_ctrl.Enable(True)
+            self._time_ctrl.SetReadOnly(False)
 
-    # Widget accessors (for layout only — use state methods for logic)
-    def GetCheckBox(self):
+    # Widget accessors (for layout only - use state methods for logic)
+    def get_check_box(self):
         return self._checkbox
 
-    def GetDateCtrl(self):
-        return self._dateCtrl
+    def get_date_ctrl(self):
+        return self._date_ctrl
 
-    def GetTimeCtrl(self):
-        return self._timeCtrl
+    def get_time_ctrl(self):
+        return self._time_ctrl
 
-    def HideCheckBox(self):
-        """Hide the checkbox for always-active controls (e.g. effort start)."""
+    def hide_check_box(self):
+        """Hide the checkbox for always-active controls (e.g. effort
+        start)."""
         self._checkbox.Hide()
 
-    def CreateRowPanel(self, parent=None):
-        """Create a panel containing checkbox + date + time in a horizontal row."""
+    def create_row_panel(self, parent=None):
+        """Create a panel containing checkbox + date + time in a
+        horizontal row."""
         if parent is None:
             parent = self._parent
 
@@ -3191,33 +3312,35 @@ class DateTimeComboCtrl(wx.EvtHandler):
         sizer = wx.BoxSizer(wx.HORIZONTAL)
 
         self._checkbox.Reparent(panel)
-        self._dateCtrl.Reparent(panel)
-        self._timeCtrl.Reparent(panel)
+        self._date_ctrl.Reparent(panel)
+        self._time_ctrl.Reparent(panel)
 
         sizer.Add(self._checkbox, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-        sizer.Add(self._dateCtrl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
-        sizer.Add(self._timeCtrl, 0, wx.ALIGN_CENTER_VERTICAL)
+        sizer.Add(self._date_ctrl, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+        sizer.Add(self._time_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
 
         panel.SetSizer(sizer)
 
-        # Re-apply enabled state after reparenting. wx.ComboCtrl (DateComboCustomCtrl)
-        # loses its native visual state (button greying, background color)
-        # when reparented, because the platform re-creates theme state for
-        # the new parent hierarchy. MaskedFieldsCtrl-based controls don't have
-        # this issue since they paint everything in _onPaint.
-        self._updateEnabled()
+        # Re-apply enabled state after reparenting. wx.ComboCtrl
+        # (DateComboCustomCtrl) loses its native visual state (button
+        # greying, background color) when reparented, because the
+        # platform re-creates theme state for the new parent hierarchy.
+        # MaskedFieldsCtrl-based controls don't have this issue since
+        # they paint everything in _on_paint.
+        self._update_enabled()
 
         return panel
 
-    def HasOpenPopup(self):
+    def has_open_popup(self):
         """Return True if any child control has an open popup."""
-        # DateComboCustomCtrl provides public HasOpenPopup()
-        if self._dateCtrl.HasOpenPopup():
+        # DateComboCustomCtrl provides public has_open_popup()
+        if self._date_ctrl.has_open_popup():
             return True
-        # TimeCtrl uses MaskedFieldsCtrl._popup (same module, acceptable)
+        # TimeCtrl uses MaskedFieldsCtrl._popup (same module,
+        # acceptable)
         if (
-            hasattr(self._timeCtrl, "_popup")
-            and self._timeCtrl._popup is not None
+            hasattr(self._time_ctrl, "_popup")
+            and self._time_ctrl._popup is not None
         ):
             return True
         return False
@@ -3230,58 +3353,58 @@ class DateTimeComboCtrl(wx.EvtHandler):
         Routing:
         - EVT_VALUE_CHANGED: bind on self (DTC owns the change event via
           wx.EvtHandler). DTC fires this on sub-control blur and from
-          ActivateValue()/DeactivateValue().
-        - Other events (e.g. EVT_KILL_FOCUS): forwarded to all sub-controls.
+          activate_value()/deactivate_value().
+        - Other events (e.g. EVT_KILL_FOCUS): forwarded to all
+          sub-controls.
 
-        Note: EVT_CHECKBOX is NOT exposed — the checkbox is an internal
+        Note: EVT_CHECKBOX is NOT exposed - the checkbox is an internal
         implementation detail.
         """
         if event_type == EVT_VALUE_CHANGED:
             super().Bind(event_type, handler, source, id, id2)
         else:
             self._checkbox.Bind(event_type, handler, source, id, id2)
-            self._dateCtrl.Bind(event_type, handler, source, id, id2)
-            self._timeCtrl.Bind(event_type, handler, source, id, id2)
+            self._date_ctrl.Bind(event_type, handler, source, id, id2)
+            self._time_ctrl.Bind(event_type, handler, source, id, id2)
 
     # --- State transitions ---
 
-    def _setCheckboxState(self, checked):
-        """Set checkbox only if state differs (prevents recursive EVT_CHECKBOX)."""
+    def _set_checkbox_state(self, checked):
+        """Set checkbox only if state differs (prevents recursive
+        EVT_CHECKBOX)."""
         if self._checkbox.GetValue() != checked:
             self._checkbox.SetValue(checked)
 
-    def ActivateValue(self, value=None):
-        """Inactive → Active. Checks checkbox, optionally writes sub-controls.
+    def activate_value(self, value=None):
+        """Inactive -> Active. Checks checkbox, optionally writes
+        sub-controls.
 
         Args:
-            value: datetime.datetime to set, or None to keep the internally
-                   stored sub-control values (the stash).
+            value: datetime.datetime to set, or None to keep the
+                   internally stored sub-control values (the stash).
 
         Contract: always fires EVT_VALUE_CHANGED.
         See DATETIME_CONTROLS.md, Sub-Control Stash Model.
         """
         if value is not None:
-            self._dateCtrl.SetDate(value.date())
-            self._timeCtrl.SetTime(value.time())
-            self._suggestedValue = None
-        elif self._suggestedValue is not None:
-            self._dateCtrl.SetDate(self._suggestedValue.date())
-            self._timeCtrl.SetTime(self._suggestedValue.time())
-            self._suggestedValue = None
-        self._setCheckboxState(True)
-        self._updateEnabled()
-        self.NotifyValueChanged()
+            self._date_ctrl.SetDate(value.date())
+            self._time_ctrl.SetTime(value.time())
+        self._set_checkbox_state(True)
+        self._update_enabled()
+        self.notify_value_changed()
 
-    def DeactivateValue(self):
-        """Active → Inactive. Unchecks checkbox, sub-controls retain values.
+    def deactivate_value(self):
+        """Active -> Inactive. Unchecks checkbox, sub-controls retain
+        values.
 
-        The sub-controls are the stash — they hold the datetime while the
-        checkbox is unchecked. Contract: always fires EVT_VALUE_CHANGED.
-        See DATETIME_CONTROLS.md, Sub-Control Stash Model.
+        The sub-controls are the stash - they hold the datetime while
+        the checkbox is unchecked. Contract: always fires
+        EVT_VALUE_CHANGED. See DATETIME_CONTROLS.md, Sub-Control Stash
+        Model.
         """
-        self._setCheckboxState(False)
-        self._updateEnabled()
-        self.NotifyValueChanged()
+        self._set_checkbox_state(False)
+        self._update_enabled()
+        self.notify_value_changed()
 
     def IsActive(self):
         """Return True if the control has an active value (non-null)."""
@@ -3290,42 +3413,42 @@ class DateTimeComboCtrl(wx.EvtHandler):
     def GetDateTime(self):
         if not self._checkbox.GetValue():
             return None
-        d = self._dateCtrl.GetDate()
-        t = self._timeCtrl.GetTime()
+        d = self._date_ctrl.GetDate()
+        t = self._time_ctrl.GetTime()
         return datetime.datetime.combine(d, t)
 
     # Domain-compatible GetValue/SetValue for AttributeSync
     def GetValue(self):
         if not self._checkbox.GetValue():
             return date.DateTime()
-        d = self._dateCtrl.GetDate()
-        t = self._timeCtrl.GetTime()
+        d = self._date_ctrl.GetDate()
+        t = self._time_ctrl.GetTime()
         dt = datetime.datetime.combine(d, t)
         return date.DateTime.fromDateTime(dt)
 
-    def SetValue(self, newValue):
-        if newValue is None or newValue == date.DateTime():
-            self.DeactivateValue()
+    def SetValue(self, new_value):
+        if new_value is None or new_value == date.DateTime():
+            self.deactivate_value()
         else:
-            self.ActivateValue(
+            self.activate_value(
                 datetime.datetime(
-                    newValue.year,
-                    newValue.month,
-                    newValue.day,
-                    newValue.hour,
-                    newValue.minute,
-                    newValue.second,
+                    new_value.year,
+                    new_value.month,
+                    new_value.day,
+                    new_value.hour,
+                    new_value.minute,
+                    new_value.second,
                 )
             )
 
     def GetDate(self):
-        return self._dateCtrl.GetDate()
+        return self._date_ctrl.GetDate()
 
     def GetTime(self):
-        return self._timeCtrl.GetTime()
+        return self._time_ctrl.GetTime()
 
     def GetChildren(self):
-        return [self._checkbox, self._dateCtrl, self._timeCtrl]
+        return [self._checkbox, self._date_ctrl, self._time_ctrl]
 
     def GetId(self):
         return self._checkbox.GetId()
@@ -3337,8 +3460,8 @@ class DateTimeComboCtrl(wx.EvtHandler):
         - Date/time fields editable with normal colors
         - Dropdown button active
         """
-        self._readOnly = False
-        self._updateEnabled()
+        self._read_only = False
+        self._update_enabled()
 
     def SetReadOnly(self):
         """Make the combo read-only.
@@ -3347,19 +3470,19 @@ class DateTimeComboCtrl(wx.EvtHandler):
         - Date/time fields show greyed values, not editable
         - Dropdown button disabled
         """
-        self._readOnly = True
-        self._updateEnabled()
+        self._read_only = True
+        self._update_enabled()
 
     def IsEditable(self):
         """Return True if the combo is editable (not read-only)."""
-        return not self._readOnly
+        return not self._read_only
 
     def IsReadOnly(self):
         """Return True if the combo is read-only."""
-        return self._readOnly
+        return self._read_only
 
     def SetFocus(self):
-        if self._dateCtrl.IsEnabled():
-            self._dateCtrl.SetFocus()
+        if self._date_ctrl.IsEnabled():
+            self._date_ctrl.SetFocus()
         else:
             self._checkbox.SetFocus()

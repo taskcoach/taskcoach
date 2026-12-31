@@ -27,7 +27,8 @@ from .field import ListField, fields
 from .observer import Event
 
 # Every live item and every live list of the file, by identity: items
-# compare equal by ID, and a merge's copy shares its original's
+# compare equal by ID, and a merge's copy shares its original's. A
+# loop runs over list() of the values: one can be freed meanwhile
 _items = weakref.WeakValueDictionary()
 _collections = weakref.WeakValueDictionary()
 
@@ -52,7 +53,7 @@ def restoring():
     """While active, stored values are put in place, as loading a file
     does: by undo, redo and merging. That edits nothing, so no edit rule
     runs, and no command does anything."""
-    global _restoring  # pylint: disable=W0603
+    global _restoring
     _restoring += 1
     try:
         yield

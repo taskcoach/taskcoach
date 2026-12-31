@@ -42,7 +42,7 @@ def navigate_from(window, forward=True):
     after it, or before it. On Windows and macOS not window.Navigate():
     there it moves from wherever the focus is
     (wxWindowBase::DoNavigateIn), so from a display's part it came back
-    to the display's own handler without end (#487)."""
+    to the display's own handler without end."""
     if wx.Platform == "__WXGTK__":
         # GTK moves the focus itself: wxGTK's containers take no
         # navigation event, and its Navigate() sends none, so nothing

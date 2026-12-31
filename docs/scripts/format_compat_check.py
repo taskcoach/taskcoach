@@ -40,16 +40,16 @@ from xml.etree import ElementTree
 REPOSITORY = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
-MAIL = dict(
-    id="33333333-3333-4333-8333-333333333333",
-    subject="Quarterly figures",
-    type="uri",
-    location="mid:abc123@example.org",
-    fromName="Alice Example",
-    fromAddress="alice@example.org",
-    sentDateTime="2026-01-12 09:30:00",
-    creationDateTime="2026-01-12 10:00:00",
-)
+MAIL = {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "subject": "Quarterly figures",
+    "type": "uri",
+    "location": "mid:abc123@example.org",
+    "fromName": "Alice Example",
+    "fromAddress": "alice@example.org",
+    "sentDateTime": "2026-01-12 09:30:00",
+    "creationDateTime": "2026-01-12 10:00:00",
+}
 
 
 def roundtrip(code, source, target):
@@ -75,7 +75,7 @@ def roundtrip(code, source, target):
     if use:
         use(task.Task.settings)
     task_file = persistence.TaskFile()
-    task_file.setFilename(source)
+    task_file.set_filename(source)
     task_file.load()
     task_file.saveas(target)
 
@@ -125,37 +125,37 @@ def build_rich_file(target):
     tree, version = parse(os.path.join(REPOSITORY, "Welcome.tsk"))
     root = tree.getroot()
     each = find(root, "5cc7a252", "task")
-    for name, value in dict(
-        budget="10:30:00",
-        plannedDuration="2:00:00",
-        plannedDurationMode="adjdue",
-        priority="-3",
-        hourlyFee="75.5",
-        fixedFee="500.0",
-        percentageComplete="40",
-        reminder="2027-01-02 09:00:00",
-        reminderBeforeSnooze="2027-01-02 08:00:00",
-        shouldMarkCompletedWhenAllChildrenCompleted="False",
-        fgColor="(10, 20, 30, 255)",
-        bgColor="(200, 210, 220, 255)",
-        icon="nuvola_apps_clock",
-        selectedIcon="nuvola_actions_go-next",
-        ordering="5",
-    ).items():
+    for name, value in {
+        "budget": "10:30:00",
+        "plannedDuration": "2:00:00",
+        "plannedDurationMode": "adjdue",
+        "priority": "-3",
+        "hourlyFee": "75.5",
+        "fixedFee": "500.0",
+        "percentageComplete": "40",
+        "reminder": "2027-01-02 09:00:00",
+        "reminderBeforeSnooze": "2027-01-02 08:00:00",
+        "shouldMarkCompletedWhenAllChildrenCompleted": "False",
+        "fgColor": "(10, 20, 30, 255)",
+        "bgColor": "(200, 210, 220, 255)",
+        "icon": "nuvola_apps_clock",
+        "selectedIcon": "nuvola_actions_go-next",
+        "ordering": "5",
+    }.items():
         each.set(name, value)
     ElementTree.SubElement(
         each,
         "recurrence",
-        dict(
-            unit="weekly",
-            amount="2",
-            count="1",
-            max="5",
-            stop_datetime="2027-06-01 00:00:00",
-            sameWeekday="True",
-            recurBasedOnCompletion="True",
-            weekdays="0,2",
-        ),
+        {
+            "unit": "weekly",
+            "amount": "2",
+            "count": "1",
+            "max": "5",
+            "stop_datetime": "2027-06-01 00:00:00",
+            "sameWeekday": "True",
+            "recurBasedOnCompletion": "True",
+            "weekdays": "0,2",
+        },
     )
     effort = find(root, "f0109306", "effort")
     effort.set("entryMode", "duration")
@@ -171,13 +171,13 @@ def build_rich_file(target):
     ElementTree.SubElement(
         find(root, "e9f1cf82", "task"),
         "attachment",
-        dict(
-            id="11111111-1111-4111-8111-111111111111",
-            status="1",
-            subject="A link",
-            type="uri",
-            location="https://example.org/page",
-        ),
+        {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "status": "1",
+            "subject": "A link",
+            "type": "uri",
+            "location": "https://example.org/page",
+        },
     )
     write(tree, version, target)
 

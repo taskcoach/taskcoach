@@ -21,29 +21,25 @@ import contextlib
 import functools
 import weakref
 
-# Ignore these pylint messages:
-# - W0142: * or ** magic
-# - W0622: Redefining builtin types
-# pylint: disable=W0142,W0622
-
 
 class List(list):
     def __eq__(self, other):
-        """Subclasses of List are always considered to be unequal, even when
-        their contents are the same. This is because List subclasses are
-        used as Collections of domain objects. When compared to other types,
-        the contents are compared."""
+        """Subclasses of List are always considered to be unequal, even
+        when their contents are the same. This is because List
+        subclasses are used as Collections of domain objects. When
+        compared to other types, the contents are compared."""
         if isinstance(other, List):
             return self is other
         else:
             return list(self) == other
 
-    def removeItems(self, items):
-        """List.removeItems is the opposite of list.extend. Useful for
+    def remove_items(self, items):
+        """List.remove_items is the opposite of list.extend. Useful for
         ObservableList to be able to generate just one notification
         when removing multiple items."""
         for item in items:
-            # No super() to prevent overridden remove method from being invoked
+            # No super() to prevent overridden remove method from being
+            # invoked
             list.remove(self, item)
 
 
@@ -55,61 +51,68 @@ class Set(set):
         return set.__new__(cls, iterable)
 
 
-class Event(object):
-    """Event represents notification events. Events can notify about a single
-    event type for a single source or for multiple event types and multiple
-    sources at the same time. The Event methods try to make both uses easy.
+class Event:
+    """Event represents notification events. Events can notify about a
+    single event type for a single source or for multiple event types
+    and multiple sources at the same time. The Event methods try to make
+    both uses easy.
 
     This creates an event for one type, one source and one value
     >>> event = Event('event type', 'event source', 'new value')
 
     To add more event sources with their own value:
-    >>> event.addSource('another source', 'another value')
+    >>> event.add_source('another source', 'another value')
 
     To add a source with a different event type:
-    >>> event.addSource('yet another source', 'its value', type='another type')
+    >>> event.add_source(
+    ...     'yet another source', 'its value', type='another type'
+    ... )
     """
 
     def __init__(self, type=None, source=None, *values):
-        self.__sourcesAndValuesByType = (
+        self.__sources_and_values_by_type = (
             {}
             if type is None
             else {type: {} if source is None else {source: values}}
         )
 
-    def __repr__(self):  # pragma: no cover
-        return "Event(%s)" % (self.__sourcesAndValuesByType)
+    def __repr__(self):
+        return "Event(%s)" % (self.__sources_and_values_by_type)
 
     def __eq__(self, other):
         """Events compare equal when all their data is equal."""
-        return self.sourcesAndValuesByType() == other.sourcesAndValuesByType()
+        return (
+            self.sources_and_values_by_type()
+            == other.sources_and_values_by_type()
+        )
 
-    def addSource(self, source, *values, **kwargs):
-        """Add a source with optional values to the event. Optionally specify
-        the type as keyword argument. If no type is specified, the source
-        and values are added for a random type, i.e. only omit the type if
-        the event has only one type."""
+    def add_source(self, source, *values, **kwargs):
+        """Add a source with optional values to the event. Optionally
+        specify the type as keyword argument. If no type is specified,
+        the source and values are added for a random type, i.e. only
+        omit the type if the event has only one type."""
         event_type = kwargs.pop("type", self.type())
         current_values = set(
-            self.__sourcesAndValuesByType.setdefault(
+            self.__sources_and_values_by_type.setdefault(
                 event_type, {}
             ).setdefault(source, tuple())
         )
         current_values |= set(values)
-        self.__sourcesAndValuesByType.setdefault(event_type, {})[source] = (
-            tuple(current_values)
-        )
+        self.__sources_and_values_by_type.setdefault(event_type, {})[
+            source
+        ] = tuple(current_values)
 
     def type(self):
-        """Return the event type. If there are multiple event types, this
-        method returns an arbitrary event type. This method is useful if
-        the caller is sure this event instance has exactly one event
-        type."""
+        """Return the event type. If there are multiple event types,
+        this method returns an arbitrary event type. This method is
+        useful if the caller is sure this event instance has exactly one
+        event type."""
         return list(self.types())[0] if self.types() else None
 
     def types(self):
-        """Return the set of event types that this event is notifying."""
-        return set(self.__sourcesAndValuesByType.keys())
+        """Return the set of event types that this event is
+        notifying."""
+        return set(self.__sources_and_values_by_type.keys())
 
     def sources(self, *types):
         """Return the set of all sources of this event instance, or the
@@ -118,32 +121,34 @@ class Event(object):
         sources = set()
         for type in types:
             sources |= set(
-                self.__sourcesAndValuesByType.get(type, dict()).keys()
+                self.__sources_and_values_by_type.get(type, dict()).keys()
             )
         return sources
 
-    def sourcesAndValuesByType(self):
+    def sources_and_values_by_type(self):
         """Return all data {type: {source: values}}."""
-        return self.__sourcesAndValuesByType
+        return self.__sources_and_values_by_type
 
     def value(self, source=None, type=None):
-        """Return the value that belongs to source. If there are multiple
-        values, this method returns only the first one. So this method is
-        useful if the caller is sure there is only one value associated
-        with source. If source is None return the value of an arbitrary
-        source. This latter option is useful if the caller is sure there
-        is only one source."""
+        """Return the value that belongs to source. If there are
+        multiple values, this method returns only the first one. So this
+        method is useful if the caller is sure there is only one value
+        associated with source. If source is None return the value of an
+        arbitrary source. This latter option is useful if the caller is
+        sure there is only one source."""
         return self.values(source, type)[0]
 
     def values(self, source=None, type=None):
-        """Return the values that belong to source. If source is None return
-        the values of an arbitrary source. This latter option is useful if
-        the caller is sure there is only one source."""
+        """Return the values that belong to source. If source is None
+        return the values of an arbitrary source. This latter option is
+        useful if the caller is sure there is only one source."""
         type = type or self.type()
-        source = source or list(self.__sourcesAndValuesByType[type].keys())[0]
-        return self.__sourcesAndValuesByType.get(type, {}).get(source, [])
+        source = (
+            source or list(self.__sources_and_values_by_type[type].keys())[0]
+        )
+        return self.__sources_and_values_by_type.get(type, {}).get(source, [])
 
-    def subEvent(self, *types_and_sources):
+    def sub_event(self, *types_and_sources):
         """Create a new event that contains a subset of the data of this
         event."""
         sub_event = self.__class__()
@@ -156,20 +161,21 @@ class Event(object):
                 type=type
             )  # Python doesn't allow type=type after *values
             for each_source in sources_to_add:
-                sub_event.addSource(
+                sub_event.add_source(
                     each_source, *self.values(each_source, type), **kwargs
-                )  # pylint: disable=W0142
+                )
         return sub_event
 
     def send(self):
         """Send this event to observers of the type(s) of this event."""
-        Publisher().notifyObservers(self)
+        Publisher().notify_observers(self)
 
 
-def eventSource(f):
-    """Decorate methods that send events with code to optionally create the
-    event and optionally send it. This allows for sending just one event
-    for chains of multiple methods that each need to send an event."""
+def event_source(f):
+    """Decorate methods that send events with code to optionally create
+    the event and optionally send it. This allows for sending just one
+    event for chains of multiple methods that each need to send an
+    event."""
 
     @functools.wraps(f)
     def decorator(*args, **kwargs):
@@ -188,7 +194,7 @@ class _Unsent:
     """The event of a computed value set quietly: takes its sources and
     builds and sends nothing."""
 
-    def addSource(self, *args, **kwargs):  # noqa: N802 (Event's)
+    def add_source(self, *args, **kwargs):
         pass
 
     def send(self):
@@ -218,9 +224,9 @@ def computed_values_quiet():
 
 
 def computed_event_source(f):
-    """eventSource for a computed value's setter: within
+    """event_source for a computed value's setter: within
     computed_values_quietly() it builds and sends no event."""
-    loud = eventSource(f)
+    loud = event_source(f)
 
     @functools.wraps(f)
     def decorator(*args, **kwargs):
@@ -252,7 +258,7 @@ class WeakMethodProxy:
         # subscriber is freed, and the (type, source) it is in
         self._on_freed = None
         self._subscription = None
-        # Cache hash — must survive after referent dies, because
+        # Cache hash - must survive after referent dies, because
         # set.discard() needs it during cleanup.
         self._hash = hash(
             (
@@ -265,7 +271,7 @@ class WeakMethodProxy:
     def alive(self):
         return self._ref() is not None
 
-    def _freed(self, ref):  # pylint: disable=W0613
+    def _freed(self, ref):
         if self._on_freed is not None:
             self._on_freed(self)
 
@@ -382,9 +388,9 @@ def _unsubscribe_on_destroy(window):
     wx.EvtHandler.Bind(window, wx.EVT_WINDOW_DESTROY, on_destroy)
 
 
-def wrapObserver(decorated_method):
-    """Wrap the observer argument (assumed to be the first after self) in
-    a WeakMethodProxy."""
+def wrap_observer(decorated_method):
+    """Wrap the observer argument (assumed to be the first after self)
+    in a WeakMethodProxy."""
 
     def decorator(self, observer, *args, **kwargs):
         assert hasattr(observer, "__self__")
@@ -394,7 +400,7 @@ def wrapObserver(decorated_method):
     return decorator
 
 
-def unwrapObservers(decorated_method):
+def unwrap_observers(decorated_method):
     """Unwrap returned observers, filtering out dead weak references."""
 
     def decorator(*args, **kwargs):
@@ -443,14 +449,14 @@ class _Source:
         self.keys = set()
 
 
-class Publisher(object, metaclass=singleton.Singleton):
-    """Publisher is used to register for event notifications. It supports
-    the publisher/subscribe pattern, also known as the observer pattern.
-    Objects (Observers) interested in change notifications register a
-    callback method via Publisher.registerObserver. The callback should
-    expect one argument; an instance of the Event class. Observers can
-    register their interest in specific event types (topics), and
-    optionally specific event sources, when registering.
+class Publisher(metaclass=singleton.Singleton):
+    """Publisher is used to register for event notifications. It
+    supports the publisher/subscribe pattern, also known as the observer
+    pattern. Objects (Observers) interested in change notifications
+    register a callback method via Publisher.register_observer. The
+    callback should expect one argument; an instance of the Event class.
+    Observers can register their interest in specific event types
+    (topics), and optionally specific event sources, when registering.
 
     Implementation note:
     - Publisher is a Singleton class since all observables and all
@@ -462,9 +468,9 @@ class Publisher(object, metaclass=singleton.Singleton):
         self.clear()
 
     def clear(self):
-        """Clear the registry of observers. Mainly for testing purposes."""
-        # pylint: disable=W0201
-        # {(eventType, source ref or None): set of WeakMethodProxy}
+        """Clear the registry of observers. Mainly for testing
+        purposes."""
+        # {(event_type, source ref or None): set of WeakMethodProxy}
         self.__observers = {}
         # {source ref: _Source}: a source is held weakly, so its
         # subscriptions go when it is freed
@@ -530,32 +536,33 @@ class Publisher(object, metaclass=singleton.Singleton):
             if not source.keys:
                 self.__sources.pop(source.ref, None)
 
-    @wrapObserver
-    def registerObserver(self, observer, eventType, eventSource=None):
-        """Register an observer for an event type. The observer is a callback
-        method that should expect one argument, an instance of Event.
-        The eventType can be anything hashable, typically a string. When
-        passing a specific eventSource, the observer is only called when the
-        event originates from the specified eventSource."""
+    @wrap_observer
+    def register_observer(self, observer, event_type, event_source=None):
+        """Register an observer for an event type. The observer is a
+        callback method that should expect one argument, an instance of
+        Event. The event_type can be anything hashable, typically a
+        string. When passing a specific event_source, the observer is
+        only called when the event originates from the specified
+        event_source."""
 
         self.__purge()
         source = None
-        if eventSource is not None:
-            source = self.__known(eventSource)
+        if event_source is not None:
+            source = self.__known(event_source)
             if source is None:
-                source = _Source(_reference(eventSource, self.__freed.append))
+                source = _Source(_reference(event_source, self.__freed.append))
                 self.__sources[source.ref] = source
-            if not any(each() is eventSource for each in source.holders):
+            if not any(each() is event_source for each in source.holders):
                 source.holders = [
                     each for each in source.holders if each() is not None
                 ]
-                source.holders.append(_reference(eventSource))
-        key = (eventType, None if source is None else source.ref)
+                source.holders.append(_reference(event_source))
+        key = (event_type, None if source is None else source.ref)
         observers = self.__observers.setdefault(key, set())
         if source is not None:
             source.keys.add(key)
         if observer not in observers:
-            observer._subscription = (eventType, source)
+            observer._subscription = (event_type, source)
             observer._on_freed = self.__freed.append
             observers.add(observer)
         import wx
@@ -572,42 +579,41 @@ class Publisher(object, metaclass=singleton.Singleton):
                 if each.__self__ is owner:
                     self.__remove(key, each)
 
-    @wrapObserver
-    def removeObserver(self, observer, eventType=None, eventSource=None):
-        """Remove an observer. If no event type is specified, the observer
-        is removed for all event types. If an event type is specified
-        the observer is removed for that event type only. If no event
-        source is specified, the observer is removed for all event sources.
-        If an event source is specified, the observer is removed for that
-        event source only. If both an event type and an event source are
-        specified, the observer is removed for the combination of that
-        specific event type and event source only."""
-
-        # pylint: disable=W0613
+    @wrap_observer
+    def remove_observer(self, observer, event_type=None, event_source=None):
+        """Remove an observer. If no event type is specified, the
+        observer is removed for all event types. If an event type is
+        specified the observer is removed for that event type only. If
+        no event source is specified, the observer is removed for all
+        event sources. If an event source is specified, the observer is
+        removed for that event source only. If both an event type and an
+        event source are specified, the observer is removed for the
+        combination of that specific event type and event source
+        only."""
 
         self.__purge()
-        # First, create a match function that will select the combination of
-        # event source and event type we're looking for:
+        # First, create a match function that will select the
+        # combination of event source and event type we're looking for:
 
         # None means any: an empty collection is a source, not "any"
         source_ref = None
-        if eventSource is not None:
-            source = self.__known(eventSource)
+        if event_source is not None:
+            source = self.__known(event_source)
             if source is None:
                 return  # Never subscribed to as a source
             source_ref = source.ref
 
         def match(key):
-            return (eventType is None or key[0] == eventType) and (
-                eventSource is None or key[1] is source_ref
+            return (event_type is None or key[0] == event_type) and (
+                event_source is None or key[1] is source_ref
             )
 
-        # Next, remove observers that are registered for the event source and
-        # event type we're looking for, i.e. that match:
+        # Next, remove observers that are registered for the event
+        # source and event type we're looking for, i.e. that match:
         for key in [key for key in list(self.__observers) if match(key)]:
             self.__remove(key, observer)
 
-    def notifyObservers(self, event):
+    def notify_observers(self, event):
         """Notify observers of the event. The event type and sources are
         extracted from the event."""
         if not event.sources():
@@ -638,7 +644,7 @@ class Publisher(object, metaclass=singleton.Singleton):
             return
         failed_entries = []
         for observer, types_and_sources in observers.items():
-            sub_event = event.subEvent(*types_and_sources.keys())
+            sub_event = event.sub_event(*types_and_sources.keys())
             if sub_event.types():
                 try:
                     observer(sub_event)
@@ -656,36 +662,37 @@ class Publisher(object, metaclass=singleton.Singleton):
         for key, failed_proxy in failed_entries:
             self.__remove(key, failed_proxy)
 
-    @unwrapObservers
-    def observers(self, eventType=None):
+    @unwrap_observers
+    def observers(self, event_type=None):
         """Get the currently registered observers. Optionally specify
-        a specific event type to get observers for that event type only."""
+        a specific event type to get observers for that event type
+        only."""
         self.__purge()
-        if eventType:
-            return self.__observers.get((eventType, None), set())
+        if event_type:
+            return self.__observers.get((event_type, None), set())
         else:
             result = set()
-            for observers in list(self.__observers.values()):
+            for observers in self.__observers.values():
                 result |= observers
             return result
 
 
-class Observer(object):
+class Observer:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.__observers = set()
 
-    def registerObserver(self, observer, *args, **kwargs):
+    def register_observer(self, observer, *args, **kwargs):
         self.__observers.add(observer)
-        Publisher().registerObserver(observer, *args, **kwargs)
+        Publisher().register_observer(observer, *args, **kwargs)
 
-    def removeObserver(self, observer, *args, **kwargs):
+    def remove_observer(self, observer, *args, **kwargs):
         self.__observers.discard(observer)
-        Publisher().removeObserver(observer, *args, **kwargs)
+        Publisher().remove_observer(observer, *args, **kwargs)
 
-    def removeInstance(self):
+    def remove_instance(self):
         for observer in self.__observers.copy():
-            self.removeObserver(observer)
+            self.remove_observer(observer)
 
 
 class Decorator(Observer):
@@ -705,37 +712,36 @@ class Decorator(Observer):
         return getattr(self.observable(), attribute)
 
 
-class ObservableCollection(object):
+class ObservableCollection:
     def __hash__(self):
-        """Make ObservableCollections suitable as keys in dictionaries."""
+        """Make ObservableCollections suitable as keys in
+        dictionaries."""
         return hash(id(self))
 
     def detach(self):
         """Break cycles"""
 
     @classmethod
-    def addItemEventType(cls):
-        """The event type used to notify observers that one or more items
-        have been added to the collection."""
+    def add_item_event_type(cls):
+        """The event type used to notify observers that one or more
+        items have been added to the collection."""
         return "%s.add" % cls
 
     @classmethod
-    def removeItemEventType(cls):
-        """The event type used to notify observers that one or more items
-        have been removed from the collection."""
+    def remove_item_event_type(cls):
+        """The event type used to notify observers that one or more
+        items have been removed from the collection."""
         return "%s.remove" % cls
 
     @classmethod
-    def modificationEventTypes(cls):
+    def modification_event_types(cls):
         try:
-            event_types = super(
-                ObservableCollection, cls
-            ).modificationEventTypes()
+            event_types = super().modification_event_types()
         except AttributeError:
             event_types = []
         return event_types + [
-            cls.addItemEventType(),
-            cls.removeItemEventType(),
+            cls.add_item_event_type(),
+            cls.remove_item_event_type(),
         ]
 
 
@@ -747,78 +753,86 @@ class ObservableSet(ObservableCollection, Set):
             result = set(self) == set(other)
         return result
 
-    # FIXME: Only for satisfying registerObserver()
+    # Python drops the hash of a class that defines __eq__()
     def __hash__(self):
         return hash(id(self))
 
-    @eventSource
+    @event_source
     def append(self, item, event=None):
         self.add(item)
-        event.addSource(self, item, type=self.addItemEventType())
+        event.add_source(self, item, type=self.add_item_event_type())
 
-    @eventSource
+    @event_source
     def extend(self, items, event=None):
         if not items:
             return
         self.update(items)
-        event.addSource(self, *items, **dict(type=self.addItemEventType()))
+        event.add_source(self, *items, **dict(type=self.add_item_event_type()))
 
-    @eventSource
+    @event_source
     def remove(self, item, event=None):
         super().remove(item)
-        event.addSource(self, item, type=self.removeItemEventType())
+        event.add_source(self, item, type=self.remove_item_event_type())
 
-    @eventSource
-    def removeItems(self, items, event=None):
+    @event_source
+    def remove_items(self, items, event=None):
         if not items:
             return
         self.difference_update(items)
-        event.addSource(self, *items, **dict(type=self.removeItemEventType()))
+        event.add_source(
+            self, *items, **dict(type=self.remove_item_event_type())
+        )
 
-    @eventSource
+    @event_source
     def clear(self, event=None):
         if not self:
             return
         items = tuple(self)
         super().clear()
-        event.addSource(self, *items, **dict(type=self.removeItemEventType()))
+        event.add_source(
+            self, *items, **dict(type=self.remove_item_event_type())
+        )
 
 
 class ObservableList(ObservableCollection, List):
     """ObservableList is a list that notifies observers
     when items are added to or removed from the list."""
 
-    @eventSource
+    @event_source
     def append(self, item, event=None):
         super().append(item)
-        event.addSource(self, item, type=self.addItemEventType())
+        event.add_source(self, item, type=self.add_item_event_type())
 
-    @eventSource
+    @event_source
     def extend(self, items, event=None):
         if not items:
             return
         super().extend(items)
-        event.addSource(self, *items, **dict(type=self.addItemEventType()))
+        event.add_source(self, *items, **dict(type=self.add_item_event_type()))
 
-    @eventSource
+    @event_source
     def remove(self, item, event=None):
         super().remove(item)
-        event.addSource(self, item, type=self.removeItemEventType())
+        event.add_source(self, item, type=self.remove_item_event_type())
 
-    @eventSource
-    def removeItems(self, items, event=None):  # pylint: disable=W0221
+    @event_source
+    def remove_items(self, items, event=None):
         if not items:
             return
-        super().removeItems(items)
-        event.addSource(self, *items, **dict(type=self.removeItemEventType()))
+        super().remove_items(items)
+        event.add_source(
+            self, *items, **dict(type=self.remove_item_event_type())
+        )
 
-    @eventSource
+    @event_source
     def clear(self, event=None):
         if not self:
             return
         items = tuple(self)
         del self[:]
-        event.addSource(self, *items, **dict(type=self.removeItemEventType()))
+        event.add_source(
+            self, *items, **dict(type=self.remove_item_event_type())
+        )
 
 
 class CollectionDecorator(Decorator, ObservableCollection):
@@ -830,21 +844,21 @@ class CollectionDecorator(Decorator, ObservableCollection):
 
     def __init__(self, observed_collection, *args, **kwargs):
         super().__init__(observed_collection, *args, **kwargs)
-        self.__freezeCount = 0
+        self.__freeze_count = 0
         observable = self.observable()
-        self.registerObserver(
-            self.onAddItem,
-            eventType=observable.addItemEventType(),
-            eventSource=observable,
+        self.register_observer(
+            self.on_add_item,
+            event_type=observable.add_item_event_type(),
+            event_source=observable,
         )
-        self.registerObserver(
-            self.onRemoveItem,
-            eventType=observable.removeItemEventType(),
-            eventSource=observable,
+        self.register_observer(
+            self.on_remove_item,
+            event_type=observable.remove_item_event_type(),
+            event_source=observable,
         )
-        self.extendSelf(observable)
+        self.extend_self(observable)
 
-    def __repr__(self):  # pragma: no cover
+    def __repr__(self):
         return "%s(%s)" % (
             self.__class__,
             super().__repr__(),
@@ -853,43 +867,43 @@ class CollectionDecorator(Decorator, ObservableCollection):
     def freeze(self):
         if isinstance(self.observable(), CollectionDecorator):
             self.observable().freeze()
-        self.__freezeCount += 1
+        self.__freeze_count += 1
 
     def thaw(self):
-        self.__freezeCount -= 1
+        self.__freeze_count -= 1
         if isinstance(self.observable(), CollectionDecorator):
             self.observable().thaw()
 
-    def isFrozen(self):
-        return self.__freezeCount != 0
+    def is_frozen(self):
+        return self.__freeze_count != 0
 
     def detach(self):
-        self.removeObserver(self.onAddItem)
-        self.removeObserver(self.onRemoveItem)
+        self.remove_observer(self.on_add_item)
+        self.remove_observer(self.on_remove_item)
         self.observable().detach()
         super().detach()
 
-    def onAddItem(self, event):
+    def on_add_item(self, event):
         """The default behaviour is to simply add the items that are
         added to the original collection to this collection too.
         Extend to add behaviour."""
-        self.extendSelf(list(event.values()))
+        self.extend_self(event.values())
 
-    def onRemoveItem(self, event):
+    def on_remove_item(self, event):
         """The default behaviour is to simply remove the items that are
         removed from the original collection from this collection too.
         Extend to add behaviour."""
-        self.removeItemsFromSelf(list(event.values()))
+        self.remove_items_from_self(event.values())
 
-    def extendSelf(self, items, event=None):
-        """Provide a method to extend this collection without delegating to
-        the observed collection."""
+    def extend_self(self, items, event=None):
+        """Provide a method to extend this collection without delegating
+        to the observed collection."""
         return super().extend(items, event=event)
 
-    def removeItemsFromSelf(self, items, event=None):
+    def remove_items_from_self(self, items, event=None):
         """Provide a method to remove items from this collection without
         delegating to the observed collection."""
-        return super().removeItems(items, event=event)
+        return super().remove_items(items, event=event)
 
     # Delegate changes to the observed collection
 
@@ -902,8 +916,8 @@ class CollectionDecorator(Decorator, ObservableCollection):
     def remove(self, *args, **kwargs):
         return self.observable().remove(*args, **kwargs)
 
-    def removeItems(self, *args, **kwargs):
-        return self.observable().removeItems(*args, **kwargs)
+    def remove_items(self, *args, **kwargs):
+        return self.observable().remove_items(*args, **kwargs)
 
 
 class ListDecorator(CollectionDecorator, ObservableList):

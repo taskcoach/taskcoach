@@ -38,7 +38,7 @@ class Dialog(sized_controls.SizedDialog):
         *args,
         **kwargs
     ):
-        self._buttonTypes = kwargs.get("buttonTypes", wx.OK | wx.CANCEL)
+        self._button_types = kwargs.get("button_types", wx.OK | wx.CANCEL)
         super().__init__(
             parent,
             -1,
@@ -50,11 +50,13 @@ class Dialog(sized_controls.SizedDialog):
         )
         self.SetIcon(icon_catalog.get_wx_icon(icon_id, LIST_ICON_SIZE))
 
-        if operating_system.isWindows():
-            # Without this the window has no taskbar icon on Windows, and the focus comes back to the main
-            # window instead of this one when returning to Task Coach through Alt+Tab. Which is probably not
-            # what we want.
-            import win32gui, win32con
+        if operating_system.is_windows():
+            # Without this the window has no taskbar icon on Windows,
+            # and the focus comes back to the main window instead of
+            # this one when returning to Task Coach through Alt+Tab.
+            # Which is probably not what we want.
+            import win32gui
+            import win32con
 
             ex_style = win32gui.GetWindowLong(
                 self.GetHandle(), win32con.GWL_EXSTYLE
@@ -69,10 +71,10 @@ class Dialog(sized_controls.SizedDialog):
         self._panel.SetSizerType("vertical")
         self._panel.SetSizerProps(expand=True, proportion=1)
         self._direction = direction
-        self._interior = self.createInterior()
+        self._interior = self.create_interior()
         self._interior.SetSizerProps(expand=True, proportion=1)
-        self.fillInterior()
-        self._buttons = self.createButtons()
+        self.fill_interior()
+        self._buttons = self.create_buttons()
         self._panel.Fit()
         self.Fit()
         self.place()
@@ -80,40 +82,43 @@ class Dialog(sized_controls.SizedDialog):
         # dialog may be cut to the screen and made smaller, its
         # contents scrolling (docs/WINDOW_GEOMETRY.md, Decisions 10)
         self._interior.SetMinSize(wx.DefaultSize)
-        if not operating_system.isGTK():
-            patterns.later.soon(self, self.__safeRaise)
-        patterns.later.soon(self, self.__safePanelSetFocus)
+        if not operating_system.is_gtk():
+            patterns.later.soon(self, self.__safe_raise)
+        patterns.later.soon(self, self.__safe_panel_set_focus)
         # Wayland needs a size event to trigger proper initial layout
-        if operating_system.isWayland():
-            patterns.later.soon(self, self.__safeLayoutRefresh)
+        if operating_system.is_wayland():
+            patterns.later.soon(self, self.__safe_layout_refresh)
 
-    def __safeLayoutRefresh(self):
-        """Force layout refresh on Wayland where initial render may be incomplete.
+    def __safe_layout_refresh(self):
+        """Force layout refresh on Wayland where initial render may be
+        incomplete.
 
-        GTK3 caches widget best sizes, and when windows are laid out while hidden
-        (as dialogs are during construction), the cached sizes may be wrong.
-        We must invalidate all cached sizes recursively, then re-layout.
+        GTK3 caches widget best sizes, and when windows are laid out
+        while hidden (as dialogs are during construction), the cached
+        sizes may be wrong. We must invalidate all cached sizes
+        recursively, then re-layout.
         See: https://github.com/wxWidgets/wxWidgets/issues/19053
         """
         try:
             if self and self._panel:
-                self.__invalidateBestSizeRecursively(self)
+                self.__invalidate_best_size_recursively(self)
                 self._panel.Layout()
                 self.Layout()
                 self.Refresh()
         except RuntimeError:
             pass
 
-    def __invalidateBestSizeRecursively(self, window):
-        """Recursively invalidate best size cache for window and all children."""
+    def __invalidate_best_size_recursively(self, window):
+        """Recursively invalidate best size cache for window and all
+        children."""
         try:
             window.InvalidateBestSize()
             for child in window.GetChildren():
-                self.__invalidateBestSizeRecursively(child)
+                self.__invalidate_best_size_recursively(child)
         except RuntimeError:
             pass
 
-    def __safeRaise(self):
+    def __safe_raise(self):
         """Safely raise window, guarding against deleted C++ objects."""
         try:
             if self:
@@ -122,8 +127,9 @@ class Dialog(sized_controls.SizedDialog):
             # wrapped C/C++ object has been deleted
             pass
 
-    def __safePanelSetFocus(self):
-        """Safely set focus on panel, guarding against deleted C++ objects."""
+    def __safe_panel_set_focus(self):
+        """Safely set focus on panel, guarding against deleted C++
+        objects."""
         try:
             if self._panel:
                 self._panel.SetFocus()
@@ -136,32 +142,32 @@ class Dialog(sized_controls.SizedDialog):
         80% of its monitor each way."""
         wxhelper.centre_on_parent(self)
 
-    def createInterior(self):
+    def create_interior(self):
         raise NotImplementedError
 
-    def fillInterior(self):
+    def fill_interior(self):
         pass
 
-    def createButtons(self):
+    def create_buttons(self):
         button_types = (
-            wx.OK if self._buttonTypes == wx.ID_CLOSE else self._buttonTypes
+            wx.OK if self._button_types == wx.ID_CLOSE else self._button_types
         )
         button_sizer = self.CreateStdDialogButtonSizer(
             button_types
         )  # type: wx.StdDialogButtonSizer
-        if self._buttonTypes & wx.OK or self._buttonTypes & wx.ID_CLOSE:
+        if self._button_types & wx.OK or self._button_types & wx.ID_CLOSE:
             wxhelper.get_dialog_button(button_sizer, wx.ID_OK).Bind(
                 wx.EVT_BUTTON, self.ok
             )
-        if self._buttonTypes & wx.CANCEL:
+        if self._button_types & wx.CANCEL:
             wxhelper.get_dialog_button(button_sizer, wx.ID_CANCEL).Bind(
                 wx.EVT_BUTTON, self.cancel
             )
-        if self._buttonTypes & wx.APPLY:
+        if self._button_types & wx.APPLY:
             wxhelper.get_dialog_button(button_sizer, wx.ID_APPLY).Bind(
                 wx.EVT_BUTTON, self.apply
             )
-        if self._buttonTypes == wx.ID_CLOSE:
+        if self._button_types == wx.ID_CLOSE:
             wxhelper.get_dialog_button(button_sizer, wx.ID_OK).SetLabel(
                 _("Close")
             )
@@ -185,7 +191,7 @@ class Dialog(sized_controls.SizedDialog):
 
 
 class NotebookDialog(Dialog):
-    def createInterior(self):
+    def create_interior(self):
         return notebook.Notebook(
             self._panel,
             agwStyle=aui.AUI_NB_DEFAULT_STYLE
@@ -194,32 +200,32 @@ class NotebookDialog(Dialog):
             & ~aui.AUI_NB_DRAW_DND_TAB,
         )
 
-    def fillInterior(self):
-        self.addPages()
+    def fill_interior(self):
+        self.add_pages()
 
     def __getitem__(self, index):
         return self._interior[index]
 
     def ok(self, *args, **kwargs):
-        self.okPages()
+        self.ok_pages()
         super().ok(*args, **kwargs)
 
     def apply(self, event=None):
-        self.okPages()
+        self.ok_pages()
 
-    def okPages(self, *args, **kwargs):
+    def ok_pages(self, *args, **kwargs):
         for page in self._interior:
             page.ok(*args, **kwargs)
 
-    def addPages(self):
+    def add_pages(self):
         raise NotImplementedError
 
 
 class HtmlWindowThatUsesWebBrowserForExternalLinks(wx.html.HtmlWindow):
-    def OnLinkClicked(self, link_info):  # pylint: disable=W0221
+    def OnLinkClicked(self, link_info):
         opened_link_in_external_browser = False
         if link_info.GetTarget() == "_blank":
-            import webbrowser  # pylint: disable=W0404
+            import webbrowser
 
             try:
                 webbrowser.open(link_info.GetHref())
@@ -227,19 +233,17 @@ class HtmlWindowThatUsesWebBrowserForExternalLinks(wx.html.HtmlWindow):
             except webbrowser.Error:
                 pass
         if not opened_link_in_external_browser:
-            super(
-                HtmlWindowThatUsesWebBrowserForExternalLinks, self
-            ).OnLinkClicked(link_info)
+            super().OnLinkClicked(link_info)
 
 
 class HTMLDialog(Dialog):
     def __init__(self, title, html_text, parent=None, *args, **kwargs):
-        self._htmlText = html_text
+        self._html_text = html_text
         super().__init__(
-            parent, title, buttonTypes=wx.ID_CLOSE, *args, **kwargs
+            parent, title, button_types=wx.ID_CLOSE, *args, **kwargs
         )
 
-    def createInterior(self):
+    def create_interior(self):
         interior = HtmlWindowThatUsesWebBrowserForExternalLinks(
             self._panel, -1, size=(700, 550)
         )
@@ -247,18 +251,18 @@ class HTMLDialog(Dialog):
             interior.SetLayoutDirection(self._direction)
         return interior
 
-    def fillInterior(self):
-        self._interior.AppendToPage(self._htmlText)
+    def fill_interior(self):
+        self._interior.AppendToPage(self._html_text)
 
     def OnLinkClicked(self, link_info):
         pass
 
 
-def AttachmentSelector(**caller_keyword_arguments):
+def attachment_selector(**caller_keyword_arguments):
     kwargs = {
         "message": _("Add attachment"),
         "wildcard": _("All files (*.*)|*"),
         "flags": wx.FD_OPEN,
     }
     kwargs.update(caller_keyword_arguments)
-    return wx.FileSelector(**kwargs)  # pylint: disable=W0142
+    return wx.FileSelector(**kwargs)

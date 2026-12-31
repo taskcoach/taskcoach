@@ -1,0 +1,83 @@
+"""
+Task Coach - Your friendly task manager
+Copyright (C) 2004-2016 Task Coach developers <developers@taskcoach.org>
+
+Task Coach is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Task Coach is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+"""
+
+import test
+from taskcoachlib.gui import dialog
+from wx.lib import sized_controls
+
+
+class DummyColumn:
+    def __init__(self, name):
+        self.__name = name
+
+    def name(self):
+        return self.__name
+
+    def header(self):
+        return 'dummy column "%s"' % self.__name
+
+
+class DummyViewer:
+    def __init__(self):
+        self.col1 = DummyColumn("one")
+        self.col2 = DummyColumn("two")
+
+    def title(self):
+        return "viewer"
+
+    def has_hideable_columns(self):
+        return True
+
+    def visible_columns(self):
+        return []
+
+    def columns(self):
+        return [self.col1, self.col2]
+
+    def selectable_columns(self):
+        return [self.col2]
+
+
+class DummyViewerContainer:
+
+    def __getitem__(self, index):
+        if index == 0:
+            return DummyViewer()
+        else:
+            raise IndexError
+
+
+class ExportDialogTest(test.WxTestCase):
+    def test_create(self):
+        self.frame.viewer = DummyViewerContainer()
+        self.set_main_window_task_file(self.frame)
+        dialog.export.ExportAsHTMLDialog(self.frame)
+
+
+class ColumnPickerTest(test.WxTestCase):
+    def test_create(self):
+        panel = sized_controls.SizedPanel(self.frame)
+        dialog.export.ColumnPicker(panel, DummyViewer())
+
+    def test_only_selectable_columns(self):
+        panel = sized_controls.SizedPanel(self.frame)
+        picker = dialog.export.ColumnPicker(panel, DummyViewer())
+        picker.populate_from_viewer(DummyViewer(), check_all=True)
+        self.assertEqual(
+            ["two"], [column.name() for column in picker.selected_columns()]
+        )

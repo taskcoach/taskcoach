@@ -22,18 +22,19 @@ from taskcoachlib.config import settings
 Appearance SSOT (Single Source of Truth) Architecture
 
 WRITE (stored procedures, through the objects' setters):
-  compute_derived(obj, field_type)   → the derived value and source
-  compute_effective(obj, field_type) → the effective value, default
+  compute_derived(obj, field_type)   -> the derived value and source
+  compute_effective(obj, field_type) -> the effective value, default
                                        and source
 
 READ (object accessor methods - each returns single value):
-  obj.derivedFgColor()              → reads derived foreground color value
-  obj.derivedFgColorSource()        → reads derived foreground color source
-  obj.effectiveFgColor()            → reads effective foreground color value
-  obj.effectiveFgColorSource()      → reads effective foreground color source
+  obj.derived_fg_color()          -> the derived foreground color
+  obj.derived_fg_color_source()   -> its source
+  obj.effective_fg_color()        -> the effective foreground color
+  obj.effective_fg_color_source() -> its source
 
 UI Pattern:
-  1. Subscribe to per-field SSOT change events (derivedXxxChanged, effectiveXxxChanged)
+  1. Subscribe to per-field SSOT change events
+     (derived_xxx_changed_event_type(), effective_xxx_...)
   2. Call object accessors when notified
 
 Volatile Fields (not persisted):
@@ -44,9 +45,9 @@ Volatile Fields (not persisted):
 Field types: 'fgColor', 'bgColor', 'font', 'icon'
 """
 
-# =============================================================================
+# ======================================================================
 # Constants
-# =============================================================================
+# ======================================================================
 
 SYSTEM_FG_COLOR = "SYS_COLOUR_WINDOWTEXT"
 SYSTEM_BG_COLOR = "SYS_COLOUR_WINDOW"
@@ -70,8 +71,8 @@ FIELD_NO_VALUE_SOURCE = {
 }
 
 OVERRIDE_METHOD = {
-    "fgColor": "foregroundColor",
-    "bgColor": "backgroundColor",
+    "fgColor": "foreground_color",
+    "bgColor": "background_color",
     "font": "font",
     "icon": "icon_id",
 }
@@ -97,26 +98,26 @@ def _flows_from(kind):
     return kind in _FLOW_FROM.get(flow, _FLOW_FROM["all"])
 
 
-# =============================================================================
+# ======================================================================
 # Per-field Effective Setters
-# =============================================================================
+# ======================================================================
 
 
 def set_effective_fg_color(obj, value, default, source):
-    obj.setEffectiveFgColor(value, default, source)
+    obj.set_effective_fg_color(value, default, source)
 
 
 def set_effective_bg_color(obj, value, default, source):
-    obj.setEffectiveBgColor(value, default, source)
+    obj.set_effective_bg_color(value, default, source)
 
 
 def set_effective_icon(obj, value, default, source):
     # Icon setter doesn't take default
-    obj.setEffectiveIcon(value, source)
+    obj.set_effective_icon(value, source)
 
 
 def set_effective_font(obj, value, default, source):
-    obj.setEffectiveFont(value, default, source)
+    obj.set_effective_font(value, default, source)
 
 
 EFFECTIVE_SETTERS = {
@@ -127,36 +128,37 @@ EFFECTIVE_SETTERS = {
 }
 
 
-# =============================================================================
+# ======================================================================
 # Stored Procedure: compute_derived
-# =============================================================================
+# ======================================================================
 
 # Mapping of field types to effective getter method names
 EFFECTIVE_GETTERS = {
-    "fgColor": "effectiveFgColor",
-    "bgColor": "effectiveBgColor",
-    "icon": "effectiveIcon",
-    "font": "effectiveFont",
+    "fgColor": "effective_fg_color",
+    "bgColor": "effective_bg_color",
+    "icon": "effective_icon",
+    "font": "effective_font",
 }
 
 # Mapping of field types to status getter method names (Task only)
 STATUS_GETTERS = {
-    "fgColor": "statusFgColor",
-    "bgColor": "statusBgColor",
+    "fgColor": "status_fg_color",
+    "bgColor": "status_bg_color",
     "icon": "status_icon_id",
-    "font": "statusFont",
+    "font": "status_font",
 }
 
 # Mapping of field types to derived setter method names
 DERIVED_SETTERS = {
-    "fgColor": "setDerivedFgColor",
-    "bgColor": "setDerivedBgColor",
-    "icon": "setDerivedIcon",
-    "font": "setDerivedFont",
+    "fgColor": "set_derived_fg_color",
+    "bgColor": "set_derived_bg_color",
+    "icon": "set_derived_icon",
+    "font": "set_derived_font",
 }
 
 
-# Default icons for types without status-based icons (Task gets icons from status)
+# Default icons for types without status-based icons (Task gets icons
+# from status)
 TYPE_DEFAULT_ICONS = {
     "Note": "nuvola_apps_knotes",
     "Attachment": "nuvola_status_mail-attachment",
@@ -164,7 +166,7 @@ TYPE_DEFAULT_ICONS = {
 
 
 def _is_being_tracked(obj):
-    return hasattr(obj, "isBeingTracked") and obj.isBeingTracked()
+    return hasattr(obj, "is_being_tracked") and obj.is_being_tracked()
 
 
 def _get_object_type(obj):
@@ -198,7 +200,7 @@ def by_style_priority(categories):
     return sorted(
         categories,
         key=lambda c: (
-            -getattr(c, "stylePriority", lambda: 0)(),
+            -getattr(c, "style_priority", lambda: 0)(),
             c.subject(),
             c.id(),
         ),
@@ -206,11 +208,12 @@ def by_style_priority(categories):
 
 
 def _get_from_categories(object_ref, effective_getter):
-    """Get a style value from the object's categories, sorted by stylePriority.
+    """Get a style value from the object's categories, sorted by
+    style_priority.
 
     Returns (value, source) from the highest-priority category that has
-    a non-system-theme value, or (None, None) if no category provides one.
-    """
+    a non-system-theme value, or (None, None) if no category provides
+    one."""
     if not hasattr(object_ref, "categories") or not _flows_from("Category"):
         return None, None
     for cat in by_style_priority(object_ref.categories()):
@@ -239,7 +242,7 @@ def _get_from_parent(object_ref, obj_type, effective_getter):
     if getter:
         parent_value = getter()
         if parent_value and not _is_system_theme_value(parent_value):
-            parent_source = getattr(parent, effective_getter + "Source")()
+            parent_source = getattr(parent, effective_getter + "_source")()
             if obj_type == "Task" and parent_source.startswith(
                 _OWN_STATE_SOURCES
             ):
@@ -252,12 +255,12 @@ def compute_derived(object_ref, field_type):
     """Compute derived value from sources and write to SSOT.
 
     Sources by object type:
-    - Task: categories (sorted by stylePriority) → parent → status
-    - Note: categories (sorted by stylePriority) → parent
+    - Task: categories (sorted by style_priority) -> parent -> status
+    - Note: categories (sorted by style_priority) -> parent
     - Category: parent only
     - Attachment: (none - always uses default icon)
 
-    OUTPUTS: Calls object_ref.setDerivedXxx(value, source)
+    OUTPUTS: Calls object_ref.set_derived_xxx(value, source)
     """
     obj_type = _get_object_type(object_ref)
     effective_getter = EFFECTIVE_GETTERS[field_type]
@@ -271,7 +274,7 @@ def compute_derived(object_ref, field_type):
             value = "nuvola_apps_clock"
             source = "[Tracking]"
 
-        # Task sources: categories → parent → status
+        # Task sources: categories -> parent -> status
         if value is None:
             value, src = _get_from_categories(object_ref, effective_getter)
             if src:
@@ -290,13 +293,13 @@ def compute_derived(object_ref, field_type):
             if status_getter and hasattr(object_ref, status_getter):
                 getter = getattr(object_ref, status_getter)
                 value = getter()
-                if hasattr(object_ref, "computedStatus"):
-                    source = f"[Status] {object_ref.computedStatus()}"
+                if hasattr(object_ref, "computed_status"):
+                    source = f"[Status] {object_ref.computed_status()}"
                 else:
                     source = "[Status]"
 
     elif obj_type == "Note":
-        # Note sources: categories → parent
+        # Note sources: categories -> parent
         value, src = _get_from_categories(object_ref, effective_getter)
         if src:
             source = src
@@ -316,7 +319,8 @@ def compute_derived(object_ref, field_type):
 
     # Attachment: no sources, value stays None
 
-    # Default icon fallback for types without status (Category, Note, Attachment)
+    # Default icon fallback for types without status (Category, Note,
+    # Attachment)
     if field_type == "icon" and value is None:
         default_icon = TYPE_DEFAULT_ICONS.get(obj_type)
         if default_icon:
@@ -330,31 +334,32 @@ def compute_derived(object_ref, field_type):
         setter(value, source)
 
 
-# =============================================================================
+# ======================================================================
 # Stored Procedure: compute_effective
-# =============================================================================
+# ======================================================================
 
 # Mapping of field types to derived getter method names
 DERIVED_VALUE_GETTERS = {
-    "fgColor": "derivedFgColor",
-    "bgColor": "derivedBgColor",
-    "icon": "derivedIcon",
-    "font": "derivedFont",
+    "fgColor": "derived_fg_color",
+    "bgColor": "derived_bg_color",
+    "icon": "derived_icon",
+    "font": "derived_font",
 }
 
 DERIVED_SOURCE_GETTERS = {
-    "fgColor": "derivedFgColorSource",
-    "bgColor": "derivedBgColorSource",
-    "icon": "derivedIconSource",
-    "font": "derivedFontSource",
+    "fgColor": "derived_fg_color_source",
+    "bgColor": "derived_bg_color_source",
+    "icon": "derived_icon_source",
+    "font": "derived_font_source",
 }
 
 
 def compute_effective(object_ref, field_type):
-    """Compute effective from derived + override. Calls per-field setter.
+    """Compute effective from derived + override. Calls per-field
+    setter.
 
     INPUTS:  derived value/source from object getters, override value
-    OUTPUTS: calls object's setEffectiveXxx(value, default, source)
+    OUTPUTS: calls object's set_effective_xxx(value, default, source)
     """
     # Read derived values from object getters
     derived_value_getter = getattr(
@@ -389,9 +394,9 @@ def compute_effective(object_ref, field_type):
     setter(object_ref, effective_value, effective_default, effective_source)
 
 
-# =============================================================================
+# ======================================================================
 # compute_styles - Per-Object Style Computation
-# =============================================================================
+# ======================================================================
 
 
 def compute_styles(obj):

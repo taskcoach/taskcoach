@@ -22,7 +22,7 @@ from taskcoachlib.domain import task
 from taskcoachlib import meta
 
 
-def extendedWithAncestors(selection):
+def extended_with_ancestors(selection):
     extended_selection = selection[:]
     for item in selection:
         for ancestor in item.ancestors():
@@ -31,7 +31,7 @@ def extendedWithAncestors(selection):
     return extended_selection
 
 
-class iCalendarWriter(object):
+class ICalendarWriter:
     # Constants for "All" export options (must match export.py)
     ALL_TASKS = "ALL_TASKS"
     ALL_EFFORTS = "ALL_EFFORTS"
@@ -42,62 +42,64 @@ class iCalendarWriter(object):
     def write(
         self,
         viewer,
-        selectionOnly=False,
-        selectedFields=None,
-        taskFile=None,
-    ):  # pylint: disable=W0613
+        selection_only=False,
+        selected_fields=None,
+        task_file=None,
+    ):
         """Write items to iCalendar format.
 
         Args:
-            viewer: The viewer to export from, or ALL_TASKS/ALL_EFFORTS constant
-            selectionOnly: If True, only export selected items (ignored for ALL_*)
-            selectedFields: Set of field keys to export
-            taskFile: The task file (required for ALL_* export)
+            viewer: The viewer to export from, or ALL_TASKS/ALL_EFFORTS
+                constant
+            selection_only: If True, only export selected items (ignored
+                for ALL_*)
+            selected_fields: Set of field keys to export
+            task_file: The task file (required for ALL_* export)
         """
         # Handle "All" export options
         if viewer in (self.ALL_TASKS, self.ALL_EFFORTS):
-            if taskFile is None:
+            if task_file is None:
                 return 0
-            items = all_items(taskFile, viewer)
+            items = all_items(task_file, viewer)
         else:
             # Normal viewer-based export
             items = viewer.visible_items()
-            if selectionOnly:
+            if selection_only:
                 selection = viewer.curselection()
                 if viewer.is_tree_viewer():
-                    selection = extendedWithAncestors(selection)
+                    selection = extended_with_ancestors(selection)
                 items = [item for item in items if item in selection]
 
-        return self.writeItems(items, selectedFields=selectedFields)
+        return self.write_items(items, selected_fields=selected_fields)
 
-    def writeItems(self, items, selectedFields=None):
+    def write_items(self, items, selected_fields=None):
         """Write a list of items to iCalendar format.
 
         Args:
             items: List of tasks or efforts to export
-            selectedFields: Set of field keys to export
+            selected_fields: Set of field keys to export
         """
         self.__fd.write("BEGIN:VCALENDAR\r\n")
-        self._writeMetaData()
+        self._write_meta_data()
         count = 0
         for item in items:
             if isinstance(item, task.Task):
                 self.__fd.write(
                     ical.vcal_from_task(
-                        item, encoding=False, selected_fields=selectedFields
+                        item, encoding=False, selected_fields=selected_fields
                     )
                 )
             else:
                 self.__fd.write(
                     ical.vcal_from_effort(
-                        item, encoding=False, selected_fields=selectedFields
+                        item, encoding=False, selected_fields=selected_fields
                     )
                 )
             count += 1
         self.__fd.write("END:VCALENDAR\r\n")
         return count
 
-    def _writeMetaData(self):
+    def _write_meta_data(self):
         self.__fd.write("VERSION:2.0\r\n")
         domain = meta.url[len("http://") :].strip("/")
         self.__fd.write(

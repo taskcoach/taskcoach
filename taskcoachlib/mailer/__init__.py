@@ -180,12 +180,12 @@ def send_mail(to, subject, body, cc=None, open_url=openfile.open_file):
     if isinstance(to, str):
         to = [to]
 
-    # FIXME: Very  strange things happen on  MacOS X. If  there is one
-    # non-ASCII character in the body, it works. If there is more than
-    # one, it fails.  Maybe we should use Mail.app  directly ? What if
-    # the user uses something else ?
+    # Seen on macOS and not solved: a body with one character beyond
+    # ASCII works, with more than one it fails. Asking Mail.app instead
+    # would leave out users of another program
+    # (docs/MASTER_SCHEDULER_REFACTOR.md, D8).
 
-    if operating_system.isMac():
+    if operating_system.is_mac():
         # Escapes showed in the mail there (bug 3489341, 2012)
         subject = subject.translate(_LINK_CUTTERS)
         body = body.translate(_LINK_CUTTERS)

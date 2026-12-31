@@ -470,10 +470,10 @@ user typed a value, selected a preset, or an external source updated the
 domain, the dropdown updates itself.
 
 **Task editor:**
-- Subscribes to `plannedDurationChangedEventType()` → `__updatePresetSelection()`
+- Subscribes to `planned_duration_changed_event_type()` → `__update_preset_selection()`
 
 **Effort editor:**
-- Subscribes to `durationChangedEventType()` → `__update_effort_preset_selection()`
+- Subscribes to `duration_changed_event_type()` → `__update_effort_preset_selection()`
 
 ### Why Not a Callback?
 
@@ -505,7 +505,7 @@ with the dates.
 
 In the adjust modes a planned date changed outside the editor (a task
 list cell, a calendar drag) follows the mode as in the editor, in the
-date command (`PlannedPeriodMixin` in `command/taskCommands.py`, P150):
+date command (`PlannedPeriodMixin` in `command/task_commands.py`, P150):
 a change of the mode's input end (the start in Adjust Due, the due
 date in Adjust Start) moves the other end by the duration; a change
 of the other end sets the duration to the difference, the user's date
@@ -544,9 +544,9 @@ All values are stored in hardcoded formats — no locale involvement. Locale for
 
 | Data type | XML format | Example | Writer code |
 |-----------|-----------|---------|-------------|
-| DateTime | `%Y-%m-%d %H:%M:%S` | `2026-01-29 15:30:00` | `str()`; effort start and stop: `writer.py:formatDateTime()` |
+| DateTime | `%Y-%m-%d %H:%M:%S` | `2026-01-29 15:30:00` | `str()`; effort start and stop: `writer.py:format_date_time()` |
 | Creation and modification date (`date.Timestamp`) | `%Y-%m-%d %H:%M:%S.%f` (no fraction when the microseconds are 0) | `2026-09-27 21:00:43.123456` | `str()` in `writer.py` |
-| Duration (budget, plannedDuration) | `H:MM:SS` (days folded into hours) | `74:30:00` (= 3d 2h 30m) | `writer.py:budgetAsAttribute()` via `TimeDelta.hoursMinutesSeconds()` |
+| Duration (budget, plannedDuration) | `H:MM:SS` (days folded into hours) | `74:30:00` (= 3d 2h 30m) | `writer.py:budget_as_attribute()` via `TimeDelta.hoursMinutesSeconds()` |
 | Float (hourlyFee, fixedFee) | `str(float)` | `25.5` | `writer.py:task_node()` |
 
 ### Internal Types
