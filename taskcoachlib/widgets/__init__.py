@@ -33,8 +33,7 @@ from .timeline import Timeline
 from .maskedtimectrl import (
     DurationCtrl as MaskedDurationCtrl,
     DurationCtrlVerbose as MaskedDurationCtrlVerbose,
-    TimeCtrl as MaskedTimeCtrl,
-    TimeWithSecondsCtrl as MaskedTimeWithSecondsCtrl,
+    TimeComboCtrl,
     DateCtrl,
     DateComboCustomCtrl,
     create_date_ctrl,

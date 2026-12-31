@@ -19,94 +19,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 from taskcoachlib import widgets, operating_system
-from taskcoachlib.config import settings
 from taskcoachlib.domain import date
 from taskcoachlib.domain.base import NO_ICON
 from taskcoachlib.i18n import _
 from wx.lib import combotreebox, newevent
 import wx
 import wx.adv
-
-# Helper functions to get suggested time choices from preferences
-# These are used by both entry.py and editor.py for datetime controls
-#
-# For dynamic updates when preferences change, pass as lambda:
-#   hour_choices=get_suggested_hour_choices
-
-
-def get_suggested_hour_choices(override=None):
-    """Get hour choices list for dropdowns.
-
-    Args:
-        override: Optional override value:
-            - None (default): Use preferences (efforthourstart to
-              efforthourend)
-            - list: Use that specific list of hours
-            - False: Return None (no dropdown)
-
-    Returns:
-        List of hour choices, or None if disabled
-
-    Note: In 12-hour time format mode, returns 1-12 instead of working
-    hours, since the AM/PM is controlled separately by the period field.
-    """
-    if override is False:
-        return None
-    if override is not None:
-        return override
-    # Check time format - in 12-hour mode, return 1-12
-    from taskcoachlib.widgets.maskedtimectrl import get_effective_time_format
-
-    if get_effective_time_format() == "12":
-        return list(range(1, 13))
-    # 24-hour mode: use working hours from preferences
-    start = settings.view.efforthourstart
-    end = settings.view.efforthourend
-    # Cap at 23 to handle legacy settings that may have sentinel value
-    # 24
-    return list(range(start, min(end + 1, 24)))
-
-
-def get_suggested_minute_choices(override=None):
-    """Get minute choices list for dropdowns.
-
-    Args:
-        override: Optional override value:
-            - None (default): Use preferences (based on
-              effortminuteinterval)
-            - list: Use that specific list of minutes
-            - False: Return None (no dropdown)
-
-    Returns:
-        List of minute choices, or None if disabled
-    """
-    if override is False:
-        return None
-    if override is not None:
-        return override
-    interval = settings.view.effortminuteinterval
-    return list(range(0, 60, interval))
-
-
-def get_suggested_second_choices(override=None):
-    """Get second choices list for dropdowns.
-
-    Args:
-        override: Optional override value:
-            - None (default): Use preferences (based on
-              effortsecondinterval)
-            - list: Use that specific list of seconds
-            - False: Return None (no dropdown)
-
-    Returns:
-        List of second choices, or None if disabled
-    """
-    if override is False:
-        return None
-    if override is not None:
-        return override
-    interval = settings.view.effortsecondinterval
-    return list(range(0, 60, interval))
 
 
 class AmountEntry(widgets.PanelWithBoxSizer):
@@ -774,8 +692,6 @@ class RecurrenceEntry(wx.Panel):
         self._recurrence_stop_date_time_combo = widgets.DateTimeComboCtrl(
             stop_panel,
             value=None,  # unchecked by default
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
         )
         # Bind value change - fires on checkbox toggle AND date/time
         # edits

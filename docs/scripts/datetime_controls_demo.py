@@ -27,8 +27,7 @@ app = wx.App()
 from taskcoachlib.widgets.maskedtimectrl import (
     DurationCtrl,
     DurationCtrlVerbose,
-    TimeCtrl,
-    TimeWithSecondsCtrl,
+    TimeComboCtrl,
     create_date_ctrl,
     DateTimeComboCtrl,
     DateCtrl,
@@ -105,77 +104,46 @@ class DemoFrame(wx.Frame):
             wx.ALIGN_CENTER_VERTICAL,
         )
 
-        # 1.3 TimeCtrl with NO choices
+        # 1.3 TimeComboCtrl, 24-hour format
         grid.Add(
-            wx.StaticText(panel, label="1.3 TimeCtrl:"),
+            wx.StaticText(panel, label="1.3 TimeComboCtrl:"),
             0,
             wx.ALIGN_CENTER_VERTICAL,
         )
-        self.ctrl3 = TimeCtrl(panel, hours=14, minutes=30)
+        self.ctrl3 = TimeComboCtrl(
+            panel, hours=14, minutes=30, time_format="24"
+        )
         grid.Add(self.ctrl3, 0, wx.ALIGN_CENTER_VERTICAL)
-        lbl3 = wx.StaticText(panel, label="None = NO dropdowns")
-        lbl3.SetForegroundColour(wx.RED)
-        grid.Add(lbl3, 0, wx.ALIGN_CENTER_VERTICAL)
-
-        # 1.4 TimeCtrl WITH choices
         grid.Add(
-            wx.StaticText(panel, label="1.4 TimeCtrl:"),
+            wx.StaticText(panel, label="24-hour format"),
             0,
             wx.ALIGN_CENTER_VERTICAL,
         )
-        self.ctrl4 = TimeCtrl(
-            panel,
-            hours=9,
-            minutes=0,
-            hour_choices=[9, 10, 11, 13, 14, 15, 16],
-            minute_choices=[0, 15, 30, 45],
+
+        # 1.4 TimeComboCtrl, 12-hour format
+        grid.Add(
+            wx.StaticText(panel, label="1.4 TimeComboCtrl:"),
+            0,
+            wx.ALIGN_CENTER_VERTICAL,
         )
+        self.ctrl4 = TimeComboCtrl(panel, hours=9, minutes=0, time_format="12")
         grid.Add(self.ctrl4, 0, wx.ALIGN_CENTER_VERTICAL)
         grid.Add(
-            wx.StaticText(
-                panel,
-                label="WITH choices: [9,10,11,13,14,15,16], [0,15,30,45]",
-            ),
+            wx.StaticText(panel, label="12-hour format"),
             0,
             wx.ALIGN_CENTER_VERTICAL,
         )
 
-        # 1.5 TimeWithSecondsCtrl with NO choices
+        # 1.5 TimeComboCtrl, with seconds
         grid.Add(
-            wx.StaticText(panel, label="1.5 TimeWithSecondsCtrl:"),
+            wx.StaticText(panel, label="1.5 TimeComboCtrl:"),
             0,
             wx.ALIGN_CENTER_VERTICAL,
         )
-        self.ctrl5 = TimeWithSecondsCtrl(
-            panel, hours=10, minutes=45, seconds=30
-        )
+        self.ctrl5 = TimeComboCtrl(panel, hours=10, minutes=45, seconds=30)
         grid.Add(self.ctrl5, 0, wx.ALIGN_CENTER_VERTICAL)
-        lbl5 = wx.StaticText(panel, label="None = NO dropdowns")
-        lbl5.SetForegroundColour(wx.RED)
-        grid.Add(lbl5, 0, wx.ALIGN_CENTER_VERTICAL)
-
-        # 1.6 TimeWithSecondsCtrl with MIXED (some with choices, some
-        # without)
         grid.Add(
-            wx.StaticText(panel, label="1.6 TimeWithSecondsCtrl:"),
-            0,
-            wx.ALIGN_CENTER_VERTICAL,
-        )
-        self.ctrl6 = TimeWithSecondsCtrl(
-            panel,
-            hours=0,
-            minutes=5,
-            seconds=0,
-            hour_choices=[0, 1, 2],
-            minute_choices=None,  # No dropdown for minutes
-            second_choices=[0, 15, 30, 45],
-        )
-        grid.Add(self.ctrl6, 0, wx.ALIGN_CENTER_VERTICAL)
-        grid.Add(
-            wx.StaticText(
-                panel,
-                label="MIXED: hours=[0,1,2], mins=None, secs=[0,15,30,45]",
-            ),
+            wx.StaticText(panel, label="with seconds"),
             0,
             wx.ALIGN_CENTER_VERTICAL,
         )
@@ -355,8 +323,6 @@ class DemoFrame(wx.Frame):
         self.dc3_planned_start_combo = DateTimeComboCtrl(
             panel,
             value=datetime.datetime(2026, 1, 20, 9, 0),
-            hour_choices=[8, 9, 10, 11, 12],
-            minute_choices=[0, 15, 30, 45],
         )
         dc3_grid.Add(
             wx.StaticText(panel, label="2.3 Planned Start:"),
@@ -388,8 +354,6 @@ class DemoFrame(wx.Frame):
         self.dc3_due_date_combo = DateTimeComboCtrl(
             panel,
             value=None,
-            hour_choices=[17, 18, 19, 20, 21],
-            minute_choices=[0, 30],
         )
         dc3_grid.Add(
             wx.StaticText(panel, label="2.4 Due Date:"),

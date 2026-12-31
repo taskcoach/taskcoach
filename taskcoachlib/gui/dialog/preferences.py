@@ -1750,7 +1750,7 @@ class LanguagePage(SettingsPage):
         )
         self.add_entry(_("Time format"), time_format_panel)
 
-        # Demo TimeCtrl showing the selected format (interactive, starts
+        # Demo time control, in the selected format (interactive, starts
         # with current time)
         time_demo_panel = wx.Panel(self)
         time_demo_sizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -1765,14 +1765,6 @@ class LanguagePage(SettingsPage):
             current_time_format if current_time_format else "24"
         )
         self.add_entry("", time_demo_panel)
-
-        # Note about 12-hour mode and working hours
-        self.add_hint_row(
-            _(
-                "Note: In 12-hour mode, working hours (set in Features tab) "
-                "are not used for hour suggestions."
-            )
-        )
 
         # Separator line between time format and number format sections
         self.add_line()
@@ -2067,8 +2059,7 @@ class LanguagePage(SettingsPage):
         parent.Fit()
 
     def _rebuild_demo_time_ctrl(self, time_format):
-        """(Re)create the demo TimeCtrl with the given format."""
-        from taskcoachlib.widgets.maskedtimectrl import TimeCtrl
+        """(Re)create the demo time control with the given format."""
         import datetime
 
         now = datetime.datetime.now()
@@ -2076,7 +2067,7 @@ class LanguagePage(SettingsPage):
         sizer = parent.GetSizer()
         if self._demo_time_ctrl:
             self._demo_time_ctrl.Destroy()
-        self._demo_time_ctrl = TimeCtrl(
+        self._demo_time_ctrl = widgets.TimeComboCtrl(
             parent, hours=now.hour, minutes=now.minute, time_format=time_format
         )
         sizer.Add(self._demo_time_ctrl, 0, wx.ALIGN_CENTER_VERTICAL)
@@ -2543,8 +2534,8 @@ class FeaturesPage(SettingsPage):
         self.add_working_hours_setting(_("Working hours"))
         self.add_hint_row(
             _(
-                "Note: Working hours are not used for hour suggestions when "
-                "12-hour (AM/PM) time format is selected in Regional settings."
+                "The time picker marks their start and end. In a time, the "
+                "Home and End keys enter them."
             )
         )
 

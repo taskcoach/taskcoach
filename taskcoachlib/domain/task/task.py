@@ -23,7 +23,7 @@ from taskcoachlib.domain import date, categorizable, note, attachment
 from taskcoachlib.domain.base import is_restoring
 from taskcoachlib.domain.base.attribute import Attribute, SetAttribute
 from taskcoachlib.patterns.field import ListField
-from taskcoachlib.tools import wxhelper
+from taskcoachlib.tools import working_day, wxhelper
 from . import status
 import wx
 
@@ -1801,24 +1801,21 @@ class Task(
                 .replace(**current_time)
             )
 
+        def at(time_of_day):
+            return date_time.replace(
+                hour=time_of_day.hour,
+                minute=time_of_day.minute,
+                second=time_of_day.second,
+            )
+
         if default_time == "startofday":
             return date_time.startOfDay()
         elif default_time == "startofworkingday":
-            start_hour = settings.view.efforthourstart
-            return date_time.replace(hour=start_hour, minute=0, second=0)
+            return at(working_day.start())
         elif default_time == "currenttime":
             return date_time
         elif default_time == "endofworkingday":
-            end_hour = settings.view.efforthourend
-            # 24 is how older versions said "end of day" (Preferences
-            # migrates it only when saved); replace() rejects hour 24.
-            if settings.view.efforthourend_endofday or end_hour >= 24:
-                end_hour, minute, second = 23, 59, 59
-            else:
-                minute, second = 0, 0
-            return date_time.replace(
-                hour=end_hour, minute=minute, second=second
-            )
+            return at(working_day.end())
         elif default_time == "endofday":
             return date_time.endOfDay()
 

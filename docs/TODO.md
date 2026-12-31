@@ -69,6 +69,7 @@ needs a system or a measurement not at hand. Size: S, M or L.
 | P283 | Some starts log a wxWidgets error as the window opens; the app goes on | S | Run |
 | P278 | The first start ever can put the main window half off the screen (3 of 8 starts) | M | Run |
 | 5.27 | The grey headings of View > Mode never show | S | Read |
+| P284 | One picker of whole times, with AM and PM: built, to finish ([DATETIME_CONTROLS.md](DATETIME_CONTROLS.md#the-time-picker)) | M | Run |
 | P101 | Links in text fields are always blue, hard to read on dark themes ([SPELLCHECKING.md](SPELLCHECKING.md)) | S | Read |
 | [MARKDOWN.md](MARKDOWN.md#to-do) 1 | The preview loses the scroll position | S | Read |
 | **Lists and speed** | | | |

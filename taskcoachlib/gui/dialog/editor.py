@@ -33,11 +33,6 @@ from taskcoachlib.domain import (
 )
 from taskcoachlib.gui import viewer, uicommand, windowdimensionstracker
 from taskcoachlib.gui.dialog import entry, attributesync
-from taskcoachlib.gui.dialog.entry import (
-    get_suggested_hour_choices,
-    get_suggested_minute_choices,
-    get_suggested_second_choices,
-)
 from taskcoachlib.tools import wxhelper
 from taskcoachlib.gui.newid import IdProvider
 from taskcoachlib.i18n import _
@@ -1589,8 +1584,6 @@ class DatesPage(ScrolledPage):
             self,
             value=value,
             suggested_value=task.Task.suggested_planned_start_date_time(),
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
         # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
@@ -1761,8 +1754,6 @@ class DatesPage(ScrolledPage):
             self,
             value=value,
             suggested_value=task.Task.suggested_due_date_time(),
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
         # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
@@ -1814,8 +1805,6 @@ class DatesPage(ScrolledPage):
             self,
             value=value,
             suggested_value=task.Task.suggested_actual_start_date_time(),
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
         # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
@@ -1856,8 +1845,6 @@ class DatesPage(ScrolledPage):
             self,
             value=value,
             suggested_value=task.Task.suggested_completion_date_time(),
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
         )
 
         # Use AttributeSync for automatic external update handling
@@ -2333,8 +2320,6 @@ class DatesPage(ScrolledPage):
             self,
             value=value,
             suggested_value=task.Task.suggested_reminder_date_time(),
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
         )
         # Use AttributeSync for automatic external update handling
         # Sync on EVT_VALUE_CHANGED - fires on checkbox toggle AND
@@ -4026,9 +4011,6 @@ class EffortEditBook(Page):
             self,
             value=current_start_date_time,
             show_seconds=True,
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
-            second_choices=get_suggested_second_choices,
         )
         # Hide checkbox - start is always required
         self._start_date_time_combo.hide_check_box()
@@ -4216,9 +4198,6 @@ class EffortEditBook(Page):
             self,
             value=current_stop_date_time,
             show_seconds=True,
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
-            second_choices=get_suggested_second_choices,
         )
 
         self._stop_date_time_sync = attributesync.AttributeSync(

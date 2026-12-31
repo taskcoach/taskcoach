@@ -21,8 +21,8 @@ Simple time and duration input controls with explicit subfields and translatable
 - [Controls](#controls)
   - [DurationCtrl](#durationctrl)
   - [DurationCtrlVerbose](#durationctrlverbose)
-  - [TimeCtrl](#timectrl)
-  - [TimeWithSecondsCtrl](#timewithsecondsctrl)
+  - [TimeComboCtrl](#timecomboctrl)
+  - [The Time Picker](#the-time-picker)
   - [Locale and Date Format Settings](#locale-and-date-format-settings)
 - [Events](#events)
 - [Creating Custom Controls](#creating-custom-controls)
@@ -72,7 +72,8 @@ Self-contained module with custom-painted single field and navigable subfields.
    control decides what popup to attach:
    - DateComboCustomCtrl already follows this pattern (uses
      _CalendarComboPopup via wx.ComboCtrl, DateCtrl has no popup).
-   - TimeCtrl will get its own wrapper with a single popup for the time block.
+   - TimeComboCtrl too (2026-12-31): one popup for the whole time
+     ([The Time Picker](#the-time-picker)).
    - DurationCtrl will get its own wrapper with a single popup for the
      duration block.
    The popup may still live in MaskedFieldsCtrl as infrastructure that
@@ -249,7 +250,9 @@ and Tab could not leave it. GTK moves the focus itself.
 
 ### Dropdown Behavior
 
-The dropdown popup is self-contained (`_ChoicesPopup` class).
+The dropdown popup of a duration's fields is self-contained
+(`_ChoicesPopup` class). The date and the time have one popup each, on
+their button ([The Time Picker](#the-time-picker)).
 
 **Opening the dropdown** (only if choices were provided):
 - Click on a subfield to open its dropdown
@@ -383,59 +386,58 @@ duration = ctrl.get_duration()  # date.TimeDelta
 ctrl.set_duration(date.TimeDelta(hours=1, minutes=30))
 ```
 
-### TimeCtrl
-Hours and minutes: `14:30` (24-hour) or `2:30 PM` (12-hour)
-
-Supports both 24-hour and 12-hour time formats based on settings.
-
-**Default Dropdowns:** TimeCtrl has built-in defaults from settings:
-- **Hours**: Working hours from settings (24h mode) or 1-12 (12h mode)
-- **Minutes**: Based on `effortminuteinterval` setting
+### TimeComboCtrl
+The time, 24-hour (`14:30`) or 12-hour (`2:30 PM`) by the settings, with
+or without seconds, and [the time picker](#the-time-picker) on its
+button:
 
 ```python
-# With default dropdowns from settings (recommended)
-ctrl = TimeCtrl(parent, hours=14, minutes=30)
-
-# With custom dropdowns
-ctrl = TimeCtrl(parent, hours=9, minutes=0,
-    hour_choices=[9, 10, 11, 12, 13, 14, 15, 16, 17],
-    minute_choices=[0, 15, 30, 45])
-
-# Explicitly no dropdowns
-ctrl = TimeCtrl(parent, hours=14, minutes=30,
-    hour_choices=False, minute_choices=False)
-
-# Explicit 12-hour format
-ctrl = TimeCtrl(parent, hours=14, minutes=30, time_format="12")
+ctrl = TimeComboCtrl(parent, hours=14, minutes=30)
+ctrl = TimeComboCtrl(parent, hours=14, minutes=30, seconds=0)
+ctrl = TimeComboCtrl(parent, hours=14, minutes=30, time_format="12")
 
 time = ctrl.GetTime()  # datetime.time (always 24-hour internally)
 ctrl.SetTime(datetime.time(14, 30))
 ```
 
-**Dropdown Choices Parameters:**
-- `None` (default): Use defaults from settings
-- `[list]`: Use that specific list
-- `False`: No dropdown
+The fields inside are `TimeCtrl` or `TimeWithSecondsCtrl`, masked fields
+as in the other controls. Home and End enter the start and the end of
+the working day (Preferences > Features), the whole time at once.
 
-### TimeWithSecondsCtrl
-Hours, minutes, seconds: `14:30:00` (24-hour) or `2:30:00 PM` (12-hour)
+### The Time Picker
 
-Same default behavior as TimeCtrl, plus seconds from `effortsecondinterval` setting.
+`_TimeComboPopup`, one list for the whole time, asked for by the
+designer (2026-12-31) after the picker of Gnome Evolution: the day in
+half hours, down the columns, with AM and PM in each time in the
+12-hour format. Before, the hour, the minute and AM/PM each had a list
+of their own.
 
-```python
-# With default dropdowns from settings
-ctrl = TimeWithSecondsCtrl(parent, hours=14, minutes=30, seconds=0)
+- It opens as the calendar does: the button, Enter or F4; a click in
+  the fields only moves to another field. `wx.ComboCtrl` places it,
+  also on Wayland, where the lists it replaces opened away from their
+  field.
+- A click or Enter sets the whole time, seconds to 0. It opens on the
+  last half hour before the field's time.
+- Arrows move; Home and End go to the start and the end of the working
+  day; Escape closes it. Any other key closes it and goes to the
+  fields, so typing is never lost.
+- The working day's start and end are bold, in the calendar's weekday
+  header colours (Preferences > Theme), light and dark. A working day
+  up to the "end of day" (23:59) has no mark for its end.
 
-# With custom dropdowns
-ctrl = TimeWithSecondsCtrl(parent, hours=0, minutes=0, seconds=0,
-    hour_choices=list(range(24)),
-    minute_choices=list(range(60)),
-    second_choices=[0, 15, 30, 45])
+**Work in progress**, on a branch of its own. To do before it is
+delivered:
 
-# Explicitly no dropdowns
-ctrl = TimeWithSecondsCtrl(parent, hours=14, minutes=30, seconds=0,
-    hour_choices=False, minute_choices=False, second_choices=False)
-```
+1. For a ruling: the setting "Minutes between suggested times" (1 to
+   30, 15 by default) now counts for durations only. Another time than a
+   half hour is typed, or reached with Up and Down. The alternative is a
+   quarter-hour picker, 96 times. Its help text in Preferences still
+   speaks of start times.
+2. Try it on Windows, where no `wx.ComboCtrl` was used for the date, and
+   on macOS; on a Wayland desktop; and when a date is edited in the
+   list. Tried so far: the task and effort editors on X11.
+3. Translate the new hint in Preferences > Features.
+4. Its section in CHANGELOG.md.
 
 ### Locale and Date Format Settings
 
@@ -536,9 +538,9 @@ The module has these components:
 - **Helper functions**: `get_text_ctrl_content_offset()` (system metrics for custom painting), `monthcalendarex()` (calendar grid generation)
 - **Event types**: `EVT_POPUP_DISMISS`, `EVT_CHOICE_SELECTED`
 - **Event classes**: `PopupDismissEvent`, `ChoiceSelectedEvent`
-- **Popup classes**: `_PopupWindow` (base), `_ChoicesPopup` (dropdown), `_CalendarComboPopup` (date selection, a `wx.ComboPopup`)
+- **Popup classes**: `_PopupWindow` (base), `_ChoicesPopup` (dropdown), `_CalendarComboPopup` and `_TimeComboPopup` (the date and the time, each a `wx.ComboPopup`)
 - **Field class**: `NumericField` (individual editable subfield)
-- **Control classes**: `MaskedFieldsCtrl` (base), `DurationCtrl`, `DurationCtrlVerbose`, `TimeCtrl`, `TimeWithSecondsCtrl`, `DateCtrl`, `DateComboCustomCtrl`, `create_date_ctrl()` (a function), `DateTimeComboCtrl`
+- **Control classes**: `MaskedFieldsCtrl` (base), `DurationCtrl`, `DurationCtrlVerbose`, `TimeCtrl`, `TimeWithSecondsCtrl`, `TimeComboCtrl`, `DateCtrl`, `DateComboCustomCtrl`, `create_date_ctrl()` (a function), `DateTimeComboCtrl`
 
 ### Font Customization
 
@@ -746,7 +748,7 @@ self._planned_start_date_time_sync = attributesync.AttributeSync(
 ```
 
 **Setters:**
-- `SetTime(t)` - TimeCtrl, TimeWithSecondsCtrl
+- `SetTime(t)` - TimeCtrl, TimeWithSecondsCtrl, TimeComboCtrl
 - `SetDate(d)` - DateCtrl, DateComboCustomCtrl
 - `set_duration(d)` - DurationCtrl, DurationCtrlVerbose
 
@@ -779,7 +781,7 @@ self.__observer.Update()   # Force immediate repaint
 
 ### Sub-Control Stash Model
 
-The sub-controls (the date control, TimeCtrl) are the stash for DateTimeComboCtrl. They
+The sub-controls (the date control, TimeComboCtrl) are the stash for DateTimeComboCtrl. They
 always hold a datetime value — they cannot be empty. When the checkbox is
 unchecked, the sub-controls are hidden behind the "N/A" overlay but retain
 their values. When the checkbox is checked, those same values become visible
@@ -832,7 +834,7 @@ directly. Same event contract — the widget is self-contained.
 
 ### Problem
 
-On Wayland, the dropdown popup (`_ChoicesPopup`) appears at screen center instead of below its parent control. This is because:
+On Wayland, the dropdown popup of a duration's fields (`_ChoicesPopup`) appears at screen center instead of below its parent control. This is because:
 
 - `_PopupWindow` uses `wx.Dialog` which maps to **xdg_toplevel** on Wayland
 - Wayland does not allow apps to position xdg_toplevel windows
@@ -853,7 +855,7 @@ Forcing `GDK_BACKEND=x11` to run under XWayland is **NOT** a viable or sustainab
 
 ### Not Done: wx.PopupWindow on Wayland
 
-`wx.PopupWindow` maps to **xdg_popup** on Wayland, which compositors DO position relative to their parent window. `_PopupWindow` does not use it: it is a `wx.Dialog` on every platform, so the problem above remains for `_ChoicesPopup`. The calendar is not concerned: `wx.ComboCtrl` opens it.
+`wx.PopupWindow` maps to **xdg_popup** on Wayland, which compositors DO position relative to their parent window. `_PopupWindow` does not use it: it is a `wx.Dialog` on every platform, so the problem above remains for `_ChoicesPopup`. The calendar and the time picker are not concerned: `wx.ComboCtrl` opens them.
 
 The GTK3 caret visibility bug (wxWidgets #18261) that affects `wx.PopupTransientWindow` would not apply: `_ChoicesPopup` is a custom-painted list (no text input).
 
@@ -876,14 +878,14 @@ Use `wx.ComboCtrl` which provides a **native dropdown button** and manages popup
 - Custom `_on_paint` using `IsThisEnabled()` (own state) so parent ComboCtrl's disabled state for read-only mode shows greyed values, not "N/A"
 - Same date validation, GetDate/SetDate, locale-aware format as DateComboCustomCtrl
 
-**`DateComboCustomCtrl(wx.ComboCtrl)`** — ComboCtrl wrapper around `DateCtrl`:
+**`_FieldsComboCtrl(wx.ComboCtrl)`** — ComboCtrl wrapper around masked fields (`_EmbeddedFieldsMixin`), the base of `DateComboCustomCtrl` (around `DateCtrl`) and `TimeComboCtrl`:
 - Native dropdown button and popup management
-- `_CalendarComboPopup` for the calendar dropdown
+- `_CalendarComboPopup` or `_TimeComboPopup` for the dropdown
 - `SetReadOnly(True)` disables the ComboCtrl (greys button) + sets inner control read-only
 - `Enable(False)` disables both ComboCtrl and inner control (shows "N/A")
 - `has_open_popup()` — public API using `IsPopupShown()`
 - `Bind()` override forwards UI events (EVT_KEY_DOWN, EVT_KILL_FOCUS, EVT_SET_FOCUS) to inner control
-- Focus redirection from ComboCtrl's text control to inner DateCtrl
+- Focus redirection from ComboCtrl's text control to the fields
 
 **`create_date_ctrl()`**: function returning the platform-appropriate date combo:
 - Windows: `_NativeDateCtrl` (native `wx.adv.DatePickerCtrl` wrapper)
@@ -891,7 +893,7 @@ Use `wx.ComboCtrl` which provides a **native dropdown button** and manages popup
 
 **`DateTimeComboCtrl(wx.EvtHandler)`** — Composite date/time control:
 - Inherits from `wx.EvtHandler` so it can host event handlers directly
-- Composes checkbox + `create_date_ctrl()`'s control + `TimeCtrl`
+- Composes checkbox + `create_date_ctrl()`'s control + `TimeComboCtrl`
 - Owns the change event: fires `EVT_VALUE_CHANGED` on sub-control blur
   and from `activate_value()`/`deactivate_value()`
 - Traps and drops sub-control `EVT_VALUE_CHANGED`
@@ -938,7 +940,7 @@ Use `wx.ComboCtrl` which provides a **native dropdown button** and manages popup
 |--------|---------|
 | `get_check_box()` | `wx.CheckBox` |
 | `get_date_ctrl()` | `DateComboCustomCtrl`, on Windows `_NativeDateCtrl` |
-| `get_time_ctrl()` | `TimeCtrl` / `TimeWithSecondsCtrl` |
+| `get_time_ctrl()` | `TimeComboCtrl` |
 | `create_row_panel(parent)` | `wx.Panel` with all three arranged horizontally |
 
 **`_CalendarComboPopup(wx.ComboPopup)`** — Adapter wrapping the custom-painted calendar:

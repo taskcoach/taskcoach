@@ -1601,6 +1601,12 @@ A note of the original code that is still open, read in the code
   goes on. Seen on Fedora 43 and 44 (wxPython 4.2.4), 2 of 11 starts
   on Fedora 43 to 45. The assertion is about a handler removed while
   its event is being handled; which one is not found. Size S.
+- P284. ~~A list each for the hour, the minute and AM/PM~~: one picker
+  of whole times, "a single list of AM/PM just like 24h in a single
+  picker" (asked by designer 2026-12-31), with the working day's start
+  and end marked, and Home and End to enter them. Built on a branch of
+  its own, with what is left to do before it is delivered
+  ([DATETIME_CONTROLS.md](DATETIME_CONTROLS.md#the-time-picker)).
 
 ---
 

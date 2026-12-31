@@ -43,7 +43,7 @@ Dropdown Choices - Static or Dynamic:
     hour_choices=[8, 9, 10, 17, 18]
 
     # Dynamic choices (evaluated each time dropdown opens):
-    hour_choices=lambda: get_hour_choices_from_settings(settings)
+    minute_choices=get_default_minute_choices
 
     Dynamic choices are useful when preferences may change while the
     control is open (e.g., user changes "Minutes between suggested
@@ -83,9 +83,12 @@ import calendar
 from taskcoachlib import patterns
 from taskcoachlib.config import settings
 from taskcoachlib.i18n import _
-from taskcoachlib.tools import wxhelper
+from taskcoachlib.tools import working_day, wxhelper
 from taskcoachlib.widgets import skipfocus
 from taskcoachlib.domain import date
+
+_HOME_KEYS = (wx.WXK_HOME, wx.WXK_NUMPAD_HOME)
+_END_KEYS = (wx.WXK_END, wx.WXK_NUMPAD_END)
 
 # ======================================================================
 # Helper Functions
@@ -283,32 +286,8 @@ def get_effective_time_format():
     return get_detected_locale_time_format()
 
 
-def get_default_hour_choices(time_format=None):
-    """Get default hour choices for TimeCtrl dropdowns.
-
-    In 24-hour mode: the working hours from settings (efforthourstart
-    to efforthourend); in 12-hour mode: 1 to 12.
-
-    Args:
-        time_format: "24", "12", or None for the format the settings
-            give
-
-    Returns:
-        list of hour values for dropdown
-    """
-    if time_format is None:
-        time_format = get_effective_time_format()
-    if time_format == "12":
-        return list(range(1, 13))
-    # 24-hour mode: use working hours from settings
-    start = settings.view.efforthourstart
-    end = settings.view.efforthourend
-    # Cap at 23 for legacy settings that may hold the sentinel value 24
-    return list(range(start, min(end + 1, 24)))
-
-
 def get_default_minute_choices():
-    """Get default minute choices for TimeCtrl dropdowns from settings.
+    """Get default minute choices for duration dropdowns from settings.
 
     Returns minutes based on effortminuteinterval setting.
 
@@ -320,7 +299,7 @@ def get_default_minute_choices():
 
 
 def get_default_second_choices():
-    """Get default second choices for TimeCtrl dropdowns from settings.
+    """Get default second choices for duration dropdowns from settings.
 
     Returns seconds based on effortsecondinterval setting.
 
@@ -1757,16 +1736,6 @@ class TimeCtrl(MaskedFieldsCtrl):
         parent: Parent window
         hours, minutes: Initial values (always in 24-hour format
             internally)
-        hour_choices: Dropdown choices for hours:
-            - None (default): Use defaults from settings (working hours
-              for 24h, 1-12 for 12h)
-            - list: Use that specific list
-            - False: No dropdown
-        minute_choices: Dropdown choices for minutes:
-            - None (default): Use defaults from settings (based on
-              effortminuteinterval)
-            - list: Use that specific list
-            - False: No dropdown
         time_format: "24" for 24-hour, "12" for 12-hour with AM/PM, None
             to use settings
     """
@@ -1776,8 +1745,6 @@ class TimeCtrl(MaskedFieldsCtrl):
         parent,
         hours=0,
         minutes=0,
-        hour_choices=None,
-        minute_choices=None,
         time_format=None,
     ):
         # Determine time format from parameter or settings
@@ -1788,36 +1755,22 @@ class TimeCtrl(MaskedFieldsCtrl):
         else:
             self._time_format = get_effective_time_format()
 
-        # Resolve hour choices: None=defaults, False=no dropdown,
-        # list=use as-is
-        if hour_choices is None:
-            hour_choices = get_default_hour_choices(self._time_format)
-        elif hour_choices is False:
-            hour_choices = None
-
-        # Resolve minute choices: None=defaults, False=no dropdown,
-        # list=use as-is
-        if minute_choices is None:
-            minute_choices = get_default_minute_choices()
-        elif minute_choices is False:
-            minute_choices = None
-
         if self._time_format == "12":
             # 12-hour format: convert 24h to 12h display
             hour12, period = self._to12_hour(hours)
             elements = [
-                ("hour12", hour12, hour_choices),
+                ("hour12", hour12),
                 ("literal", ":"),
-                ("minute", minutes, minute_choices),
+                ("minute", minutes),
                 ("literal", " "),
-                ("period", period, [("AM", 0), ("PM", 1)]),
+                ("period", period),
             ]
         else:
             # 24-hour format (default)
             elements = [
-                ("hour", hours, hour_choices),
+                ("hour", hours),
                 ("literal", ":"),
-                ("minute", minutes, minute_choices),
+                ("minute", minutes),
             ]
 
         super().__init__(parent, elements)
@@ -1883,21 +1836,6 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
         parent: Parent window
         hours, minutes, seconds: Initial values (always in 24-hour
             format internally)
-        hour_choices: Dropdown choices for hours:
-            - None (default): Use defaults from settings (working hours
-              for 24h, 1-12 for 12h)
-            - list: Use that specific list
-            - False: No dropdown
-        minute_choices: Dropdown choices for minutes:
-            - None (default): Use defaults from settings (based on
-              effortminuteinterval)
-            - list: Use that specific list
-            - False: No dropdown
-        second_choices: Dropdown choices for seconds:
-            - None (default): Use defaults from settings (based on
-              effortsecondinterval)
-            - list: Use that specific list
-            - False: No dropdown
         time_format: "24" for 24-hour, "12" for 12-hour with AM/PM, None
             to use settings
     """
@@ -1908,9 +1846,6 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
         hours=0,
         minutes=0,
         seconds=0,
-        hour_choices=None,
-        minute_choices=None,
-        second_choices=None,
         time_format=None,
     ):
         # Determine time format from parameter or settings
@@ -1921,47 +1856,26 @@ class TimeWithSecondsCtrl(MaskedFieldsCtrl):
         else:
             self._time_format = get_effective_time_format()
 
-        # Resolve hour choices: None=defaults, False=no dropdown,
-        # list=use as-is
-        if hour_choices is None:
-            hour_choices = get_default_hour_choices(self._time_format)
-        elif hour_choices is False:
-            hour_choices = None
-
-        # Resolve minute choices: None=defaults, False=no dropdown,
-        # list=use as-is
-        if minute_choices is None:
-            minute_choices = get_default_minute_choices()
-        elif minute_choices is False:
-            minute_choices = None
-
-        # Resolve second choices: None=defaults, False=no dropdown,
-        # list=use as-is
-        if second_choices is None:
-            second_choices = get_default_second_choices()
-        elif second_choices is False:
-            second_choices = None
-
         if self._time_format == "12":
             # 12-hour format: convert 24h to 12h display
             hour12, period = self._to12_hour(hours)
             elements = [
-                ("hour12", hour12, hour_choices),
+                ("hour12", hour12),
                 ("literal", ":"),
-                ("minute", minutes, minute_choices),
+                ("minute", minutes),
                 ("literal", ":"),
-                ("second", seconds, second_choices),
+                ("second", seconds),
                 ("literal", " "),
-                ("period", period, [("AM", 0), ("PM", 1)]),
+                ("period", period),
             ]
         else:
             # 24-hour format (default)
             elements = [
-                ("hour", hours, hour_choices),
+                ("hour", hours),
                 ("literal", ":"),
-                ("minute", minutes, minute_choices),
+                ("minute", minutes),
                 ("literal", ":"),
-                ("second", seconds, second_choices),
+                ("second", seconds),
             ]
 
         super().__init__(parent, elements)
@@ -2449,69 +2363,16 @@ class _CalendarComboPopup(wx.ComboPopup):
         pass
 
 
-class DateCtrl(MaskedFieldsCtrl):
-    """Date control designed for embedding inside a ComboCtrl.
+class _EmbeddedFieldsMixin:
+    """Masked fields inside a ComboCtrl, which owns the drop-down button
+    and the popup: these only edit, navigate and paint.
 
-    Raw masked date fields with all popup/frame/calendar logic removed.
-    The parent ComboCtrl owns the dropdown - this control only handles
-    subfield editing, keyboard navigation, and date validation.
-
-    - No calendar popup (_showCalendarPopup, _onCalendarDismiss removed)
-    - No frame drawing (_draw_frame = False)
-    - No field dropdown popups (_open_popup_for_focused_field = no-op)
-    - F4/Enter delegates to parent ComboCtrl.Popup()
-    - Click only changes subfield focus (no popup toggle)
+    - No frame of their own (_draw_frame = False)
+    - No popup of their own: F4 and Enter open the ComboCtrl's
+      (_combo_ctrl), a click only moves to another field
     """
 
-    def __init__(
-        self,
-        parent,
-        combo_ctrl,
-        year=None,
-        month=None,
-        day=None,
-        min_date=None,
-        max_date=None,
-        date_format=None,
-    ):
-        # Default to today's date
-        today = datetime.date.today()
-        if year is None:
-            year = today.year
-        if month is None:
-            month = today.month
-        if day is None:
-            day = today.day
-
-        self._min_date = min_date
-        self._max_date = max_date
-        self._combo_ctrl = combo_ctrl
-
-        # Get date format: use explicit override, or read from settings,
-        # or detect from locale
-        if date_format is not None:
-            field_order, separator = get_locale_date_format(
-                override=date_format if date_format else None
-            )
-        else:
-            field_order, separator = get_effective_date_format()
-
-        # Map field names to their values
-        field_values = {
-            "year": year,
-            "month": month,
-            "date_day": day,
-        }
-
-        # Build elements list based on locale order
-        elements = []
-        for i, field_name in enumerate(field_order):
-            if i > 0:
-                elements.append(("literal", separator))
-            elements.append((field_name, field_values[field_name]))
-
-        super().__init__(parent, elements)
-        self._draw_frame = False
+    _combo_ctrl = None
 
     def _on_paint(self, event):
         """Paint override for embedded context.
@@ -2519,7 +2380,7 @@ class DateCtrl(MaskedFieldsCtrl):
         Uses IsThisEnabled() (own state) instead of IsEnabled() (parent
         chain) so that disabling the parent ComboCtrl for read-only
         visuals doesn't trigger the "N/A" branch. Only a direct
-        Enable(False) on DateComboCustomCtrl (which propagates to this
+        Enable(False) on the ComboCtrl (which propagates to this
         control's own state) shows "N/A".
 
         No frame drawing - the parent ComboCtrl provides the frame.
@@ -2657,6 +2518,64 @@ class DateCtrl(MaskedFieldsCtrl):
         """No-op - embedded control owns no popups."""
         pass
 
+
+class DateCtrl(_EmbeddedFieldsMixin, MaskedFieldsCtrl):
+    """Date control designed for embedding inside a ComboCtrl.
+
+    The parent ComboCtrl owns the dropdown - this control only handles
+    subfield editing, keyboard navigation, and date validation.
+    """
+
+    def __init__(
+        self,
+        parent,
+        combo_ctrl,
+        year=None,
+        month=None,
+        day=None,
+        min_date=None,
+        max_date=None,
+        date_format=None,
+    ):
+        # Default to today's date
+        today = datetime.date.today()
+        if year is None:
+            year = today.year
+        if month is None:
+            month = today.month
+        if day is None:
+            day = today.day
+
+        self._min_date = min_date
+        self._max_date = max_date
+        self._combo_ctrl = combo_ctrl
+
+        # Get date format: use explicit override, or read from settings,
+        # or detect from locale
+        if date_format is not None:
+            field_order, separator = get_locale_date_format(
+                override=date_format if date_format else None
+            )
+        else:
+            field_order, separator = get_effective_date_format()
+
+        # Map field names to their values
+        field_values = {
+            "year": year,
+            "month": month,
+            "date_day": day,
+        }
+
+        # Build elements list based on locale order
+        elements = []
+        for i, field_name in enumerate(field_order):
+            if i > 0:
+                elements.append(("literal", separator))
+            elements.append((field_name, field_values[field_name]))
+
+        super().__init__(parent, elements)
+        self._draw_frame = False
+
     def validate_change(self, field, value):
         """Validate date changes, adjusting day if needed for month/year
         changes."""
@@ -2692,54 +2611,32 @@ class DateCtrl(MaskedFieldsCtrl):
         self.set_field_value("date_day", d.day)
 
 
-class DateComboCustomCtrl(wx.ComboCtrl):
-    """Date control: DateCtrl inside a ComboCtrl.
+class _FieldsComboCtrl(wx.ComboCtrl):
+    """Masked fields (_EmbeddedFieldsMixin) inside a ComboCtrl, which
+    provides the native dropdown button and manages the popup's
+    position (also on Wayland).
 
-    Uses DateCtrl which has all popup/frame logic removed at the
-    class level. The ComboCtrl provides the native dropdown button and
-    manages popup positioning.
+    Args:
+        popup: The wx.ComboPopup
+        create_field: Makes the fields, given their parent
     """
 
-    def __init__(
-        self,
-        parent,
-        year=None,
-        month=None,
-        day=None,
-        min_date=None,
-        max_date=None,
-        date_format=None,
-    ):
+    def __init__(self, parent, popup, create_field):
         super().__init__(parent)
-
-        # Calendar popup via ComboPopup interface
-        self._calendar_popup = _CalendarComboPopup(
-            min_date=min_date, max_date=max_date
-        )
-        self.SetPopupControl(self._calendar_popup)
-
-        # Clean embedded DateCtrl - no monkey-patches needed
-        self._date_ctrl = DateCtrl(
-            self,
-            combo_ctrl=self,
-            year=year,
-            month=month,
-            day=day,
-            min_date=min_date,
-            max_date=max_date,
-            date_format=date_format,
-        )
+        self._popup = popup
+        self.SetPopupControl(popup)
+        self._field = create_field(self)
 
         # Derive horizontal padding from the vertical padding the
         # ComboCtrl naturally adds around the text area
         # (theme-dependent).
-        date_w, date_h = self._date_ctrl._natural_size
+        field_w, field_h = self._field._natural_size
         std_h = self.GetBestSize().height
-        self._padding = max(0, (std_h - date_h) // 2)
-        combo_w = date_w + 2 * self._padding + self.GetButtonSize().width
+        self._padding = max(0, (std_h - field_h) // 2)
+        combo_w = field_w + 2 * self._padding + self.GetButtonSize().width
         self.SetMinSize(wx.Size(combo_w, std_h))
 
-        # Redirect focus from ComboCtrl's text control to inner DateCtrl
+        # Redirect focus from ComboCtrl's text control to the fields
         # so the caret never appears in the hidden text field.
         self._redirecting_focus = False
         self._tabbing_out = False
@@ -2748,17 +2645,17 @@ class DateComboCustomCtrl(wx.ComboCtrl):
         if text_ctrl:
             text_ctrl.Bind(wx.EVT_SET_FOCUS, self._on_text_ctrl_focus)
 
-        # Intercept Shift+Tab from inner DateCtrl: set _tabbing_out flag
+        # Intercept Shift+Tab from the fields: set _tabbing_out flag
         # so _on_text_ctrl_focus knows to pass focus through instead of
-        # redirecting back to DateCtrl.
-        orig_navigate = self._date_ctrl.Navigate
+        # redirecting back to them.
+        orig_navigate = self._field.Navigate
 
         def _navigate_with_flag(forward=True):
             if not forward:
                 self._tabbing_out = True
             return orig_navigate(forward)
 
-        self._date_ctrl.Navigate = _navigate_with_flag
+        self._field.Navigate = _navigate_with_flag
 
         # Intercept any text the ComboCtrl auto-inserts (e.g. on popup
         # dismiss)
@@ -2768,14 +2665,14 @@ class DateComboCustomCtrl(wx.ComboCtrl):
         self.Bind(wx.EVT_COMBOBOX_DROPDOWN, self._on_popup_open)
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
 
-        # Position the DateCtrl on resize
+        # Position the fields on resize
         self.Bind(wx.EVT_SIZE, self._on_size)
         # Also do initial positioning after layout settles
-        patterns.later.soon(self, self._position_date_ctrl)
+        patterns.later.soon(self, self._position_field)
 
     def _on_text_ctrl_focus(self, event):
-        """Redirect focus from ComboCtrl's text control to inner
-        DateCtrl."""
+        """Redirect focus from ComboCtrl's text control to the
+        fields."""
         if self._redirecting_focus:
             return
         if self._tabbing_out:
@@ -2785,10 +2682,10 @@ class DateComboCustomCtrl(wx.ComboCtrl):
             )
             return
         if self._popup_was_shown:
-            self._date_ctrl._returning_from_popup = True
+            self._field._returning_from_popup = True
             self._popup_was_shown = False
         self._redirecting_focus = True
-        self._date_ctrl.SetFocus()
+        self._field.SetFocus()
         self._redirecting_focus = False
 
     def _on_combo_text(self, event):
@@ -2799,21 +2696,21 @@ class DateComboCustomCtrl(wx.ComboCtrl):
         if self.GetValue():
             self.ChangeValue("")
 
-    def _position_date_ctrl(self):
-        """Center the DateCtrl over the ComboCtrl's text area."""
+    def _position_field(self):
+        """Center the fields over the ComboCtrl's text area."""
         if not self:
             return
         combo_w, combo_h = self.GetClientSize()
         btn_w = self.GetButtonSize().width
         text_area_w = combo_w - btn_w
-        date_w, date_h = self._date_ctrl._natural_size
-        x = (text_area_w - date_w) // 2
-        y = (combo_h - date_h) // 2
-        self._date_ctrl.SetPosition(wx.Point(max(0, x), max(0, y)))
-        self._date_ctrl.SetSize(wx.Size(date_w, date_h))
+        field_w, field_h = self._field._natural_size
+        x = (text_area_w - field_w) // 2
+        y = (combo_h - field_h) // 2
+        self._field.SetPosition(wx.Point(max(0, x), max(0, y)))
+        self._field.SetSize(wx.Size(field_w, field_h))
 
     def _on_size(self, event):
-        self._position_date_ctrl()
+        self._position_field()
         event.Skip()
 
     def _on_popup_open(self, event):
@@ -2823,55 +2720,52 @@ class DateComboCustomCtrl(wx.ComboCtrl):
         event.Skip()
 
     def _on_char_hook(self, event):
-        """Escape closes the open calendar only. The dialog around it
-        takes the key before the calendar gets it, and closed."""
+        """Escape closes the open popup only. The dialog around it
+        takes the key before the popup gets it, and closed."""
         if event.GetKeyCode() == wx.WXK_ESCAPE and self.has_open_popup():
             self.dismiss_popup()
         else:
             event.Skip()
 
-    def _set_date_from_calendar(self, date):
-        """Called by _CalendarComboPopup when user selects a date."""
-        self._date_ctrl.SetDate(date)
+    def fields(self):
+        """The masked fields."""
+        return self._field
+
+    def _back_to_fields(self):
+        """After a choice in the popup."""
         self.ChangeValue("")
-        self._date_ctrl._returning_from_popup = True
-        patterns.later.soon(self._date_ctrl, self._date_ctrl.SetFocus)
+        self._field._returning_from_popup = True
+        patterns.later.soon(self._field, self._field.SetFocus)
 
     def dismiss_popup(self):
         """Dismiss any open popup."""
         self.Dismiss()
 
-    # --- Delegate public API to inner DateCtrl ---
-
-    def GetDate(self):
-        return self._date_ctrl.GetDate()
-
-    def SetDate(self, d):
-        self._date_ctrl.SetDate(d)
+    # --- Delegate public API to the fields ---
 
     def SetReadOnly(self, read_only=True):
         """Set read-only mode: values greyed but visible, dropdown
         disabled.
 
         Disables the ComboCtrl (greys the dropdown button) and sets
-        inner DateCtrl to read-only. The inner control's _on_paint uses
+        the fields to read-only. The inner control's _on_paint uses
         IsThisEnabled() so it shows greyed values, not "N/A", even
         though the parent ComboCtrl is disabled.
         """
-        self._date_ctrl.SetReadOnly(read_only)
+        self._field.SetReadOnly(read_only)
         super().Enable(not read_only)
 
     def IsReadOnly(self):
-        return self._date_ctrl.IsReadOnly()
+        return self._field.IsReadOnly()
 
     def has_open_popup(self):
-        """Return True if the calendar popup is currently shown."""
+        """Return True if the popup is currently shown."""
         return self.IsPopupShown()
 
     def Bind(
         self, event_type, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY
     ):
-        """Forward UI events to inner DateCtrl.
+        """Forward UI events to the fields.
 
         Events like EVT_VALUE_CHANGED, EVT_KEY_DOWN, EVT_KILL_FOCUS, and
         EVT_SET_FOCUS fire on the inner control, not the ComboCtrl
@@ -2884,17 +2778,316 @@ class DateComboCustomCtrl(wx.ComboCtrl):
             wx.EVT_KILL_FOCUS,
             wx.EVT_SET_FOCUS,
         ):
-            self._date_ctrl.Bind(event_type, handler, source, id, id2)
+            self._field.Bind(event_type, handler, source, id, id2)
         else:
             super().Bind(event_type, handler, source, id, id2)
 
     def Enable(self, enable=True):
         """Enable or disable the control (shows N/A when disabled)."""
         super().Enable(enable)
-        self._date_ctrl.Enable(enable)
+        self._field.Enable(enable)
 
     def SetFocus(self):
-        self._date_ctrl.SetFocus()
+        self._field.SetFocus()
+
+
+class DateComboCustomCtrl(_FieldsComboCtrl):
+    """Date control: DateCtrl inside a ComboCtrl, with a calendar."""
+
+    def __init__(
+        self,
+        parent,
+        year=None,
+        month=None,
+        day=None,
+        min_date=None,
+        max_date=None,
+        date_format=None,
+    ):
+        super().__init__(
+            parent,
+            _CalendarComboPopup(min_date=min_date, max_date=max_date),
+            lambda combo: DateCtrl(
+                combo,
+                combo_ctrl=combo,
+                year=year,
+                month=month,
+                day=day,
+                min_date=min_date,
+                max_date=max_date,
+                date_format=date_format,
+            ),
+        )
+        self._date_ctrl = self.fields()
+
+    def _set_date_from_calendar(self, date):
+        """Called by _CalendarComboPopup when user selects a date."""
+        self.SetDate(date)
+        self._back_to_fields()
+
+    def GetDate(self):
+        return self._date_ctrl.GetDate()
+
+    def SetDate(self, d):
+        self._date_ctrl.SetDate(d)
+
+
+class _TimeComboPopup(wx.ComboPopup):
+    """The time picker: the whole day in half hours, in columns, AM and
+    PM in each time in the 12-hour format. A choice sets the whole
+    time. The start and the end of the working day stand out in the
+    calendar's weekday header colours (docs/DATETIME_CONTROLS.md, The
+    Time Picker)."""
+
+    STEP = 30  # Minutes from one time to the next
+    ROWS = 8
+
+    def __init__(self):
+        super().__init__()
+        self._panel = None
+        self._highlighted = 0  # Index of a time
+        self._times = [
+            datetime.time(*divmod(minutes, 60))
+            for minutes in range(0, 24 * 60, self.STEP)
+        ]
+
+    # --- wx.ComboPopup ---
+
+    def Create(self, parent):
+        self._panel = wx.Panel(parent, style=wx.BORDER_NONE)
+        self._panel.Bind(wx.EVT_PAINT, self._on_paint)
+        self._panel.Bind(wx.EVT_LEFT_UP, self._on_left_up)
+        self._panel.Bind(wx.EVT_MOTION, self._on_motion)
+        self._panel.Bind(wx.EVT_CHAR, self._on_char)
+        return True
+
+    def GetControl(self):
+        return self._panel
+
+    def SetStringValue(self, val):
+        pass  # The time comes from the fields, not from the text
+
+    def GetStringValue(self):
+        return ""
+
+    def GetAdjustedSize(self, min_width, pref_height, max_height):
+        cell = self._cell_size(wx.ClientDC(self._panel))
+        offset_x, offset_y = get_text_ctrl_content_offset()
+        return wx.Size(
+            cell.width * self._columns() + 2 * offset_x,
+            cell.height * self.ROWS + 2 * offset_y,
+        )
+
+    def OnPopup(self):
+        self._highlight(self._index_of(self._fields().GetTime()))
+
+    # --- The times ---
+
+    def _fields(self):
+        return self.GetComboCtrl().fields()
+
+    def _index_of(self, time_of_day):
+        """The index of the time, or of the last one before it."""
+        return (time_of_day.hour * 60 + time_of_day.minute) // self.STEP
+
+    def _columns(self):
+        return -(-len(self._times) // self.ROWS)
+
+    def _highlight(self, index):
+        self._highlighted = min(max(index, 0), len(self._times) - 1)
+        self._panel.Refresh()
+
+    def _choose(self):
+        chosen = self._times[self._highlighted]
+        self.Dismiss()
+        self.GetComboCtrl().set_time_from_picker(chosen)
+
+    # --- Painting ---
+
+    def _cell_size(self, dc):
+        """The widest time, bold as the marked ones are, with the
+        padding of the fields' other drop-downs."""
+        dc.SetFont(self._fields().GetFont().Bold())
+        extents = [
+            dc.GetTextExtent(self._fields().text_of(t)) for t in self._times
+        ]
+        return wx.Size(
+            max(width for width, _height in extents) + 12,
+            max(height for _width, height in extents) + 4,
+        )
+
+    def _cell(self, index, cell_size):
+        """Down the column first, as one reads the times."""
+        column, row = divmod(index, self.ROWS)
+        offset_x, offset_y = get_text_ctrl_content_offset()
+        return wx.Rect(
+            wx.Point(
+                offset_x + column * cell_size.width,
+                offset_y + row * cell_size.height,
+            ),
+            cell_size,
+        )
+
+    def _on_paint(self, event):
+        dc = wx.PaintDC(self._panel)
+        renderer = wx.RendererNative.Get()
+        renderer.DrawTextCtrl(
+            self._panel,
+            dc,
+            wx.Rect(self._panel.GetClientSize()),
+            wx.CONTROL_FOCUSED,
+        )
+        cell_size = self._cell_size(dc)
+        font = self._fields().GetFont()
+        colours = get_calendar_colours()
+        marked = (working_day.start(), working_day.end())
+        for index, time_of_day in enumerate(self._times):
+            cell = self._cell(index, cell_size)
+            text_colour = wx.SystemSettings.GetColour(
+                wx.SYS_COLOUR_LISTBOXTEXT
+            )
+            if time_of_day in marked:
+                text_colour = colours["weekday_header_fg"]
+                dc.SetPen(wx.TRANSPARENT_PEN)
+                dc.SetBrush(wx.Brush(colours["weekday_header_bg"]))
+                dc.DrawRectangle(cell)
+            if index == self._highlighted:
+                text_colour = wx.SystemSettings.GetColour(
+                    wx.SYS_COLOUR_HIGHLIGHTTEXT
+                )
+                renderer.DrawItemSelectionRect(
+                    self._panel,
+                    dc,
+                    cell,
+                    wx.CONTROL_SELECTED | wx.CONTROL_FOCUSED,
+                )
+            dc.SetFont(font.Bold() if time_of_day in marked else font)
+            dc.SetTextForeground(text_colour)
+            dc.DrawLabel(
+                self._fields().text_of(time_of_day),
+                cell.Deflate(6, 0),
+                wx.ALIGN_RIGHT | wx.ALIGN_CENTER_VERTICAL,
+            )
+
+    # --- Mouse and keyboard ---
+
+    def _index_at(self, position):
+        cell_size = self._cell_size(wx.ClientDC(self._panel))
+        for index in range(len(self._times)):
+            if self._cell(index, cell_size).Contains(position):
+                return index
+        return None
+
+    def _on_motion(self, event):
+        index = self._index_at(event.GetPosition())
+        if index is not None and index != self._highlighted:
+            self._highlight(index)
+
+    def _on_left_up(self, event):
+        index = self._index_at(event.GetPosition())
+        if index is not None:
+            self._highlight(index)
+            self._choose()
+
+    def _on_char(self, event):
+        key_code = event.GetKeyCode()
+        moves = {
+            wx.WXK_UP: -1,
+            wx.WXK_DOWN: 1,
+            wx.WXK_LEFT: -self.ROWS,
+            wx.WXK_RIGHT: self.ROWS,
+        }
+        if key_code in moves:
+            index = self._highlighted + moves[key_code]
+            if 0 <= index < len(self._times):
+                self._highlight(index)
+        elif key_code in _HOME_KEYS:
+            self._highlight(self._index_of(working_day.start()))
+        elif key_code in _END_KEYS:
+            self._highlight(self._index_of(working_day.end()))
+        elif key_code in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
+            self._choose()
+        elif key_code in (wx.WXK_ESCAPE, wx.WXK_F4):
+            self.Dismiss()
+        else:
+            # Typing goes on in the fields
+            self.Dismiss()
+            self._fields().on_char(event)
+
+
+class _EmbeddedTimeMixin(_EmbeddedFieldsMixin):
+    """The time fields inside a TimeComboCtrl. Home and End enter the
+    start and the end of the working day."""
+
+    def __init__(self, combo_ctrl, *args, **kwargs):
+        super().__init__(combo_ctrl, *args, **kwargs)
+        self._combo_ctrl = combo_ctrl
+        self._draw_frame = False
+
+    def text_of(self, time_of_day):
+        """The time's hours and minutes as the fields show them."""
+        if self._time_format == "24":
+            return "%02d:%02d" % (time_of_day.hour, time_of_day.minute)
+        hour, period = self._to12_hour(time_of_day.hour)
+        period = "PM" if period else "AM"
+        return "%d:%02d %s" % (hour, time_of_day.minute, period)
+
+    def _on_char(self, event):
+        key_code = event.GetKeyCode()
+        if self._read_only or key_code not in _HOME_KEYS + _END_KEYS:
+            super()._on_char(event)
+            return
+        if self._focus:
+            self._focus.reset_state()  # Digits typed so far
+        self.SetTime(
+            working_day.start()
+            if key_code in _HOME_KEYS
+            else working_day.end()
+        )
+        self.Refresh()
+
+
+class _EmbeddedTimeCtrl(_EmbeddedTimeMixin, TimeCtrl):
+    pass
+
+
+class _EmbeddedTimeWithSecondsCtrl(_EmbeddedTimeMixin, TimeWithSecondsCtrl):
+    pass
+
+
+class TimeComboCtrl(_FieldsComboCtrl):
+    """Time control: the time fields inside a ComboCtrl, with the time
+    picker.
+
+    Args:
+        parent: Parent window
+        hours, minutes: Initial values (always in 24-hour format)
+        seconds: Initial value, None for no field for seconds
+        time_format: "24" or "12", None to use the settings
+    """
+
+    def __init__(
+        self, parent, hours=0, minutes=0, seconds=None, time_format=None
+    ):
+        kwargs = dict(hours=hours, minutes=minutes, time_format=time_format)
+        fields = _EmbeddedTimeCtrl
+        if seconds is not None:
+            kwargs["seconds"] = seconds
+            fields = _EmbeddedTimeWithSecondsCtrl
+        super().__init__(
+            parent, _TimeComboPopup(), lambda combo: fields(combo, **kwargs)
+        )
+
+    def set_time_from_picker(self, time_of_day):
+        """Called by _TimeComboPopup when the user picks a time."""
+        self.SetTime(time_of_day)
+        self._back_to_fields()
+
+    def GetTime(self):
+        return self._field.GetTime()
+
+    def SetTime(self, t):
+        self._field.SetTime(t)
 
 
 class _NativeDateCtrl(wx.Panel):
@@ -3124,7 +3317,7 @@ def create_date_ctrl(*args, **kwargs):
 
 class DateTimeComboCtrl(wx.EvtHandler):
     """Composite date/time control with checkbox, DateComboCustomCtrl,
-    and TimeCtrl.
+    and TimeComboCtrl.
 
     Inherits wx.EvtHandler so it can host event handlers directly.
     DTC owns the change event - fires EVT_VALUE_CHANGED on sub-control
@@ -3145,16 +3338,14 @@ class DateTimeComboCtrl(wx.EvtHandler):
     For flexible table layouts, get individual widgets with:
     - get_check_box() - wx.CheckBox (no label)
     - get_date_ctrl() - DateComboCustomCtrl
-    - get_time_ctrl() - TimeCtrl or TimeWithSecondsCtrl
+    - get_time_ctrl() - TimeComboCtrl
 
     Args:
         parent: Parent window for the widgets
         value: datetime.datetime object, or None for unchecked state
         suggested_value: What the fields hold at first when value is
             None, shown when the checkbox is checked
-        hour_choices, minute_choices: Dropdown choices for time fields
-        show_seconds: If True, use TimeWithSecondsCtrl (default False)
-        second_choices: Dropdown choices for seconds field
+        show_seconds: If True, the time has seconds (default False)
     """
 
     def __init__(
@@ -3162,10 +3353,7 @@ class DateTimeComboCtrl(wx.EvtHandler):
         parent,
         value=None,
         suggested_value=None,
-        hour_choices=None,
-        minute_choices=None,
         show_seconds=False,
-        second_choices=None,
     ):
         wx.EvtHandler.__init__(self)
         self._parent = parent
@@ -3191,24 +3379,12 @@ class DateTimeComboCtrl(wx.EvtHandler):
             day=display_value.day,
         )
 
-        if show_seconds:
-            self._time_ctrl = TimeWithSecondsCtrl(
-                parent,
-                hours=display_value.hour,
-                minutes=display_value.minute,
-                seconds=display_value.second,
-                hour_choices=hour_choices,
-                minute_choices=minute_choices,
-                second_choices=second_choices,
-            )
-        else:
-            self._time_ctrl = TimeCtrl(
-                parent,
-                hours=display_value.hour,
-                minutes=display_value.minute,
-                hour_choices=hour_choices,
-                minute_choices=minute_choices,
-            )
+        self._time_ctrl = TimeComboCtrl(
+            parent,
+            hours=display_value.hour,
+            minutes=display_value.minute,
+            seconds=display_value.second if show_seconds else None,
+        )
 
         self._read_only = False
         self._update_enabled()
@@ -3342,17 +3518,10 @@ class DateTimeComboCtrl(wx.EvtHandler):
 
     def has_open_popup(self):
         """Return True if any child control has an open popup."""
-        # DateComboCustomCtrl provides public has_open_popup()
-        if self._date_ctrl.has_open_popup():
-            return True
-        # TimeCtrl uses MaskedFieldsCtrl._popup (same module,
-        # acceptable)
-        if (
-            hasattr(self._time_ctrl, "_popup")
-            and self._time_ctrl._popup is not None
-        ):
-            return True
-        return False
+        return (
+            self._date_ctrl.has_open_popup()
+            or self._time_ctrl.has_open_popup()
+        )
 
     def Bind(
         self, event_type, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY

@@ -22,10 +22,6 @@ import wx
 from wx.lib.agw import hypertreelist
 from taskcoachlib import widgets
 from taskcoachlib.domain import date
-from taskcoachlib.gui.dialog.entry import (
-    get_suggested_hour_choices,
-    get_suggested_minute_choices,
-)
 from taskcoachlib import patterns
 
 
@@ -249,8 +245,6 @@ class DateTimeCtrl(
         self._date_time_combo = widgets.DateTimeComboCtrl(
             self,
             value=combo_value,
-            hour_choices=get_suggested_hour_choices,
-            minute_choices=get_suggested_minute_choices,
         )
 
         # Get widgets directly (they're children of self) - don't use

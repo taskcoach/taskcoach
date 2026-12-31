@@ -43,13 +43,6 @@ class ControlsReadTheApplicationSettingsTest(test.WxTestCase):
         self.set("effortsecondinterval", 30)
         self.assertEqual([0, 30], maskedtimectrl.get_default_second_choices())
 
-    def test_hour_choices(self):
-        self.set("efforthourstart", 9)
-        self.set("efforthourend", 11)
-        self.assertEqual(
-            [9, 10, 11], maskedtimectrl.get_default_hour_choices("24")
-        )
-
     def test_decimal_separator(self):
         self.set("decimal_separator", ",")
         self.assertEqual(",", numericctrl._get_configured_decimal_char())
