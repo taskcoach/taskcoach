@@ -903,6 +903,8 @@ class EditCopy(ViewerCommand):
         window_with_focus = wx.Window.FindFocus()
         if isinstance(window_with_focus, _TEXT_FIELDS):
             window_with_focus.Copy()
+        elif isinstance(window_with_focus, widgets.HtmlWindow):
+            window_with_focus.copy_selection()
         else:
             copy_command = command.CopyCommand(
                 self.viewer.presentation(), self.viewer.curselection()
@@ -910,6 +912,10 @@ class EditCopy(ViewerCommand):
             copy_command.do()
 
     def enabled(self, event):
+        # The About box and the like, on macOS under the main menu:
+        # never disabled there, as in EditUndo.enabled()
+        if isinstance(wx.Window.FindFocus(), widgets.HtmlWindow):
+            return True
         return self.viewer.has_selection
 
 

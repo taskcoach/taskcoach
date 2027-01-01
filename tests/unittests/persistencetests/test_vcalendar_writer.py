@@ -18,10 +18,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import test
 import io
+import re
 import time
 import datetime
 from taskcoachlib import persistence, gui, meta
-from taskcoachlib.domain import task, effort, date
+from taskcoachlib.domain import category, task, effort, date
 from taskcoachlib.config import settings
 
 
@@ -196,7 +197,7 @@ class VCalTaskCommonTestsMixin(VCalendarCommonTestsMixin):
 
     def test_task_description(self):
         self.assertTrue(
-            "DESCRIPTION:Task description 2\r\n with newline\r\n 微软雅黑"
+            "DESCRIPTION:Task description 2\\nwith newline\\n微软雅黑\r\n"
             in self.vcal_file,
             self.vcal_file,
         )
@@ -293,7 +294,76 @@ class FoldTest(test.TestCase):
             "Long \r\n line\r\n" * 2, self.fold(["Long line"] * 2, linewidth=5)
         )
 
-    def test_fold_a_line_with_new_lines(self):
-        self.assertEqual(
-            "Line 1\r\n Line 2\r\n", self.fold(["Line 1\nLine 2"])
+    def test_the_width_is_in_octets_and_no_character_is_split(self):
+        folded = self.fold(["SUMMARY:" + "微软雅黑" * 20])
+        lines = folded.split("\r\n")
+        self.assertLessEqual(
+            max(len(line.encode("utf-8")) for line in lines), 75
         )
+        self.assertEqual(
+            "SUMMARY:" + "微软雅黑" * 20 + "\r\n",
+            folded.replace("\r\n ", ""),
+        )
+
+
+class TextValueTest(test.TestCase):
+    """Text as calendar programs read it back (RFC 5545, 3.3.11)."""
+
+    def lines(self, vcal, name):
+        unfolded = vcal.replace("\r\n ", "")
+        return [
+            line
+            for line in unfolded.split("\r\n")
+            if line.startswith(name + ":")
+        ]
+
+    def exported(self, item, name):
+        write = (
+            persistence.icalendar.ical.vcal_from_effort
+            if isinstance(item, effort.Effort)
+            else persistence.icalendar.ical.vcal_from_task
+        )
+        return self.lines(write(item, encoding=False), name)
+
+    def test_line_breaks_are_kept(self):
+        for line_break in ("\n", "\r\n", "\r"):
+            self.assertEqual(
+                "One\\n\\nTwo",
+                persistence.icalendar.ical.escape_text(
+                    "One" + line_break * 2 + "Two"
+                ),
+            )
+
+    def test_a_task(self):
+        item = task.Task("A, b; c", description="Milk\nC:\\new, d")
+        self.assertEqual(
+            ["SUMMARY:A\\, b\\; c"], self.exported(item, "SUMMARY")
+        )
+        self.assertEqual(
+            ["DESCRIPTION:Milk\\nC:\\\\new\\, d"],
+            self.exported(item, "DESCRIPTION"),
+        )
+
+    def test_an_effort(self):
+        of_task = task.Task("A, b")  # An effort does not keep its task
+        item = effort.Effort(of_task, description="One\nTwo")
+        self.assertEqual(["SUMMARY:A\\, b"], self.exported(item, "SUMMARY"))
+        self.assertEqual(
+            ["DESCRIPTION:One\\nTwo"], self.exported(item, "DESCRIPTION")
+        )
+
+    def test_a_category_with_a_comma_stays_one(self):
+        item = task.Task("A")
+        item.add_category(category.Category("Home, garden"))
+        self.assertEqual(
+            ["CATEGORIES:Home\\, garden"], self.exported(item, "CATEGORIES")
+        )
+        item.add_category(category.Category("Work"))
+        [line] = self.exported(item, "CATEGORIES")
+        self.assertEqual(
+            {"Home\\, garden", "Work"},
+            set(re.split(r"(?<!\\),", line.removeprefix("CATEGORIES:"))),
+        )
+
+    def test_a_colon_is_not_escaped(self):
+        self.assertEqual("a:b", persistence.icalendar.ical.escape_text("a:b"))

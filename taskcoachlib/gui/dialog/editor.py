@@ -125,9 +125,7 @@ def _focus_and_select(the_entry):
     select their value when focused, lists hold no text."""
     the_entry.SetFocus()
     if isinstance(the_entry, widgets.MultiLineTextCtrl):
-        if operating_system.is_windows():
-            the_entry.SetInsertionPoint(0)  # Scroll to the left first
-        the_entry.SelectAll()
+        the_entry.select_text()
 
 
 def _label_preview_button(button, shown):
@@ -341,6 +339,8 @@ class SubjectPage(Page):
             growable=True,
             flags=[None, wx.ALL | wx.EXPAND],
         )
+        # Tab goes from the subject to the text, then to the button
+        label.MoveAfterInTabOrder(self._description_entry)
         if len(self.items) == 1 and self.items[0].is_preview_shown():
             self._description_entry.set_preview(True)
             _label_preview_button(self._preview_button, True)

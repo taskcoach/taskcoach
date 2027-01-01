@@ -23,10 +23,10 @@ from taskcoachlib.tools import text as tools_text
 from taskcoachlib.tools.markdown import markdown_to_html
 import functools
 import wx
-import wx.html
 import wx.stc as stc
 import webbrowser
 import re
+from .htmlwindow import HtmlWindow
 
 # Try to import enchant for spell checking
 try:
@@ -194,6 +194,19 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
             event_type="spellcheck.colours.changed",
         )
         event.Skip()
+
+    def select_text(self):
+        """Select all the text, so that typing replaces it."""
+        if operating_system.is_windows():
+            self.SetInsertionPoint(0)  # Scroll to the left first
+        self.SelectAll()
+
+    def on_tabbed_to(self):
+        """Tab brought the focus: one line is selected, several keep
+        their caret, both as in the system's own text fields
+        (docs/FOCUS_MANAGEMENT.md, Tab Selects a One-Line Field)."""
+        if self._single_line:
+            self.select_text()
 
     def _on_key_down(self, event):
         """Intercept keys for text controls.
@@ -623,7 +636,7 @@ class _StyledTextCtrl(stc.StyledTextCtrl):
             self._perform_highlighting()
 
 
-class PreviewHtmlWindow(wx.html.HtmlWindow):
+class PreviewHtmlWindow(HtmlWindow):
     """Read-only Markdown preview, links in the web browser.
 
     Same pattern as dialog.HtmlWindowThatUsesWebBrowserForExternalLinks,
@@ -1088,6 +1101,9 @@ class MultiLineTextCtrl(wx.Panel):
 
     def SelectAll(self):
         return self._text_ctrl.SelectAll()
+
+    def select_text(self):
+        self._text_ctrl.select_text()
 
     def set_spell_check_enabled(self, enabled):
         return self._text_ctrl.set_spell_check_enabled(enabled)

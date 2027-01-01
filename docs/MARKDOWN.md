@@ -129,6 +129,11 @@ Built 2026-10-09 and 10 for 2.0.3.5:
   note, category, attachment), right under the "Description" label; in
   the effort editor, which has none, bottom left in the Close button's
   row, starting where the description box starts.
+- **Tab goes to the description first, then to the button** (**ruled
+  by designer 2026-12-31**, asked for by users: most go from the
+  subject straight to the description, and an empty one has nothing to
+  preview). Only the order changed (`MoveAfterInTabOrder()` on the
+  label's cell); the button stays under its label.
 - **In French, Portuguese and Spanish**: the two tooltips translated;
   "Preview" and "Edit" already were.
 - **A sample** in `Welcome.tsk`: a task, a note, an effort and a

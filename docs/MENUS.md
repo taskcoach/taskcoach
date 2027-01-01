@@ -374,6 +374,13 @@ amount field's (`NumericCtrl`) give the amount.
 Undo and Redo are enabled whenever a text field has focus (it takes the
 key for its own history) or the task history has a step.
 
+Copy also takes the text selected in an HTML page
+(`widgets.HtmlWindow`: About, Help, License, the Markdown preview) and
+is enabled while one has the focus. macOS gives Cmd+C to the main menu
+with those windows in front too, and Copy took the selected tasks, not
+the text. The pages copy at the key's press themselves, and all but
+the preview have Copy on a right-click.
+
 ### Pages: Ctrl+PgDn and Ctrl+PgUp
 
 **Ruled by designer 2026-10-02** (P122 in

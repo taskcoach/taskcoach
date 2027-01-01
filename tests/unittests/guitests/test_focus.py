@@ -85,12 +85,64 @@ class FocusTest(test.WxTestCase):
         start, end = field.GetSelection()
         self.assertEqual(start, end)
 
+    def focus(self, field, by_tab, shift=False):
+        """The focus going to the field, by Tab or by a click."""
+        if by_tab:
+            key = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+            key.SetKeyCode(wx.WXK_TAB)
+            key.SetShiftDown(shift)
+            key.SetEventObject(self.number)
+            focus._on_char_hook(key)
+        with mock.patch.object(wx.Window, "FindFocus", return_value=field):
+            focus._on_child_focus(wx.ChildFocusEvent(field))
+
+    def test_tab_selects_a_one_line_field(self):
+        box = self.subject._text_ctrl
+        for shift in (False, True):
+            box.SetSelection(3, 3)
+            self.focus(box, by_tab=True, shift=shift)
+            self.assertEqual("Errands", box.GetSelectedText())
+
+    def test_a_click_selects_nothing(self):
+        box = self.subject._text_ctrl
+        box.SetSelection(3, 3)
+        self.focus(box, by_tab=False)
+        self.assertEqual("", box.GetSelectedText())
+        self.assertEqual(3, box.GetCurrentPos())
+
+    def test_a_click_after_a_tab_selects_nothing(self):
+        # Also when the Tab moved no focus
+        box = self.subject._text_ctrl
+        box.SetSelection(3, 3)
+        self.focus(self.number, by_tab=True)
+        self.focus(box, by_tab=False)
+        self.assertEqual("", box.GetSelectedText())
+        key = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+        key.SetKeyCode(wx.WXK_TAB)
+        key.SetEventObject(self.number)
+        focus._on_char_hook(key)
+        wx.Yield()
+        self.focus(box, by_tab=False)
+        self.assertEqual("", box.GetSelectedText())
+
+    def test_tab_keeps_the_caret_of_several_lines(self):
+        # A key would replace a whole description
+        description = widgets.MultiLineTextCtrl(self.frame, "One\nTwo")
+        box = description._text_ctrl
+        box.SetSelection(3, 3)
+        self.focus(box, by_tab=True)
+        self.assertEqual("", box.GetSelectedText())
+        self.assertEqual(3, box.GetCurrentPos())
+
     def test_installed_it_follows_each_focus_change(self):
         self.select_everything()
         app = wx.GetApp()
         focus.install(app)
         self.addCleanup(
             app.Unbind, wx.EVT_CHILD_FOCUS, handler=focus._on_child_focus
+        )
+        self.addCleanup(
+            app.Unbind, wx.EVT_CHAR_HOOK, handler=focus._on_char_hook
         )
         with mock.patch.object(
             wx.Window, "FindFocus", return_value=self.search

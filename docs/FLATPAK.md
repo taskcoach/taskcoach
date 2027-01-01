@@ -266,6 +266,14 @@ build/compile phase.)
 For the Flathub repo, generate the two JSON files and **commit** them (Flathub
 does not generate at build time), and swap the app source as in step 1 below.
 
+### Version
+
+Software centres and `flatpak list` take an app's version from the
+latest `<release>` of its metainfo. `tools/flatpak_metainfo.py` writes
+it while the `taskcoach` module is built, with the version and date of
+`taskcoachlib/meta/data.py` and a link to the release page: written by
+hand, it stayed at 2.0.2.18 from June to December 2026.
+
 ## Building locally
 
 ```bash
@@ -295,10 +303,24 @@ flatpak-builder + flatpak-builder-lint + SDK preinstalled). It generates the
 pinned pip sources, builds the offline manifest with the official
 `flatpak/flatpak-github-actions/flatpak-builder` action, runs
 `flatpak-builder-lint` (manifest / appstream / repo), uploads the `.flatpak`
-bundle plus the generated sources as artifacts, and attaches the bundle to the
-GitHub Release on a release tag (`vX.Y.Z.P`). The build cache is restored and
+bundle plus the generated sources as artifacts, tests the bundle in a second
+job, and attaches it to the GitHub Release on a release tag (`vX.Y.Z.P`). The build cache is restored and
 saved around the build, so the slow wxPython compile is reused across commits
 (see the wxPython section).
+
+The test, `scripts/test-flatpak.sh`, installs the bundle on a clean Debian,
+checks that it has the name of the install instructions
+(`TaskCoach-<version>-x86_64.flatpak`) and shows its own version, starts it,
+opens every editor and removes it. A bundle that fails is not released. It
+does not run in the build's container, which has no `flatpak-portal` service:
+the GNOME runtime loads icons through it, and without it Task Coach stops at
+its first window. The `flatpak` package brings the service on every
+distribution. By hand:
+
+```bash
+podman run --rm --privileged -v "$PWD:/source:ro" docker.io/library/debian:trixie \
+    /source/scripts/test-flatpak.sh /source/TaskCoach-<version>-x86_64.flatpak
+```
 
 ## Distribution
 
@@ -313,7 +335,8 @@ flatpak run io.github.taskcoach.TaskCoach
 
 Caveats: the user needs `flatpak` installed; the bundle contains the app but
 not the runtime, so the first install fetches `org.gnome.Platform` from Flathub
-(the bundle records this via `--runtime-repo`); and a directly-installed bundle
+(the bundle records this via `--runtime-repo`), about 2 GB on disk that stay
+until `flatpak uninstall --unused`; and a directly-installed bundle
 does not auto-update (re-download to update).
 
 ### Flathub (managed, auto-updating)
@@ -371,7 +394,8 @@ the Flathub
   class; the `application/x-taskcoach` MIME type it declares is registered
   (`.mime.xml` + metainfo `<provides>`), so `.tsk` files open the app.
 - **Metainfo**: id, license, developer, `content_rating`, `url`s, current 2.x
-  screenshots, and a `<releases>` entry with notes.
+  screenshots, and a `<releases>` entry for the version built
+  ([Version](#version)).
 - **Permissions**: no notification grant; tray and idle talk-names, and the
   network for the start-up version check (no secrets: mail stays local,
   [EMAIL_ATTACHMENTS.md](EMAIL_ATTACHMENTS.md#decisions) 8). File access

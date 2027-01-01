@@ -8179,3 +8179,11 @@ msgstr "Arrêter le suivi de l'effort pour les tâches sélectionnées"
 #: taskcoachlib/gui/taskbaricon.py
 msgid "Stop tracking all"
 msgstr "Arrêter tous les suivis"
+
+#: taskcoachlib/gui/dialog/preferences.py
+msgid "Track several tasks at once"
+msgstr "Suivre plusieurs tâches à la fois"
+
+#: taskcoachlib/gui/dialog/preferences.py
+msgid "Starting a task leaves the others tracked. When off, it stops the one being tracked."
+msgstr "Démarrer une tâche n'arrête pas le suivi des autres. Sans cette option, cela arrête celle qui est suivie."

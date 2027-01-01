@@ -1736,13 +1736,77 @@ class TaskFileSavedOnDiskTest(TaskFileTestCase):
             self.assertIn("file", self.save())
 
 
-class SeveralTrackedTasksTest(TaskFileTestCase):
-    """Several tasks track at once: an effort of the file that starts
-    being tracked leaves the others tracked (docs/EFFORTS.md,
-    Tracking)."""
+class OneTrackedTaskTest(TaskFileTestCase):
+    """One task tracked at a time, as Preferences > Features has it at
+    first: an effort of the file that starts being tracked ends the
+    file's other tracked efforts (docs/EFFORTS.md, Tracking)."""
 
     def setUp(self):
         super().setUp()
+        self.task2 = task.Task(subject="task 2")
+        self.task_file.tasks().append(self.task2)
+        self.tracked = effort.Effort(self.task)
+        self.task.add_effort(self.tracked)
+
+    def test_it_is_the_default(self):
+        self.assertFalse(settings.feature.track_several_tasks)
+
+    def test_a_new_tracked_effort_ends_the_other(self):
+        self.task2.add_effort(effort.Effort(self.task2))
+        self.assertFalse(self.tracked.is_being_tracked())
+        self.assertTrue(self.task2.is_being_tracked())
+
+    def test_so_does_one_of_the_same_task(self):
+        self.task.add_effort(effort.Effort(self.task))
+        self.assertFalse(self.tracked.is_being_tracked())
+        self.assertEqual(1, len(self.task.active_efforts()))
+
+    def test_an_effort_tracked_again_ends_the_other(self):
+        stopped = effort.Effort(
+            self.task2, date.DateTime(2026, 1, 1), date.DateTime(2026, 1, 2)
+        )
+        self.task2.add_effort(stopped)
+        self.assertTrue(self.tracked.is_being_tracked())
+        stopped.set_stop(date.DateTime.max)  # The effort editor's no stop
+        self.assertFalse(self.tracked.is_being_tracked())
+
+    def test_undoing_a_new_effort_tracks_the_other_again(self):
+        patterns.CommandHistory().clear()
+        command.NewEffortCommand(self.task_file.efforts(), [self.task2]).do()
+        self.assertFalse(self.tracked.is_being_tracked())
+        patterns.CommandHistory().undo()
+        self.assertTrue(self.tracked.is_being_tracked())
+        self.assertFalse(self.task2.is_being_tracked())
+        patterns.CommandHistory().redo()
+        self.assertFalse(self.tracked.is_being_tracked())
+        self.assertTrue(self.task2.is_being_tracked())
+
+    def test_turned_off_with_several_tracked_the_next_start_ends_them(self):
+        settings.feature.track_several_tasks = True
+        self.task2.add_effort(effort.Effort(self.task2))
+        settings.feature.track_several_tasks = False
+        self.assertTrue(self.tracked.is_being_tracked())
+        task3 = task.Task(subject="task 3")
+        self.task_file.tasks().append(task3)
+        task3.add_effort(effort.Effort(task3))
+        self.assertEqual(
+            [task3],
+            [
+                each.task()
+                for each in self.task_file.efforts()
+                if each.is_being_tracked()
+            ],
+        )
+
+
+class SeveralTrackedTasksTest(TaskFileTestCase):
+    """Several tasks track at once, when Preferences > Features says so:
+    an effort of the file that starts being tracked leaves the others
+    tracked (docs/EFFORTS.md, Tracking)."""
+
+    def setUp(self):
+        super().setUp()
+        settings.feature.track_several_tasks = True
         self.task2 = task.Task(subject="task 2")
         self.task_file.tasks().append(self.task2)
         self.tracked = effort.Effort(self.task)
@@ -1770,7 +1834,8 @@ class SeveralTrackedTasksTest(TaskFileTestCase):
         self.assertFalse(self.task2.is_being_tracked())
 
     def test_a_file_holding_several_keeps_them(self):
-        # Saved by an older release
+        # Also with one tracked at a time: opening a file ends nothing
+        settings.feature.track_several_tasks = False
         with open(self.filename, "w", encoding="utf-8") as tsk:
             tsk.write(
                 '<?taskcoach release="2.0.2.26" tskversion="37"?>\n'

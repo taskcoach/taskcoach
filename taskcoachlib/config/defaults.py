@@ -754,6 +754,9 @@ defaults = {
         # click
         "in_place_editing": "False",
         "in_place_slow_double_click": "False",
+        # Off: starting a task ends the other tracked effort
+        # (docs/EFFORTS.md, Tracking)
+        "track_several_tasks": "False",
     },
     "printer": {
         "margin_left": "0",

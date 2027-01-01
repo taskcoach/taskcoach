@@ -8000,3 +8000,11 @@ msgstr "Parar el seguimiento del esfuerzo de las tareas seleccionadas"
 #: taskcoachlib/gui/taskbaricon.py
 msgid "Stop tracking all"
 msgstr "Detener todos los seguimientos"
+
+#: taskcoachlib/gui/dialog/preferences.py
+msgid "Track several tasks at once"
+msgstr "Seguir varias tareas a la vez"
+
+#: taskcoachlib/gui/dialog/preferences.py
+msgid "Starting a task leaves the others tracked. When off, it stops the one being tracked."
+msgstr "Iniciar una tarea no detiene el seguimiento de las demás. Sin esta opción, detiene la que se está siguiendo."

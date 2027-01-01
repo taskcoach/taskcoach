@@ -19,6 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 from .notebook import Notebook, BookPage, ScrolledBookPage
 from .frame import AuiManagedFrameWithDynamicCenterPane
 from .dialog import Dialog, NotebookDialog, HTMLDialog, attachment_selector
+from .htmlwindow import HtmlWindow
 from .itemctrl import Column
 from .listctrl import VirtualListCtrl
 from .checklistbox import CheckListBox

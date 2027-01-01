@@ -1,11 +1,11 @@
 [Desktop Entry]
 Name=Task Coach
-GenericName=Task Coach
+GenericName=Task Manager
 Comment=Your friendly task manager
 Exec=taskcoach.py %f
 Icon=taskcoach
 Terminal=false
 Type=Application
 Categories=Office;Calendar;
-Keywords=task;todo;reminder;
+Keywords=task;todo;reminder;time tracker;time tracking;timer;
 StartupWMClass=taskcoach

@@ -94,7 +94,7 @@ modules:
 
       - install -Dm644 build.in/flatpak/io.github.taskcoach.TaskCoach.mime.xml
         /app/share/mime/packages/io.github.taskcoach.TaskCoach.xml
-      - install -Dm644 build.in/flatpak/io.github.taskcoach.TaskCoach.metainfo.xml
+      - python3 tools/flatpak_metainfo.py
         /app/share/metainfo/io.github.taskcoach.TaskCoach.metainfo.xml
       - |
         cat > /app/bin/taskcoach <<'LAUNCH'

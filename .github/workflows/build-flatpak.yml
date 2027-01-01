@@ -95,8 +95,9 @@ jobs:
       - name: Build Flatpak bundle (offline)
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          # The action appends "-<arch>" to the bundle name itself.
-          bundle: TaskCoach-${{ steps.version.outputs.version }}.flatpak
+          # The name in the install instructions; the action adds the
+          # architecture to its own artifact's name only.
+          bundle: TaskCoach-${{ steps.version.outputs.version }}-x86_64.flatpak
           manifest-path: build.in/flatpak/io.github.taskcoach.TaskCoach.yaml
           arch: x86_64
           upload-artifact: false
@@ -146,11 +147,47 @@ jobs:
             build.in/flatpak/python3-build-deps.json
           retention-days: 14
 
-      - name: Create Release (on tag)
-        if: startsWith(github.ref, 'refs/tags/')
+  # Not in the build's container: it has no flatpak-portal service, which
+  # the runtime's icon loader needs.
+  test-flatpak:
+    name: Test install
+    needs: build-flatpak
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Download bundle
+        uses: actions/download-artifact@v8
+        with:
+          pattern: TaskCoach-Flatpak-*
+          merge-multiple: true
+          path: packages
+
+      - name: Install, start and remove the bundle
+        run: |
+          docker run --rm --privileged -v "$PWD:/source:ro" debian:trixie \
+            bash -c '/source/scripts/test-flatpak.sh /source/packages/*.flatpak'
+
+  release:
+    name: Create Release
+    needs: [build-flatpak, test-flatpak]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download bundle
+        uses: actions/download-artifact@v8
+        with:
+          pattern: TaskCoach-Flatpak-*
+          merge-multiple: true
+          path: packages
+
+      - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
-          files: TaskCoach-*.flatpak
+          files: packages/*.flatpak
           draft: false
           prerelease: ${{ contains(github.ref, 'beta') || contains(github.ref, 'alpha') }}
         env:

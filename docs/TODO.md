@@ -68,9 +68,7 @@ needs a system or a measurement not at hand. Size: S, M or L.
 | **Windows, editors, menus** | | | |
 | P283 | Some starts log a wxWidgets error as the window opens; the app goes on | S | Run |
 | P278 | The first start ever can put the main window half off the screen (3 of 8 starts) | M | Run |
-| P281 | Escape with a date's drop-down open closes the whole editor | S | Run |
 | 5.27 | The grey headings of View > Mode never show | S | Read |
-| P251 | Tab into a Subject or Description box does not select its text | S | Read |
 | P101 | Links in text fields are always blue, hard to read on dark themes ([SPELLCHECKING.md](SPELLCHECKING.md)) | S | Read |
 | [MARKDOWN.md](MARKDOWN.md#to-do) 1 | The preview loses the scroll position | S | Read |
 | **Lists and speed** | | | |
@@ -80,7 +78,6 @@ needs a system or a measurement not at hand. Size: S, M or L.
 | P100 | An outline around the selected rows ([LIST_MANAGEMENT.md](LIST_MANAGEMENT.md#todo)) | S | Read |
 | P236 | The categories pane stays blank at some starts | ? | Not seen in 8 starts |
 | **Export, mail, help, tray** | | | |
-| P193 | The iCalendar export joins the lines of a description and does not escape its commas | S | Run |
 | P190 | A subject starting with `=` runs as a formula when a CSV export is opened in a spreadsheet | S | Read |
 | P228 | Help > Frequently asked questions opens the old project's page; needs an address | S | Read |
 | To Do 14 | Mail attachments: open the mail program's search ([REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md#to-do)). Later | M | Not checked |
@@ -438,8 +435,9 @@ Stale or broken:
 1. ~~The run-from-source guide
    ([DEBIAN_BOOKWORM_SETUP.md](DEBIAN_BOOKWORM_SETUP.md))~~: corrected
    2026-12-24.
-2. Versions no build rewrites: the Flatpak metainfo's latest release
-   (2.0.2.18), the Flathub manifest's tag and its placeholder commit,
+2. Versions no build rewrites: ~~the Flatpak metainfo's latest release
+   (2.0.2.18)~~ (written by the build since 2026-12-31), the Flathub
+   manifest's tag and its placeholder commit,
    the RPM spec's changelog (2.0.1.22). `debian/changelog` (2.0.0.80)
    is rewritten by CI only, so a local `dpkg-buildpackage` builds
    2.0.0.80.
@@ -474,8 +472,7 @@ Stale or broken:
 Inconsistent between files:
 
 11. Where a release's version is set: `meta/data.py`, `VERSION` and
-    [DEVELOPMENT.md](DEVELOPMENT.md#versions) each give another list,
-    none with the Flatpak metainfo.
+    [DEVELOPMENT.md](DEVELOPMENT.md#versions) each give another list.
 12. Copyright years (2004-2016 in 189 module headers, 2004-2026 in
     `COPYRIGHT.txt`), the authors (`setup.py` against `meta/data.py`,
     `debian/copyright`), six spellings of the licence.

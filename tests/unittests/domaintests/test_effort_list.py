@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import test
 from taskcoachlib import patterns
+from taskcoachlib.config import settings
 from taskcoachlib.domain import task, effort, date
 
 
@@ -119,11 +120,26 @@ class EffortListTest(test.TestCase):
 
     def test_resume_takes_the_tasks_stopped_at_the_last_second(self):
         # As one Stop ends them (docs/EFFORTS.md, Tracking)
+        settings.feature.track_several_tasks = True
         last = date.DateTime(2004, 1, 3, 10, 0, 0)
         b = self.add_stopped("B", last)
         a = self.add_stopped("A", last)
         self.add_stopped("C", date.DateTime(2004, 1, 3, 9, 59, 59))
         self.assertEqual([a, b], self.effort_list.tasks_to_resume())
+
+    def test_resume_takes_one_task_with_one_tracked_at_a_time(self):
+        # The one started last of those stopped at the last second
+        last = date.DateTime(2004, 1, 3, 10, 0, 0)
+        for subject, hour in ("A", 8), ("B", 9), ("C", 7):
+            each = task.Task(subject)
+            self.task_list.append(each)
+            each.add_effort(
+                effort.Effort(each, date.DateTime(2004, 1, 3, hour), last)
+            )
+        self.assertEqual(
+            ["B"],
+            [each.subject() for each in self.effort_list.tasks_to_resume()],
+        )
 
     def test_resume_without_stopped_efforts(self):
         self.task.add_effort(effort.Effort(self.task))

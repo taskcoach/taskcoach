@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
 from taskcoachlib import patterns
+from taskcoachlib.config import settings
 from taskcoachlib.i18n import _
 from taskcoachlib import help
 from taskcoachlib.domain import task
@@ -96,16 +97,20 @@ class EffortList(
     def tasks_to_resume(self):
         """The tasks Resume tracks again: those of the efforts that end
         latest, at the same second, as one Stop ends them. Nothing is
-        remembered, so an effort typed in to end then counts too
+        remembered, so an effort typed in to end then counts too. With
+        one task tracked at a time, only the one started last of them
         (docs/EFFORTS.md, Tracking)."""
         latest = self.max_date_time()
         if latest is None:
             return []
-        tasks = {
-            each.task()
+        efforts = [
+            each
             for each in self
             if each.get_stop() == latest and each.task() is not None
-        }
+        ]
+        if not settings.feature.track_several_tasks:
+            efforts = sorted(efforts, key=lambda each: each.get_start())[-1:]
+        tasks = {each.task() for each in efforts}
         return sorted(tasks, key=lambda each: each.subject(recursive=True))
 
     def original_length(self):
