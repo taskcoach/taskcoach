@@ -487,6 +487,7 @@ class AppIndicatorMenuUpdateTest(test.WxTestCase):
 
     def test_stop_all_then_resume_the_tasks_stopped_together(self):
         # Several tasks track at once (docs/EFFORTS.md, Tracking)
+        settings.feature.track_several_tasks = True
         for each in (self.alpha, self.bravo):
             each.add_effort(effort.Effort(each))
         self.icon._update_gtk_menu()

@@ -619,7 +619,9 @@ position on only when it differs from its own), and give a window
 fitted to its contents its client size back. In Task Coach:
 `WindowGeometryTracker._resend_lost_request()` for the main window and
 the editors, with the requested size as the minimum until shown, and
-`wxhelper.keep_placement_at_first_show()` for the other dialogs
+`wxhelper.keep_placement_at_first_show()` for the other dialogs, and
+`TaskEntry._on_popup_show()` for the effort editor's list of tasks, a
+frame of wx's combo box that is placed each time it opens
 (`taskcoachlib/gui/windowdimensionstracker.py`,
 `taskcoachlib/tools/wxhelper.py`). Measured in [Trials](#trials) 16
 and above.

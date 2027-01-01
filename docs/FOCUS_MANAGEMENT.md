@@ -7,9 +7,10 @@ every platform. Interaction rules change only with a ruling
 
 1. [Only the Focused Control Shows a Selection](#only-the-focused-control-shows-a-selection)
 2. [Platforms](#platforms)
-3. [Not Changed](#not-changed)
-4. [Read-Only Displays](#read-only-displays)
-5. [The Markdown Preview](#the-markdown-preview)
+3. [Tab Selects a One-Line Field](#tab-selects-a-one-line-field)
+4. [Not Changed](#not-changed)
+5. [Read-Only Displays](#read-only-displays)
+6. [The Markdown Preview](#the-markdown-preview)
 
 ## Only the Focused Control Shows a Selection
 
@@ -53,18 +54,37 @@ so they kept it on every platform. The rule clears, as Qt does, in
 the window only: a click back into a field puts the caret where it is
 clicked anyway.
 
+## Tab Selects a One-Line Field
+
+**Ruled by designer 2026-12-31**: "Tab to a text field should
+automatically select-all". Tab and Shift+Tab select the text of the
+one-line field they go to, so that typing replaces it; a click places
+the caret, and coming back to the window changes nothing. A box of
+several lines (Description) keeps its caret: there a key would replace
+the whole text.
+
+Both are what the system's own fields do, checked 2026-12-31:
+
+| | One line | Several lines | Source |
+|---|---|---|---|
+| Windows | selected | not selected by wx (`DLGC_HASSETSEL` taken off) | [`DLGC_HASSETSEL`](https://devblogs.microsoft.com/oldnewthing/20031114-00/?p=41823), [wx `src/msw/textctrl.cpp`](https://github.com/wxWidgets/wxWidgets/blob/v3.2.7/src/msw/textctrl.cpp) |
+| GTK 3 | selected | not selected | [`gtk-entry-select-on-focus`](https://docs.gtk.org/gtk3/property.Settings.gtk-entry-select-on-focus.html); run here |
+| Qt (KDE) | selected | not selected | [`QLineEdit::focusInEvent`](https://raw.githubusercontent.com/qt/qtbase/dev/src/widgets/widgets/qlineedit.cpp) |
+| Chrome | selected | the caret where it was | [`html_input_element.cc`, `html_text_area_element.cc`](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/third_party/blink/renderer/core/html/forms/), `UpdateSelectionOnFocus()` |
+
+It concerns our own fields, Subject and an attachment's Location: until
+spell checking made them Scintilla boxes (2.0.1.48, January 2026) they
+were the system's and did so. The other fields still are, or select
+their value themselves.
+
+Code: `gui/focus.py` notes a Tab (`EVT_CHAR_HOOK`, before the key moves
+the focus) and tells the control that then gets the focus
+(`_StyledTextCtrl.on_tabbed_to()`).
+
 ## Not Changed
 
 - **A click** puts the caret where it is clicked; the old selection
   is gone, as on every platform.
-- **Tab into a field**: native text fields select all their text
-  (Windows' dialog manager,
-  [`DLGC_HASSETSEL`](https://devblogs.microsoft.com/oldnewthing/20031114-00/?p=41823);
-  GTK's
-  [`gtk-entry-select-on-focus`](https://docs.gtk.org/gtk3/property.Settings.gtk-entry-select-on-focus.html);
-  macOS). The Subject and Description boxes keep their caret instead:
-  P251 in [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md), not
-  changed.
 
 ## Read-Only Displays
 

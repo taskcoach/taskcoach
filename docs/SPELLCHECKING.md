@@ -11,7 +11,7 @@ sudo apt install python3-enchant hunspell-en-us
 
 ### Linux (Arch)
 ```bash
-sudo pacman -S python-pyenchant hunspell-en_us
+sudo pacman -S python-pyenchant hunspell hunspell-en_us
 ```
 
 ### Linux (Fedora)
@@ -112,6 +112,7 @@ Using `StyledTextCtrl` for a single-line field (like Subject) requires several p
 | 7  | Rich text paste (fonts)      | STC is plain text by default                     | N/A        |
 | 8  | Tables/images                | STC doesn't render these                         | N/A        |
 | 9  | Hyperlinks                   | Acceptable per requirements                      | Keep as-is |
+| 10 | Tab into it selects nothing  | `gui/focus.py` ([FOCUS_MANAGEMENT.md](FOCUS_MANAGEMENT.md#tab-selects-a-one-line-field)) | Done |
 
 ### Fallback Option
 

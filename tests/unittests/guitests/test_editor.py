@@ -174,6 +174,19 @@ class EditorTestCase(test.WxTestCase):
             sizer.GetItemPosition(page._preview_button.GetParent()).GetRow(),
         )
 
+    def test_tab_reaches_the_description_before_its_preview_button(self):
+        page = self.editor._interior[0]
+        order = list(page.GetChildren())
+        positions = [
+            order.index(window)
+            for window in (
+                page._subject_entry,
+                page._description_entry,
+                page._preview_button.GetParent(),
+            )
+        ]
+        self.assertEqual(sorted(positions), positions)
+
     def test_preview_button_toggles_the_description_preview(self):
         page = self.editor._interior[0]
         page.on_preview_toggle(dummy.Event())

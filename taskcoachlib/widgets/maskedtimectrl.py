@@ -2766,6 +2766,7 @@ class DateComboCustomCtrl(wx.ComboCtrl):
 
         # Track when popup opens (covers both F4/Enter and button click)
         self.Bind(wx.EVT_COMBOBOX_DROPDOWN, self._on_popup_open)
+        self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
 
         # Position the DateCtrl on resize
         self.Bind(wx.EVT_SIZE, self._on_size)
@@ -2820,6 +2821,14 @@ class DateComboCustomCtrl(wx.ComboCtrl):
         dismiss."""
         self._popup_was_shown = True
         event.Skip()
+
+    def _on_char_hook(self, event):
+        """Escape closes the open calendar only. The dialog around it
+        takes the key before the calendar gets it, and closed."""
+        if event.GetKeyCode() == wx.WXK_ESCAPE and self.has_open_popup():
+            self.dismiss_popup()
+        else:
+            event.Skip()
 
     def _set_date_from_calendar(self, date):
         """Called by _CalendarComboPopup when user selects a date."""

@@ -93,6 +93,16 @@ jobs:
           ./python.AppImage --appimage-extract
           mv squashfs-root TaskCoach.AppDir
 
+          # Python's own icon, menu entry and description: with them
+          # app managers show Task Coach as Python. appimagetool makes
+          # .DirIcon again from our menu entry
+          rm -f TaskCoach.AppDir/.DirIcon \
+            TaskCoach.AppDir/python*.png \
+            TaskCoach.AppDir/python*.desktop \
+            TaskCoach.AppDir/usr/share/applications/python*.desktop \
+            TaskCoach.AppDir/usr/share/metainfo/python*.xml \
+            TaskCoach.AppDir/usr/share/icons/hicolor/*/apps/python*.png
+
           # Debug: Show the structure to find where Python actually is
           echo "=== Python AppImage structure ==="
           ls -la TaskCoach.AppDir/
@@ -274,7 +284,7 @@ jobs:
             'Terminal=false' \
             'Type=Application' \
             'Categories=Office;Calendar;ProjectManagement;' \
-            'Keywords=task;todo;reminder;project;gtd;' \
+            'Keywords=task;todo;reminder;project;gtd;time tracker;time tracking;timer;' \
             'MimeType=application/x-taskcoach;' \
             'StartupNotify=true' \
             'StartupWMClass=taskcoach' \
@@ -284,6 +294,9 @@ jobs:
 
       - name: Create AppStream metadata
         run: |
+          # Named after its ID, as the AppStream standard asks: under
+          # another name appstreamcli rejects it, and appimagetool, which
+          # runs it on <menu entry>.appdata.xml, stops
           mkdir -p TaskCoach.AppDir/usr/share/metainfo
           printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
             '<component type="desktop-application">' \
@@ -298,7 +311,7 @@ jobs:
             '  <provides><binary>taskcoach</binary></provides>' \
             '  <content_rating type="oars-1.1" />' \
             '</component>' \
-            > TaskCoach.AppDir/usr/share/metainfo/taskcoach.appdata.xml
+            > TaskCoach.AppDir/usr/share/metainfo/io.github.taskcoach.TaskCoach.metainfo.xml
 
       - name: Download appimagetool
         run: |
@@ -349,6 +362,20 @@ jobs:
           else
             echo "ERROR: AppImage structure is incorrect"
             ls -la squashfs-root/
+            exit 1
+          fi
+
+          # App managers read these: Task Coach's own and no others
+          echo "Testing the icon, menu entry and description..."
+          OTHERS=$(find squashfs-root -maxdepth 1 -name "*.desktop" \
+            ! -name "taskcoach.desktop"; \
+            find squashfs-root/usr/share/applications \
+            squashfs-root/usr/share/metainfo \
+            -mindepth 1 ! -name "taskcoach.desktop" \
+            ! -name "io.github.taskcoach.TaskCoach.metainfo.xml")
+          if [ -n "$OTHERS" ] || \
+            ! cmp squashfs-root/.DirIcon squashfs-root/taskcoach.png; then
+            echo "ERROR: not Task Coach's own: ${OTHERS:-.DirIcon}"
             exit 1
           fi
 

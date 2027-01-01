@@ -69,9 +69,22 @@ subtask's row.
 
 ## Tracking
 
-Several tasks track at once, **ruled by designer 2026-11-27**, in
-place of one task at a time (ruled 2026-10-04): starting a task never
-ends another, and Stop is two commands, Stop all and Stop selected.
+One task is tracked at a time, or several with Preferences > Features >
+"Track several tasks at once" (`track_several_tasks`), off at first:
+**ruled by designer 2026-12-31**, asked for by users who want either.
+Until then it was one or the other for everyone: one at a time from
+2.0.3.1 (ruled 2026-10-04), several from 2.0.3.12 (ruled 2026-11-27).
+
+- **Off:** when an effort of the open file starts being tracked,
+  however it was started, the file's other tracked efforts end, in the
+  same undo step (`TaskFile.__on_tracking_changed()`). A file with
+  several tracked opens with them, and turning the option off ends
+  none: the next start does. Resume tracks one task again, of those
+  stopped last the one started last.
+- **On:** starting a task never ends another.
+
+The rest is the same either way. Stop is two commands, Stop all and
+Stop selected, since 2026-11-27.
 The one Stop before stopped the selection when it held a tracked
 task, else all, else resumed; the designer's words: "that is an
 action with too many conditions and will confuse users ... split as a
@@ -82,11 +95,11 @@ action".
   row's menu, a view's toolbar): one task, the selected one or an
   effort row's; off with several tasks selected, and for a task
   completed or already tracked. The main toolbar's and the tray's
-  task menus start the task picked. The tracked tasks go on; a task
-  tracked already is not started again, or the same time would count
-  twice. A view's Start button greys out as soon as the selected task
-  is tracked and comes back as soon as it stops, however it was
-  started or stopped ([MENUS.md](MENUS.md#migrated-commands)).
+  task menus start the task picked. A task tracked already is not
+  started again, or the same time would count twice. A view's Start
+  button greys out as soon as the selected task is tracked and comes
+  back as soon as it stops, however it was started or stopped
+  ([MENUS.md](MENUS.md#migrated-commands)).
 - **Stop tracking all** (Shift+Ctrl+T; the main toolbar's clock
   button, the Actions menu, the tray): ends every tracked effort, all
   at one moment. With none tracked it is **Resume tracking *task***
@@ -141,8 +154,9 @@ Researched 2026-10-04, before tracking several tasks was asked:
 | Tyme (macOS) | a setting | "Simultaneous or single timers" ([features](https://www.tyme-app.com/en/all-features/)) |
 | Task Coach before 2.0.3.1 | partly | tasks selected together were tracked together; New effort added one without ending the others, as the old project wiki advised ([wiki](https://sourceforge.net/p/taskcoach/wiki/tracking-effort/)) |
 
-Task Coach tracks any number, with no limit to set, and its Stop all
-and Stop selected are two commands ([Tracking](#tracking)).
+As in Kimai and Tyme, a setting, one at first. With it on Task Coach
+tracks any number, with no limit to set, and its Stop all and Stop
+selected are two commands ([Tracking](#tracking)).
 
 ## Code
 
@@ -164,7 +178,8 @@ and Stop selected are two commands ([Tracking](#tracking)).
   `ParentRowsTestMixin`, `test_stop_effort_tracking`),
   `test_ui_command.py` (`EffortStopAllTest`, `EffortStopSelectedTest`,
   `TrackingSeveralTasksTest`), `test_task_file.py`
-  (`SeveralTrackedTasksTest`), `test_effort_list.py` (resume),
+  (`OneTrackedTaskTest`, `SeveralTrackedTasksTest`),
+  `test_effort_list.py` (resume),
   `test_effort.py` (`TrackedEffortCopyTest`), `test_task_bar_icon.py`
   (the tray's Stop all and Resume), `test_reminder_dialog.py`.
 
@@ -204,3 +219,5 @@ and Stop selected are two commands ([Tracking](#tracking)).
   only while a total column is shown.
 - 2026-11-27, release 2.0.3.12: several tasks tracked at once; Stop
   all and Stop selected; Resume tracks the tasks stopped together.
+- 2026-12-31: tracking several tasks at once is an option, off at
+  first.

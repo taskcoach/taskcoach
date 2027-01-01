@@ -531,6 +531,9 @@ class TaskEntry(wx.Panel):
             self, style=wx.CB_READONLY | wx.CB_SORT | wx.TAB_TRAVERSAL
         )
         self._combo_tree_box.Bind(wx.EVT_COMBOBOX, self.on_task_selected)
+        self._popup_frame = self._combo_tree_box.GetTree().GetParent()
+        self._popup_frame.Bind(wx.EVT_SHOW, self._on_popup_show)
+        self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
         box_sizer = wx.BoxSizer()
         box_sizer.Add(self._combo_tree_box, flag=wx.EXPAND, proportion=1)
         self.SetSizerAndFit(box_sizer)
@@ -550,6 +553,29 @@ class TaskEntry(wx.Panel):
 
     def on_task_selected(self, event):
         wx.PostEvent(self, TaskEntryEvent())
+
+    def _on_popup_show(self, event):
+        """Put the list under its field again: wxGTK can lose the
+        position set before a window's first show, and take the height
+        of a title bar from it (docs/WINDOW_GEOMETRY.md, Position Lost
+        on a Deferred First Show)."""
+        event.Skip()
+        if event.IsShown():
+            box = self._combo_tree_box
+            self._popup_frame.SetPosition(
+                box.ClientToScreen(0, box.GetSize().height)
+            )
+            # The size it was given, which is its minimum size too
+            self._popup_frame.SetClientSize(self._popup_frame.GetMinSize())
+
+    def _on_char_hook(self, event):
+        """Escape closes the open list only. The dialog around it takes
+        the key before the list gets it, and closed."""
+        if event.GetKeyCode() == wx.WXK_ESCAPE and self._popup_frame.IsShown():
+            self._combo_tree_box.Hide()
+            self._combo_tree_box.SetFocus()
+        else:
+            event.Skip()
 
     def SetValue(self, task):
         """Select the given task."""
@@ -573,7 +599,7 @@ class TaskEntry(wx.Panel):
             return
         try:
             # Try to unbind the kill focus handler before destruction
-            popup_frame = self._combo_tree_box._popupFrame
+            popup_frame = self._popup_frame
             if popup_frame:
                 try:
                     popup_frame._unbindKillFocus()

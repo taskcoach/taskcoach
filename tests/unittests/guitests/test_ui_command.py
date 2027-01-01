@@ -21,7 +21,7 @@ import wx
 import test
 from unittest import mock
 from unittests import dummy
-from taskcoachlib import gui, persistence
+from taskcoachlib import gui, persistence, widgets
 from taskcoachlib.command import StartEffortCommand
 from taskcoachlib.domain import attachment, category, date, effort, note
 from taskcoachlib.domain import task
@@ -768,6 +768,7 @@ class EffortStopAllTest(test.TestCase):
         )
 
     def test_resume_of_several_tasks_names_none(self):
+        settings.feature.track_several_tasks = True
         self.task_list.append(self.task2)
         self.task.add_effort(self.effort1)
         self.task2.add_effort(effort.Effort(self.task2))
@@ -808,6 +809,7 @@ class EffortStopAllTest(test.TestCase):
         self.assertEqual(self.effort1.get_stop(), effort3.get_stop())
 
     def test_resume_tracks_the_tasks_stopped_together_again(self):
+        settings.feature.track_several_tasks = True
         self.task_list.append(self.task2)
         self.task.add_effort(self.effort1)
         self.task2.add_effort(effort.Effort(self.task2))
@@ -1153,6 +1155,36 @@ class TrackingSeveralTasksTest(test.TestCase):
                     task_list=self.task_list,
                 )
                 self.assertEqual(enabled, new.enabled(None))
+
+
+class CopyFromHtmlTest(test.WxTestCase):
+    """macOS gives Cmd+C to the main menu, also with the About box in
+    front: its Copy takes the text selected there, not the tasks."""
+
+    def setUp(self):
+        super().setUp()
+        self.viewer = mock.Mock(has_selection=False)
+        self.command = gui.uicommand.EditCopy(viewer=self.viewer)
+        self.page = widgets.HtmlWindow(self.frame)
+        self.page.SetPage("<p>Text</p>")
+        self.page.SelectAll()
+
+    def test_copy_takes_the_selected_text(self):
+        with wx.TheClipboard as clipboard:
+            clipboard.SetData(wx.TextDataObject("Before"))
+        with mock.patch.object(wx.Window, "FindFocus", lambda: self.page):
+            self.command.do_command(None)
+        data = wx.TextDataObject()
+        with wx.TheClipboard as clipboard:
+            clipboard.GetData(data)
+        self.assertEqual("Text", data.GetText().strip())
+        self.viewer.curselection.assert_not_called()
+
+    def test_copy_is_enabled_there_without_a_selected_task(self):
+        with mock.patch.object(wx.Window, "FindFocus", lambda: self.page):
+            self.assertTrue(self.command.enabled(None))
+        with mock.patch.object(wx.Window, "FindFocus", lambda: self.frame):
+            self.assertFalse(self.command.enabled(None))
 
 
 class ApplicationMenuIdTest(test.WxTestCase):

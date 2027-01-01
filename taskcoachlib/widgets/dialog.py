@@ -21,8 +21,8 @@ from taskcoachlib.i18n import _
 from taskcoachlib.gui.icons.icon_library import icon_catalog, LIST_ICON_SIZE
 from wx.lib.agw import aui
 from . import notebook
+from .htmlwindow import HtmlWindow
 import wx
-import wx.html
 from wx.lib import sized_controls
 from ..tools import wxhelper
 from taskcoachlib import patterns
@@ -221,7 +221,19 @@ class NotebookDialog(Dialog):
         raise NotImplementedError
 
 
-class HtmlWindowThatUsesWebBrowserForExternalLinks(wx.html.HtmlWindow):
+class HtmlWindowThatUsesWebBrowserForExternalLinks(HtmlWindow):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.Bind(wx.EVT_CONTEXT_MENU, self.__on_context_menu)
+
+    def __on_context_menu(self, event):
+        menu = wx.Menu()
+        # wx.html itself handles the stock id
+        copy_item = menu.Append(wx.ID_COPY, _("Copy"))
+        copy_item.Enable(bool(self.SelectionToText()))
+        self.PopupMenu(menu)
+        menu.Destroy()
+
     def OnLinkClicked(self, link_info):
         opened_link_in_external_browser = False
         if link_info.GetTarget() == "_blank":

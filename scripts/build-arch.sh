@@ -125,7 +125,6 @@ echo "SHA256: $SHA256"
 
 # Copy and update PKGBUILD
 cp "$PROJECT_ROOT/build.in/arch/PKGBUILD" "$BUILD_DIR/"
-cp "$PROJECT_ROOT/build.in/arch/taskcoach.install" "$BUILD_DIR/"
 
 # Update PKGBUILD with correct version and checksum
 sed -i "s/^pkgver=.*/pkgver=$FULL_VERSION/" "$BUILD_DIR/PKGBUILD"
@@ -194,5 +193,5 @@ echo "To install the package:"
 echo -e "  ${BLUE}sudo pacman -U $PROJECT_ROOT/build-area/$PKG_FILE${NC}"
 echo
 echo "To uninstall:"
-echo -e "  ${BLUE}sudo pacman -R taskcoach${NC}"
+echo -e "  ${BLUE}sudo pacman -Rs taskcoach${NC}"
 echo

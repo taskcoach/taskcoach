@@ -51,11 +51,5 @@
 
   <content_rating type="oars-1.1" />
 
-  <releases>
-    <release version="2.0.2.18" date="2026-06-09">
-      <description>
-        <p>Adds a Flatpak package, plus bug fixes and packaging improvements.</p>
-      </description>
-    </release>
-  </releases>
+  <!-- The build adds the release: tools/flatpak_metainfo.py -->
 </component>

@@ -4,6 +4,47 @@ What changes for users in each release, newest first. A release's
 section is the text of its GitHub release page
 ([PACKAGING.md](docs/PACKAGING.md#release-notes)).
 
+## 2.0.4.1
+
+- One task is tracked at a time again: starting a task stops the one
+  being tracked. To track several at once, as since 2.0.3.12, turn on
+  "Track several tasks at once" in Preferences > Features. Tasks tracked
+  together before go on until you start another.
+- In the editors, Tab goes from the subject to the description, then
+  to its Preview button; the button came first.
+- Tab into a subject or an attachment's location selects its text, so
+  typing replaces it, as before 2.0.1.48; it left the cursor where it
+  was.
+- Ctrl+C (Cmd+C on macOS) copies the text selected in the About, Help
+  and License windows and in a description's preview. It copied nothing
+  when Ctrl was let go before C, and on macOS it took the selected
+  tasks. The three windows also have Copy on a right-click.
+- Escape with a date's calendar or an effort's list of tasks open closes
+  that only; it closed the whole editor.
+- An effort's list of tasks opens under its field the first time too; on
+  Linux it could open in the corner of the screen.
+- Export as iCalendar keeps the line breaks of a description and a
+  category with a comma in its name; calendar programs showed the lines
+  run together and two categories.
+
+### Packages
+
+- The Arch Linux and Manjaro package works with whatever Python 3.10 or
+  later the system has, and goes on working when Python is upgraded; it
+  worked only with the version it was built on.
+- That package suggests everything spell checking needs, `hunspell` and
+  a dictionary; it named the dictionary only.
+- The instructions for removing it remove Task Coach and what only it
+  needed; they removed every unused package on the system.
+- The Flatpak has the name the install instructions give, ending in
+  `-x86_64.flatpak`; downloading it as they say failed.
+- The installed Flatpak shows its own version in software centres and
+  in `flatpak list`; every release showed 2.0.2.18.
+- App managers such as Gear Lever show the AppImage as Task Coach, with
+  its icon; they showed it as Python.
+- Searching a Linux desktop's applications for "timer", "time tracker"
+  or "time tracking" finds Task Coach.
+
 ## 2.0.4.0
 
 - This release tidies the code throughout. Beyond the fixes below,

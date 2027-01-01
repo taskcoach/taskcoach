@@ -42,6 +42,17 @@ def fmt_date_time(dt):
     )
 
 
+def escape_text(text):
+    """A text value as RFC 5545 (3.3.11) writes it: a line break as \\n,
+    and a backslash before a backslash, a comma and a semicolon. Raw, a
+    line break ends the value and a comma ends a category."""
+    for character in "\\,;":
+        text = text.replace(character, "\\" + character)
+    for line_break in ("\r\n", "\r", "\n"):
+        text = text.replace(line_break, "\\n")
+    return text
+
+
 def quote_string(s):
     """The 'quoted-printable' codec doesn't encode \n, but tries to
     fold lines with \n instead of CRLF and generally does strange
@@ -94,7 +105,7 @@ def vcal_from_task(task, encoding=True, do_fold=True, selected_fields=None):
     encoding_str = (
         ";ENCODING=QUOTED-PRINTABLE;CHARSET=UTF-8" if encoding else ""
     )
-    quote = quote_string if encoding else lambda s: s
+    quote = quote_string if encoding else escape_text
 
     components = []
     components.append("BEGIN:VTODO")
@@ -210,7 +221,7 @@ def vcal_from_effort(
     encoding_str = (
         ";ENCODING=QUOTED-PRINTABLE;CHARSET=UTF-8" if encoding else ""
     )
-    quote = quote_string if encoding else lambda s: s
+    quote = quote_string if encoding else escape_text
 
     components = []
     components.append("BEGIN:VEVENT")
@@ -245,32 +256,17 @@ def vcal_from_effort(
 
 
 def fold(components, linewidth=75, eol="\r\n", indent=" "):
+    """The components as lines of at most linewidth octets, a longer one
+    going on after an indent (RFC 5545, 3.1). No character is split."""
     lines = []
-    # The iCalendar standard doesn't clearly state whether the maximum
-    # line width includes the indentation or not. We keep on the safe
-    # side:
-    indentedlinewidth = linewidth - len(indent)
     for component in components:
-        component_lines = component.split("\n")
-        first_line = component_lines[0]
-        first_line, remainder_first_line = (
-            first_line[:linewidth],
-            first_line[linewidth:],
-        )
-        lines.append(first_line)
-        while remainder_first_line:
-            next_line, remainder_first_line = (
-                remainder_first_line[:indentedlinewidth],
-                remainder_first_line[indentedlinewidth:],
-            )
-            lines.append(indent + next_line)
-        for line in component_lines[1:]:
-            next_line, remainder = line[:linewidth], line[linewidth:]
-            lines.append(indent + next_line)
-            while remainder:
-                next_line, remainder = (
-                    remainder[:indentedlinewidth],
-                    remainder[indentedlinewidth:],
-                )
-                lines.append(indent + next_line)
+        line, size = "", 0
+        for character in component:
+            octets = len(character.encode("utf-8"))
+            if size + octets > linewidth:
+                lines.append(line)
+                line, size = indent, len(indent)
+            line += character
+            size += octets
+        lines.append(line)
     return eol.join(lines) + eol if lines else ""

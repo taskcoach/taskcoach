@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc="Your friendly task manager - personal task manager with composite tasks, effort tracking, and more"
 arch=('any')
 url="https://github.com/taskcoach/taskcoach"
-license=('GPL3')
+license=('GPL-3.0-or-later')
 depends=(
     'python>=3.10'
     'python-wxpython>=4.2.0'
@@ -21,14 +21,14 @@ depends=(
 )
 makedepends=(
     'python-build'
-    'python-installer'
     'python-wheel'
     'python-setuptools'
     'python-pip'
 )
 optdepends=(
-    'hunspell-en_us: English spell checking'
-    'hunspell-en_gb: British English spell checking'
+    'hunspell: spell checking, with a dictionary such as hunspell-en_us'
+    'hunspell-en_us: English spell checking dictionary'
+    'hunspell-en_gb: British English spell checking dictionary'
     'python-pywayland: tray hide on KDE Plasma Wayland'
 )
 # Note: squaremap is not in Arch repos, installed via pip at build time
@@ -36,7 +36,6 @@ provides=('taskcoach')
 conflicts=('taskcoach-git')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v${pkgver%.73}.tar.gz")
 sha256sums=('SKIP')
-install=taskcoach.install
 
 # For local builds from git source, override source
 # source=("git+$url.git#tag=v${pkgver%.73}")
@@ -60,14 +59,23 @@ build() {
 package() {
     cd "$srcdir/$pkgname-$pkgver" || cd "$srcdir"/*taskcoach* || return 1
 
-    # Install using python-installer (PEP 517 compliant)
-    # This installs to version-agnostic paths, avoiding Python version mismatch issues
-    python -m installer --destdir="$pkgdir" dist/*.whl
-
-    # Install squaremap (not available in Arch repos)
-    # Build wheel from source and install with python-installer
+    # In a folder of its own, not in site-packages: that path holds
+    # Python's version, and this one package is for systems whose
+    # Python differs or is upgraded later. Python finds the modules
+    # beside the launcher, following the link to it. squaremap is not
+    # available in Arch repos.
+    local app_dir="$pkgdir/usr/lib/$pkgname"
     pip wheel --no-deps --no-cache-dir --wheel-dir="$srcdir" squaremap
-    python -m installer --destdir="$pkgdir" "$srcdir"/squaremap*.whl
+    install -d "$app_dir"
+    local wheel
+    for wheel in dist/*.whl "$srcdir"/squaremap*.whl; do
+        bsdtar -xf "$wheel" -C "$app_dir" --exclude '*.data'
+    done
+    install -m755 taskcoach.py "$app_dir/taskcoach.py"
+    sed -i '1s|.*|#!/usr/bin/python3|' "$app_dir/taskcoach.py"
+    python -m compileall -q -o 0 -o 1 -s "$pkgdir" -p / "$app_dir"
+    install -d "$pkgdir/usr/bin"
+    ln -s "../lib/$pkgname/taskcoach.py" "$pkgdir/usr/bin/taskcoach.py"
 
     # Install desktop file
     install -Dm644 build.in/linux_common/taskcoach.desktop \

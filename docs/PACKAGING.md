@@ -9,6 +9,7 @@ This document describes the packaging setup for Task Coach on Linux (Debian, Ubu
 - [Install Overview by Build Target](#install-overview-by-build-target)
 - [Build Scripts and Workflows](#build-scripts-and-workflows)
   - [One Package per Release](#one-package-per-release)
+  - [Linux Menu Entries](#linux-menu-entries)
   - [Workflow Triggers](#workflow-triggers)
 
 **Packaging by Platform**
@@ -131,6 +132,20 @@ its own build and file name, even when its contents match another's,
 so retiring a release removes only its own entry. A release keeps its
 package while it has long-term or extended support (Debian LTS, Ubuntu
 ESM), not only until its standard end.
+
+### Linux Menu Entries
+
+The `.desktop` file is in four places, to change together:
+`build.in/linux_common/taskcoach.desktop` (Debian, Fedora, Arch),
+`build.in/flatpak/io.github.taskcoach.TaskCoach.desktop`,
+`build-appimage.yml` and `scripts/build-appimage.sh`.
+
+`Keywords` holds the words people search a desktop or a software centre
+for that the name lacks, shown nowhere: "timer", "time tracker" and
+"time tracking" since 2.0.4.1. Searches match the start of a word, so
+"tracking" does not answer "tracker". `GenericName` is the kind of
+program, "Task Manager"
+([specification](https://specifications.freedesktop.org/desktop-entry/latest/recognized-keys.html)).
 
 ### Workflow Triggers
 
@@ -371,8 +386,31 @@ Task Coach includes native packaging support for Arch Linux and Manjaro using th
 
 ```
 build.in/arch/
-├── PKGBUILD           # Arch package build script
-└── taskcoach.install  # Post-install hooks
+└── PKGBUILD           # Arch package build script
+```
+
+### One Package for Every Python
+
+Arch's packages put Python modules in `site-packages`, whose path holds
+Python's version, and Arch rebuilds them all when that version changes.
+Nobody rebuilds a package downloaded from a release page: in
+`site-packages` it stops working when the system's Python is upgraded,
+and never works on a system with another one (Manjaro can be behind
+Arch). So the program is in a folder of its own, `/usr/lib/taskcoach`,
+and `/usr/bin/taskcoach.py` links to the launcher there; Python looks
+for modules beside the launcher first. It works with any Python the
+program supports.
+
+There is no `.install` file: pacman's own hooks update the menu and
+icon caches, and it lists the optional dependencies itself.
+
+`scripts/test-arch-package.sh` installs a package on a clean system,
+starts it, opens every editor and removes it. The build workflow runs
+it on Arch and on Manjaro:
+
+```bash
+podman run --rm -v "$PWD:/source:ro" docker.io/manjarolinux/base \
+    /source/scripts/test-arch-package.sh /source/build-area/<package>
 ```
 
 ### Building Locally

@@ -2610,6 +2610,15 @@ class FeaturesPage(SettingsPage):
                 )
             ],
         )
+        self.add_boolean_setting(
+            "feature",
+            "track_several_tasks",
+            _("Track several tasks at once"),
+            _(
+                "Starting a task leaves the others tracked. When off, it "
+                "stops the one being tracked."
+            ),
+        )
         self.add_integer_setting(
             "feature",
             "minidletime",

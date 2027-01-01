@@ -266,7 +266,12 @@ The dropdown popup is self-contained (`_ChoicesPopup` class).
 - Click on a choice to select it and close dropdown
 
 **Closing without selection:**
-- Press Escape to close dropdown (the field keeps its value)
+- Press Escape to close dropdown (the field keeps its value). Escape
+  closes the innermost thing only: the popup first, the editor around it
+  at the next press (**ruled by designer 2026-12-31**). A dialog takes
+  Escape before the window with the focus does (`EVT_CHAR_HOOK`), so the
+  field that owns an open popup takes it there: `DateComboCustomCtrl`,
+  and the effort editor's `TaskEntry`
 - Click outside the dropdown to close it
 
 ## Controls

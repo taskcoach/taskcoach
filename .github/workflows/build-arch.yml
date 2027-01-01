@@ -68,7 +68,6 @@ jobs:
         run: |
           pacman -S --noconfirm --needed \
             python-build \
-            python-installer \
             python-wheel \
             python-wxpython \
             python-dateutil \
@@ -109,9 +108,8 @@ jobs:
               --transform "s,^.,taskcoach-$VERSION," \
               .
 
-          # Copy PKGBUILD and install files
+          # Copy PKGBUILD
           cp build.in/arch/PKGBUILD build-area/arch/
-          cp build.in/arch/taskcoach.install build-area/arch/
 
           # Generate SHA256 checksum
           cd build-area/arch
@@ -170,13 +168,24 @@ jobs:
           path: artifacts/
           retention-days: 30
 
-  # Test installation on clean Arch system
+  # Test the package on clean Arch and Manjaro systems
   test-install:
-    name: Test install on Arch Linux
+    name: Test install on ${{ matrix.name }}
     needs: build-arch
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: archlinux:latest
+            name: Arch Linux
+          - image: manjarolinux/base:latest
+            name: Manjaro
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
       - name: Download artifact
         uses: actions/download-artifact@v8
         with:
@@ -184,70 +193,10 @@ jobs:
           merge-multiple: true
           path: packages
 
-      - name: Test installation in Docker
+      - name: Install, start and remove the package
         run: |
-          # Find the package file
-          PKG_FILE=$(ls packages/*.pkg.tar.* 2>/dev/null | head -1)
-          if [ -z "$PKG_FILE" ]; then
-            echo "No package file found in packages/"
-            ls -la packages/
-            exit 1
-          fi
-          echo "Testing installation of: $PKG_FILE"
-
-          # Run installation test in Docker
-          docker run --rm \
-            -v "$(pwd)/packages:/packages:ro" \
-            archlinux:latest \
-            bash -c '
-              set -e
-              # A failed check fails the job: set -e passes over a
-              # command followed by &&
-              check() { "$@" || { echo "FAILED: $*"; exit 1; }; }
-
-              # Update system
-              pacman -Syu --noconfirm
-
-              # Install the package (--noconfirm to accept all prompts)
-              echo "Installing package..."
-              pacman -U --noconfirm /packages/*.pkg.tar.*
-
-              # Verify installation
-              echo "Verifying installation..."
-              pacman -Q taskcoach || {
-                echo "Package not installed!"
-                exit 1
-              }
-
-              # Debug: Show Python and site-packages info
-              echo "Python version:"
-              python3 --version
-              echo "Site-packages locations:"
-              python3 -c "import site; print(site.getsitepackages())"
-
-              # Check that key files exist
-              echo "Checking installed files..."
-              SITE_PACKAGES=$(python3 -c "import site; print(site.getsitepackages()[0])")
-              echo "Checking $SITE_PACKAGES for taskcoachlib..."
-              ls -la "$SITE_PACKAGES/" | grep -i task || echo "No taskcoach found in site-packages"
-              check test -d "$SITE_PACKAGES/taskcoachlib" && echo "SUCCESS: taskcoachlib directory exists"
-
-              # Debug: Check pacman file list
-              echo "Files installed by taskcoach package:"
-              pacman -Ql taskcoach | grep -E "\.py$|site-packages" | head -20
-
-              # Test that Python can import the module
-              echo "Testing Python import..."
-              check python3 -c "import taskcoachlib; print(taskcoachlib.__file__)" && echo "SUCCESS: taskcoachlib imports correctly"
-
-              # Check desktop file
-              check test -f /usr/share/applications/taskcoach.desktop && echo "SUCCESS: Desktop file installed"
-
-              # Check icon
-              check test -f /usr/share/pixmaps/taskcoach.png && echo "SUCCESS: Icon installed"
-
-              echo "All installation tests passed!"
-            '
+          docker run --rm -v "$PWD:/source:ro" ${{ matrix.image }} \
+            bash -c '/source/scripts/test-arch-package.sh /source/packages/*.pkg.tar.*'
 
   # Create release with packages
   release:

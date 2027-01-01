@@ -16,18 +16,42 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 Control focus management (docs/FOCUS_MANAGEMENT.md): in a window, only
-the control with the focus shows a text selection, on every platform.
+the control with the focus shows a text selection, and Tab selects the
+text of the one-line field it goes to, on every platform.
 """
 
+from taskcoachlib import patterns
 import wx
 import wx.stc as stc
+
+# Tab is being handled: the next control to get the focus gets it by Tab
+_tabbing = False
 
 
 def install(app):
     """Each time a control gets the focus, the other text controls of
     its window drop their selections. A menu or another window takes
-    no control's focus here, so they keep them."""
+    no control's focus here, so they keep them. Tab selects the text of
+    our own one-line fields, as the system does in its own."""
     app.Bind(wx.EVT_CHILD_FOCUS, _on_child_focus)
+    app.Bind(wx.EVT_CHAR_HOOK, _on_char_hook)
+
+
+def _on_char_hook(event):
+    """The key before it moves the focus. A Tab that moves none is
+    forgotten once handled, so a click after it selects nothing."""
+    event.Skip()
+    if event.GetKeyCode() == wx.WXK_TAB and event.GetModifiers() in (
+        wx.MOD_NONE,
+        wx.MOD_SHIFT,
+    ):
+        _set_tabbing(True)
+        patterns.later.soon(event.GetEventObject(), _set_tabbing, False)
+
+
+def _set_tabbing(tabbing):
+    global _tabbing
+    _tabbing = tabbing
 
 
 def _on_child_focus(event):
@@ -35,6 +59,9 @@ def _on_child_focus(event):
     focused = wx.Window.FindFocus()
     if focused:
         drop_selections(wx.GetTopLevelParent(focused), keep=focused)
+        if _tabbing and hasattr(focused, "on_tabbed_to"):
+            focused.on_tabbed_to()
+    _set_tabbing(False)
 
 
 def drop_selections(window, keep):

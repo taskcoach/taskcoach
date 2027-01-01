@@ -76,11 +76,13 @@ wget https://github.com/taskcoach/taskcoach/releases/latest/download/taskcoach-<
 sudo pacman -U taskcoach-<version>-arch.pkg.tar.zst
 ```
 
-To uninstall:
+For spell checking, also install `hunspell` and a dictionary, such as
+`hunspell-en_us`.
+
+To uninstall, with the dependencies nothing else needs:
 
 ```bash
-sudo pacman -R taskcoach
-sudo pacman -Qdtq | sudo pacman -Rs -  # optional: remove orphaned dependencies
+sudo pacman -Rs taskcoach
 ```
 
 ## AppImage (any Linux)
@@ -100,7 +102,8 @@ remove it, delete the file.
 ## Flatpak (any Linux)
 
 A single-file Flatpak bundle. It needs `flatpak` installed; the first
-install pulls the GNOME runtime from Flathub.
+install pulls the GNOME runtime, about 2 GB on disk and shared with
+other Flatpak programs, from Flathub.
 
 ```bash
 cd ~/Downloads
@@ -113,6 +116,7 @@ To uninstall:
 
 ```bash
 flatpak uninstall io.github.taskcoach.TaskCoach
+flatpak uninstall --unused  # optional: remove runtimes no program uses
 ```
 
 ## Launching Task Coach

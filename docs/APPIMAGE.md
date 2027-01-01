@@ -106,11 +106,31 @@ The Python AppImage is built on a `manylinux_2_28` base (CentOS/RHEL with glibc 
 
 ## How It Works
 
-1. **Base Image** - Downloads pre-built Python AppImage from python-appimage project
+1. **Base Image** - Downloads pre-built Python AppImage from python-appimage project, without its icon, menu entry and description ([Icon, Menu Entry and Description](#icon-menu-entry-and-description))
 2. **Dependencies** - Installs wxPython from extras repository and other deps from PyPI
 3. **Library Bundling** - Copies required shared libraries (libjpeg, libpng, libtiff, libjbig, etc.)
 4. **Custom AppRun** - Creates launcher script setting PYTHONHOME, PYTHONPATH, LD_LIBRARY_PATH
 5. **Packaging** - Uses `appimagetool` to create the final `.AppImage` file
+
+## Icon, Menu Entry and Description
+
+App managers (Gear Lever, AppImageLauncher) take the name and icon from
+the `.desktop` file and `.DirIcon` at the root. The Python AppImage has
+its own, and its description under `usr/share/metainfo/`: the build
+removes them, as until 2.0.4.0 they stayed beside ours and managers
+showed Task Coach as Python. `appimagetool` makes `.DirIcon` from our
+menu entry; the workflow's test step fails if anything of Python's is
+left.
+
+The description is named after its ID,
+`io.github.taskcoach.TaskCoach.metainfo.xml`, as the AppStream standard
+asks. `appimagetool` looks for `taskcoach.appdata.xml` only and warns
+that there is none; under that name its check rejects the file and the
+build stops. Check it with `appstreamcli validate-tree squashfs-root`.
+
+Run without being installed by a manager, the AppImage adds nothing to
+the system. On Wayland a desktop finds a window's icon through an
+installed menu entry, so there the taskbar shows a generic icon.
 
 ## Directory Structure
 
@@ -119,6 +139,7 @@ TaskCoach.AppDir/
 ├── AppRun              # Custom launcher script
 ├── taskcoach.desktop   # Desktop entry
 ├── taskcoach.png       # App icon
+├── .DirIcon            # Link to it, made by appimagetool
 ├── opt/
 │   └── python3.13/     # Bundled Python
 │       ├── bin/python3.13
@@ -130,9 +151,13 @@ TaskCoach.AppDir/
     │   ├── libtiff.so.5
     │   ├── libjbig.so.0
     │   └── libwebp.so.7
-    └── share/taskcoach/
-        ├── taskcoach.py
-        └── taskcoachlib/
+    └── share/
+        ├── applications/   # Desktop entry
+        ├── icons/, pixmaps/
+        ├── metainfo/       # Description
+        └── taskcoach/
+            ├── taskcoach.py
+            └── taskcoachlib/
 ```
 
 ## Building

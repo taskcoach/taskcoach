@@ -56,6 +56,11 @@ not set is written blank, and left out of iCalendar
 ## iCalendar
 
 - Tasks as `VTODO`, efforts as `VEVENT`, lines ending in CRLF.
+- Text (subjects, descriptions, categories) as
+  [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545) 3.3.11 writes it
+  (`escape_text()`): a line break is `\n`, and a backslash comes before a
+  backslash, a comma and a semicolon. Lines are at most 75 octets
+  (`fold()`).
 - A task's categories: its own and inherited
   ([CATEGORIES.md](CATEGORIES.md#own-and-inherited-categories)).
 - `PRIORITY`: the task's own priority, plus one, capped at 3
@@ -80,8 +85,6 @@ Export as Todo.txt was removed: [TODO_TXT.md](TODO_TXT.md).
 - Recorded in [REFINEMENT_REFACTOR.md](REFINEMENT_REFACTOR.md):
   - P190: CSV cells starting with `=`, `+`, `-` or `@` run as
     formulas in a spreadsheet ([Security](REFINEMENT_REFACTOR.md#security)).
-  - P193: iCalendar TEXT values are not escaped
-    ([Security](REFINEMENT_REFACTOR.md#security)).
   - P207, in part: a selection-only export scans the whole view for
     each item ([Performance](REFINEMENT_REFACTOR.md#performance)).
 

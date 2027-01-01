@@ -83,6 +83,16 @@ extract_python_appimage() {
     ./python.AppImage --appimage-extract
     mv squashfs-root "$APPDIR"
 
+    # Python's own icon, menu entry and description: with them app
+    # managers show Task Coach as Python. appimagetool makes .DirIcon
+    # again from our menu entry
+    rm -f "$APPDIR"/.DirIcon \
+        "$APPDIR"/python*.png \
+        "$APPDIR"/python*.desktop \
+        "$APPDIR"/usr/share/applications/python*.desktop \
+        "$APPDIR"/usr/share/metainfo/python*.xml \
+        "$APPDIR"/usr/share/icons/hicolor/*/apps/python*.png
+
     cd "$PROJECT_ROOT"
 }
 
@@ -237,7 +247,7 @@ Icon=taskcoach
 Terminal=false
 Type=Application
 Categories=Office;Calendar;ProjectManagement;
-Keywords=task;todo;reminder;project;gtd;
+Keywords=task;todo;reminder;project;gtd;time tracker;time tracking;timer;
 MimeType=application/x-taskcoach;
 StartupNotify=true
 StartupWMClass=taskcoach
@@ -251,8 +261,11 @@ DESKTOP_EOF
 create_appdata() {
     echo "Creating AppStream metadata..."
 
+    # Named after its ID, as the AppStream standard asks: under another
+    # name appstreamcli rejects it, and appimagetool, which runs it on
+    # <menu entry>.appdata.xml, stops
     mkdir -p "$APPDIR/usr/share/metainfo"
-    cat > "$APPDIR/usr/share/metainfo/taskcoach.appdata.xml" << 'APPDATA_EOF'
+    cat > "$APPDIR/usr/share/metainfo/io.github.taskcoach.TaskCoach.metainfo.xml" << 'APPDATA_EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>io.github.taskcoach.TaskCoach</id>

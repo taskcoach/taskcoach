@@ -675,16 +675,12 @@ L.
   (`TemplateList._read_template()`; run 2026-12-30). Left:
   `"x"*8000000000` takes 8 GB before it fails. No code runs. Fix (S):
   cap sizes, or drop the pre-32 form.
-- P193. The iCalendar export does not escape TEXT values (RFC 5545,
-  `persistence/icalendar/ical.py`). Run 2026-12-30, read back with
-  libical: a description's line breaks are lost, as `fold()` takes each
-  for a folded line; commas, semicolons and backslashes are written
-  raw, so one category with a comma reads as two; long lines are folded
-  by characters, not octets (209 octets for Chinese text). A bare CR
-  kept in a description (`tools/text.py`) can add a property for
-  readers that split lines on CR. Fix (S): one function that escapes
-  the summary, description and categories, and folding by octets; the
-  tests expect the lost line break.
+- P193. ~~The iCalendar export did not escape text~~: fixed 2026-12-31.
+  A description's line breaks were lost, since a report of 2010 (files
+  Outlook refused) was answered by folding the line at each; a category
+  with a comma read as two; a backslash changed the text after it. Now
+  as RFC 5545 says ([EXPORTS.md](EXPORTS.md#icalendar)). Checked with
+  libical.
 
 ### Data Safety
 
@@ -728,7 +724,8 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   analysis (Release 0.23's one set of active tasks, 0.24's efforts per
   task, Start replacing the set), the checks and other applications'
   ways: [EFFORTS.md](EFFORTS.md#tracking). Replaced 2026-11-27 by
-  several tasks tracked at once, with Stop all and Stop selected.
+  several tasks tracked at once, with Stop all and Stop selected;
+  since 2026-12-31 an option, one at a time at first.
 - P200. ~~#157: a new effort vanishes in the task editor under the
   category filter~~: fixed 2026-10-04, **ruled by designer**: the
   editor's Effort tab has no category filter, as its Notes and
@@ -1078,12 +1075,12 @@ Recorded nowhere else; each is reproduced on 2.0.3.0 first.
   App: a stand-in refusing links without recipient got
   `mailto:recipient%40example.com?...`, no error; a stand-in failing
   every link got both, then the error.
-- P251. Tab into a Subject or Description box keeps its caret where it
-  was; native text fields select all their text (Windows' dialog
-  manager, GTK's `gtk-entry-select-on-focus`, macOS): found
-  2026-10-08 researching the focus rule, the same on master. Not the
-  concern then (designer); recorded in
-  [FOCUS_MANAGEMENT.md](FOCUS_MANAGEMENT.md#not-changed).
+- P251. ~~Tab into a Subject box kept its caret where it was~~: fixed
+  2026-12-31, **ruled by designer**: Tab selects a one-line field's
+  text, as before spell checking (2.0.1.48) and as in the system's own
+  fields. A Description box keeps its caret, as theirs of several lines
+  do. Found 2026-10-08 researching the focus rule
+  ([FOCUS_MANAGEMENT.md](FOCUS_MANAGEMENT.md#tab-selects-a-one-line-field)).
 - P250. A session end while "Save changes?" is open loses the
   changes: found in the release review of 2026-10-07, read from the
   code, the same on master. With autosave off, close the window (or
@@ -1585,12 +1582,10 @@ A note of the original code that is still open, read in the code
   though its catalogue still reads it. Today's format, the ID kept,
   was tried and reverted on 2026-01-06. To check in a software centre;
   a packaging branch. Size S.
-- P281. Escape with a date's calendar open closes the whole editor, not
-  the calendar. Steps: a task's editor, Dates, the planned start's
-  drop-down button, Escape. The same on 2.0.3.13, run side by side
-  with keys sent by `xdotool` on a virtual display with openbox; not
-  tried on a real desktop. DATETIME_CONTROLS.md says Escape closes the
-  drop-down. Size S.
+- P281. ~~Escape with a date's calendar open closed the whole editor,
+  not the calendar; so did the effort editor's list of tasks~~: fixed
+  2026-12-31, the popup first, then the editor
+  ([DATETIME_CONTROLS.md](DATETIME_CONTROLS.md#dropdown-behavior)).
 - P282. Duration presets set in a release before 2.0.1.46 are lost when
   a newer one first reads the settings: the old names `sdtcspans` and
   `sdtcspans_effort` are taken over only where the new one has no
@@ -1646,7 +1641,7 @@ columns (#358), shift dates in bulk (#400).
 (Wayland: [WAYLAND_ISSUES.md](WAYLAND_ISSUES.md), D8); #172 (P216);
 #242 ([TASK_FIELDS.md](TASK_FIELDS.md)); #310 (D11); #329 (D24, done); #340
 (P98); #384 (P138); #390 ([SYSTEM_TRAY.md](SYSTEM_TRAY.md)); #435
-(P77); #436 ([MARKDOWN.md](MARKDOWN.md), a preview for 2.0.3.5 on
+(done 2026-12-31, [APPIMAGE.md](APPIMAGE.md#icon-menu-entry-and-description)); #436 ([MARKDOWN.md](MARKDOWN.md), a preview for 2.0.3.5 on
 `markdown-preview`); #442 (P231).
 
 **Others**: a Tkinter port (#17) and a Qt port discussion (#19);
@@ -1654,8 +1649,9 @@ CalDAV sync to mobile (#27); a sample file and better defaults at
 first start (#32); copyright years (#38); the note editor closes with
 its category editor (#51); 2.0.0.84 errors on Ubuntu 24.04, likely
 stale (#74); reminders in one window (#93); row separator lines (#97);
-a better toolbar customizer (#103); "tracker" or "timer" in the
-description (#104); PyPI (#105); a relative task file path in the INI
+a better toolbar customizer (#103); ~~"tracker" or "timer" in the
+description (#104)~~ (search words added 2026-12-31,
+[PACKAGING.md](PACKAGING.md#linux-menu-entries)); PyPI (#105); a relative task file path in the INI
 (#151); printing: dark preview, PDF fails (#167); a column
 configuration tool (#191); a hint when search hides filtered items
 (#234); icon-only columns (#248); ~~columns reordered by dragging
