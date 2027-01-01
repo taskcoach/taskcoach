@@ -425,19 +425,79 @@ of their own.
   header colours (Preferences > Theme), light and dark. A working day
   up to the "end of day" (23:59) has no mark for its end.
 
-**Work in progress**, on a branch of its own. To do before it is
-delivered:
+**Work in progress**, on a branch of its own. What is described above is
+built.
 
-1. For a ruling: the setting "Minutes between suggested times" (1 to
-   30, 15 by default) now counts for durations only. Another time than a
-   half hour is typed, or reached with Up and Down. The alternative is a
-   quarter-hour picker, 96 times. Its help text in Preferences still
-   speaks of start times.
-2. Try it on Windows, where no `wx.ComboCtrl` was used for the date, and
+**Ruled by designer 2027-01-01**, not built yet:
+
+- The times follow the setting "Minutes between suggested times" (1 to
+  30, 15 by default): "we have selectable time increments, so the time
+  picker needs to be dynamic based on this".
+- It keeps the pattern of Gnome Evolution, and the times outside the
+  working hours have "the inactive box background color".
+- About twice as many rows as columns, "since rows are much thinner".
+
+**Proposed, for a ruling:**
+
+1. The smallest grid is 10 minutes. The designer: "less then 10 mins,
+   users have to type in the minutes. or less than 5 minutes?" With 5
+   minutes it is 24 rows by 12 columns, 882 x 558 pixels with AM and PM,
+   nearly the whole task editor (886 x 653). A finer setting gets the
+   smallest grid it divides: 10 minutes for 1, 2 and 5; 12 minutes for
+   3, 4 and 6.
+
+   | Minutes | Times | Rows x columns | Hours in a column | Pixels, AM/PM |
+   |---------|-------|----------------|-------------------|---------------|
+   | 30 | 48 | 12 x 4 | 6 | 298 x 282 |
+   | 20 | 72 | 12 x 6 | 4 | 444 x 282 |
+   | 15 | 96 | 16 x 6 | 4 | 444 x 374 |
+   | 12 | 120 | 15 x 8 | 3 | 590 x 351 |
+   | 10 | 144 | 18 x 8 | 3 | 590 x 420 |
+
+   A column holds whole hours, so the same minutes are on one row in
+   every column. Of the shapes that do, the table has the one nearest to
+   twice as many rows as columns; at 30 and 15 minutes two are as near,
+   and it has the one with more rows. The other one at 30 minutes is
+   Evolution's own, 8 x 6.
+2. The lists of 2.0.4.1 stay beside the picker, in the same field. The
+   designer: "have an option to keep the old style of hours:minutes and
+   the new option?" Proposed without an option: a click, Enter or F4 in
+   the hour, the minute, the seconds or AM/PM opens its list as
+   released; the button, and Alt+Down, open the picker. Nobody loses the
+   lists, the minute list has the minutes the grid does not, and
+   "Seconds between suggested times" goes on counting for times. On
+   Wayland the lists go on opening away from their field
+   ([Wayland](#wayland)).
+3. The background is the calendar's for the days of other months
+   (`other_month_bg`, Preferences > Theme): light and dark exist, and
+   such a time can be chosen, as such a day can. It is faint on the
+   light theme, as in the calendar. The text stays as it is.
+4. The start and the end of the working day are bold only, without the
+   weekday header colours: the background shows the working day. Both
+   count as inside it.
+
+Looked at and left: every time in one grid at any setting (1440 at 1
+minute); a row for each hour with its minutes along it (891 x 282 at 5
+minutes, too wide below); a block of hours and one of minutes, two
+clicks, for 1 to 6 minutes. Evolution has no pattern for these: its
+picker always has half hours, in up to 6 columns, and no background for
+the working day (3.56.2, `src/e-util/e-dateedit.c`,
+`rebuild_time_popup`).
+
+To do before it is delivered:
+
+1. The rulings above, then build them. If the lists stay, what this
+   branch removed for them comes back: the `hour_choices`,
+   `minute_choices` and `second_choices` of the time controls, the
+   `get_suggested_*_choices` functions of `gui/dialog/entry.py`, and the
+   two notes in Preferences on the hours suggested in the 12-hour
+   format.
+2. The help text of "Minutes between suggested times" in Preferences.
+3. Try it on Windows, where no `wx.ComboCtrl` was used for the date, and
    on macOS; on a Wayland desktop; and when a date is edited in the
    list. Tried so far: the task and effort editors on X11.
-3. Translate the new hint in Preferences > Features.
-4. Its section in CHANGELOG.md.
+4. Translate the new hint in Preferences > Features.
+5. Its section in CHANGELOG.md, and the version.
 
 ### Locale and Date Format Settings
 
